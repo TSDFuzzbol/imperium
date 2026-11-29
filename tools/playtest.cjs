@@ -5,7 +5,7 @@ const fs = require('fs');
 const seed = Number(process.argv[2] || 1), N = Number(process.argv[3] || 500);
 let r = seed;
 const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
-const SKIP = ['newgame', 'import', 'doimport', 'export'];
+const SKIP = ['newgame', 'import', 'doimport', 'export', 'wipeyes'];
 
 (async () => {
   const b = await chromium.launch();

@@ -1,25 +1,23 @@
 # Relatório da última sessão
 
-**29/11/2026 · Thread de direção de arte** · branch `claude/comodos-reagem`
+**29/11/2026 · Thread de direção de arte** · branch `claude/antessala`
 
-## Pedido
-Com o Tales fora, o coordenador pediu para seguir: fazer os cômodos reagirem ao reino (cofre, antessala) e corrigir os pontos fracos listados na sessão anterior.
+## Pedido do Tales
+"pode resolver então" (a antessala que ficou pendente), "tô achando as imagens meio baixas, meio escondidas, arrume isso" e "coloque um botão pra resetar o save".
 
 ## O que foi feito
-- **Tesouraria reage ao cofre** (PROPOSTA): três camadas tiram o ouro dos sacos, dos baús e do baú grande conforme as coroas caem abaixo de 120 mil, 60 mil e 20 mil. As camadas são geradas por `tools/arte/camadas.py` a partir da pintura original.
-- **Tela do Tesouro mais cheia:** livro do mês com o que entrou e o que saiu (lido do Fio do tesouro; cada linha abre o Fio) e o cofre mês a mês em barras. O celeiro agora diz "sacas".
-- **Retratos das audiências** voltaram a ter chapéu: elmo (soldado), chapéu (mercador), capuz verde-cinza (camponês e espião), gorro (tesoureiro e intendente), diadema (nobre) e tonsura (clérigo).
-- **Mapa:** só a capital mostra o nome da cidade; as províncias continuam com nome e estado. Acabou a sobreposição de nomes.
+- **A fila da sala do trono é a fila real.** `tools/arte/antessala.py` tira as 4 pessoas pintadas no tapete (refaz tapete e chão por síntese de textura do próprio cômodo) e salva cada pessoa como camada (`assets/salas/trono-fila-1..4.png`). A cena mostra quantas esperam: quem ainda não foi recebido na semana mais quem está na antessala, até 4 (`filaDoTrono` em `src/ui/salas.ts`).
+- **Cômodos inteiros e em destaque:** cada tela mostra a maquete inteira, sem corte em cima e embaixo, sem o escurecido na borda de baixo, e o rótulo saiu de cima da imagem (fica embaixo, centralizado).
+- **Apagar salvamento:** botão no Quarto, em "O jogo", com confirmação dentro do jogo ("Apagar de vez" / "Cancelar"). Apaga a partida do aparelho e volta para a criação do soberano. "Nova partida" continua existindo.
 
 ## Testes
-- `npm test`: 44 testes passam.
-- Auditoria 390x844 sem nenhum aviso; teste do macaco com sementes 7, 21 e 99 sem erros.
+- `npm test`: 71 testes passam. Auditoria 390x844 sem avisos (nova captura `20c-apagar-confirma`). Teste do macaco com 7, 21 e 99 sem erros (o macaco não aperta "Apagar de vez").
+- Fluxo de apagar testado no navegador: salva, recarrega e continua; apaga, recarrega e começa a criação.
 
 ## O que ainda não está bom
-- **Antessala do trono não reage** à fila de audiências. As figuras da fila estão pintadas em cima do tapete e do chão iluminado pela lua; apagá-las sem deixar mancha não ficou bom. O caminho certo é repintar o cômodo sem a fila e pôr as pessoas como camadas. Por ora o texto "Mais N pessoas esperam na antessala" cobre a informação.
-- A tonsura do clérigo é discreta quando o cabelo é longo.
-- A tesouraria começa já no nível 1 (o reino começa com ~61 mil coroas). Pode ser o certo para um reino endividado; os limites são PROPOSTA.
-- Pergunta em aberto com o Tales: o que ele quis dizer com "interiores no castelo".
+- Com a maquete inteira, a cena ocupa quase a tela toda no celular (a biblioteca é a mais alta). O conteúdo da tela começa logo abaixo, depois de rolar um pouco. Se ficar alto demais, dá para reduzir só a biblioteca.
+- Quando a fila está vazia, o primeiro degrau perto do tapete fica um pouco diferente do original.
+- Se `tools/arte/estandartes.py` rodar de novo, é preciso rodar `tools/arte/antessala.py` depois.
 
 ---
 

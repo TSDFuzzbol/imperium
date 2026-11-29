@@ -14,15 +14,21 @@ import berco from '../../assets/salas/quarto-berco.png';
 import vazio1 from '../../assets/salas/tesouraria-vazio-1.png';
 import vazio2 from '../../assets/salas/tesouraria-vazio-2.png';
 import vazio3 from '../../assets/salas/tesouraria-vazio-3.png';
+import fila1 from '../../assets/salas/trono-fila-1.png';
+import fila2 from '../../assets/salas/trono-fila-2.png';
+import fila3 from '../../assets/salas/trono-fila-3.png';
+import fila4 from '../../assets/salas/trono-fila-4.png';
+import { antessala, weekDispatches } from '../engine/systems/triagem';
 import { escudo } from './escudos';
 
 export type Sala = 'trono' | 'gabinete' | 'guerra' | 'tesouraria' | 'biblioteca' | 'quarto';
 const IMG: Record<Sala, string> = { trono, gabinete, guerra, tesouraria, biblioteca, quarto };
 const W = 180, H = 320;
 
-// Faixa de cada cômodo que aparece no topo da tela (linhas da grade de 180x320). PROPOSTA de enquadramento.
+// Faixa de cada cômodo que aparece no topo da tela (linhas da grade de 180x320): a maquete inteira, sem corte
+// (medida pelos pixels que não são fundo, com 3 linhas de folga). Pedido do Tales, 29/11/2026: cômodos com mais destaque.
 const FAIXA: Record<Sala, [number, number]> = {
-  trono: [44, 196], gabinete: [52, 204], guerra: [66, 218], tesouraria: [52, 204], biblioteca: [42, 194], quarto: [52, 204],
+  trono: [30, 268], gabinete: [33, 269], guerra: [50, 254], tesouraria: [45, 250], biblioteca: [17, 284], quarto: [37, 260],
 };
 // Nome do cômodo, para leitores de tela e para o rótulo da cena.
 export const NOME_SALA: Record<Sala, string> = {
@@ -52,6 +58,11 @@ function temBebe(w: World | null): boolean {
   return !!f?.some((c) => c.idade < 2);
 }
 
+/** Quantas pessoas esperam diante do trono (para a fila pintada no tapete). */
+export function filaDoTrono(w: World): number {
+  const semana = weekDispatches(w).filter((d) => !d.answered && !w.week.received.includes(d.id)).length;
+  return semana + antessala(w).length;
+}
 export function cena(sala: Sala, w: World | null, legenda = ''): string {
   const [y0, y1] = FAIXA[sala];
   const h = y1 - y0;
@@ -72,8 +83,13 @@ export function cena(sala: Sala, w: World | null, legenda = ''): string {
       if (c < lim) camadas.unshift(`<img class="cena-l cena-full" alt="" src="${img}">`);
     });
   }
+  // a fila no tapete é a fila de verdade: quem ainda espera ser recebido esta semana e quem está na antessala
+  if (sala === 'trono' && w) {
+    const n = Math.min(4, filaDoTrono(w));
+    [fila1, fila2, fila3, fila4].slice(0, n).forEach((img) => camadas.push(`<img class="cena-l cena-full" alt="" src="${img}">`));
+  }
   if (sala === 'quarto' && temBebe(w)) camadas.push(`<img class="cena-l" alt="" src="${berco}" style="left:${pc(100, W)};top:${pc(188, H)};width:${pc(60, W)};height:${pc(48, H)}">`);
-  return `<figure class="cena" style="aspect-ratio:${W}/${h}" aria-label="${NOME_SALA[sala]}">
-    <div class="cena-in" style="top:${pc(-y0, h)};height:${pc(H, h)}"><img class="cena-base" alt="" src="${IMG[sala]}">${camadas.join('')}</div>
+  return `<figure class="cena" aria-label="${NOME_SALA[sala]}"><div class="cena-box" style="aspect-ratio:${W}/${h}">
+    <div class="cena-in" style="top:${pc(-y0, h)};height:${pc(H, h)}"><img class="cena-base" alt="" src="${IMG[sala]}">${camadas.join('')}</div></div>
     ${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 }

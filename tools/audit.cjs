@@ -114,6 +114,7 @@ const CHECK = (W) => {
   await click('[data-a=view][data-v=tesouro]'); await shot('19-tesouro', 0);
   await click('[data-a=view][data-v=quarto]'); await shot('20-quarto', 0);
   await shot('20b-quarto-jogo', 5000);
+  await click('[data-a=wipeask]'); await shot('20c-apagar-confirma', 5000); await click('[data-a=wipeno]');
   await click('[data-a=view][data-v=salao]'); await shot('21-salao-depois', 0);
 
   // resumo agrupado
