@@ -2,6 +2,55 @@
 
 **Estado: PROPOSTA** (27/11/2026). Tirado da imagem de referência que o Tales enviou (Valtheris vista do alto, audiência no salão do trono, mapa de províncias em pergaminho, ficha do rei, mercado). Nada aqui é cópia de outro jogo: os traços, a heráldica e os rostos são nossos.
 
+## 00. Direção atual: maquetes isométricas em pixel art (29/11/2026)
+**Estilo: CONFIRMADO pelo Tales (escolheu a opção 2 entre 5 estilos de pixel, 29/11/2026).** Os detalhes abaixo (grade, paleta, mapa de cômodos) são **PROPOSTA**. Esta seção manda sobre as seções 0 a 10 para cenários e telas de cômodo; as antigas ficam como histórico até o Tales decidir o que aproveitar.
+
+**Em uma frase:** cada cômodo do palácio é uma maquete isométrica recortada, flutuando num fundo azul-noite, com luz quente de vela e tocha contra o luar frio das janelas.
+
+### Grade e tamanho
+- Grade real de **180×320 pixels** (proporção de celular vertical). Os arquivos do jogo ficam nesse tamanho, em `assets/salas/`.
+- Na tela, a imagem é ampliada por número inteiro com `image-rendering: pixelated` (×6 dá 1080×1920). Nunca suavizar, nunca escala fracionada no pixel.
+- Sem antisserrilhado, sem desfoque, sem gradiente liso: degradês só em faixas de cor da paleta.
+
+### Paleta
+- **Uma paleta fixa de 32 cores para todos os cômodos** (`assets/salas/paleta-32.png`), tirada das seis salas juntas. Toda arte nova é remapeada para ela, sem pontilhado (`+dither`).
+- Família de cores: marrom e madeira, ocre e ouro, creme, vinho, pedra cinza-quente, azul-noite e o azul frio do luar.
+- Fundo: azul-noite chapado, igual em todas as telas, para os cômodos parecerem peças do mesmo palácio.
+
+### Composição
+- Vista isométrica de cima, cômodo recortado (duas paredes e o piso), centrado, com folga em cima e embaixo para a interface.
+- Cada cômodo tem uma fonte de luz quente (vela, lareira, tocha) e, quando tem janela, o luar frio entrando. É isso que dá o clima "aconchegante e sombrio".
+- O brasão do reino aparece em todo cômodo (estandarte ou tapeçaria).
+- Personagens pequenos (cerca de 12 a 16 px de altura na grade), legíveis pela silhueta e pela cor da roupa. Retratos de perto, se houver, são outro trabalho.
+
+### Brasão (PROPOSTA)
+Coroa dourada sobre três espigas de trigo, em fundo azul-escuro. Lembra a origem humilde do soberano. Leões, flores-de-lis e cruzes genéricas não entram: se aparecerem, são recoloridos ou apagados.
+
+### Cômodos e funções (PROPOSTA, ideia do Tales)
+| Cômodo | Arquivo | O que se faz ali |
+|---|---|---|
+| Sala do trono | `trono.png` | audiências, o Salão |
+| Gabinete | `gabinete.png` | Mesa: decretos, cartas, selo |
+| Sala de guerra | `guerra.png` | mapa do Reino, exército |
+| Tesouraria | `tesouraria.png` | tesouro e dívida |
+| Biblioteca | `biblioteca.png` | Crônica e arquivo |
+| Quarto | `quarto.png` | relações pessoais e família (sistema novo, PENDENTE) |
+
+Os objetos tocáveis (o mapa, a mesa, o livro) serão áreas invisíveis por cima da imagem, não camadas separadas. Ainda PENDENTE: nada disso está no jogo.
+
+### Como a arte é feita (pipeline)
+1. Gerar a cena no Figma (`generate_image`) com o modelo de texto abaixo, em 864×1536.
+2. Corrigir o que precisar num canvas (trocar heráldica genérica, pôr o mapa real de Eldoria na sala de guerra, desenhado a partir de `src/ui/map.ts`).
+3. Reduzir para 180×320 com filtro Box e remapear para a paleta: `convert ORIG -filter Box -resize 180x320! +dither -remap assets/salas/paleta-32.png SAIDA.png`.
+4. Olhar a imagem ampliada e corrigir à mão os pixels soltos.
+
+Modelo de texto: "Isometric pixel art diorama, original, same series as a cozy-dark indie strategy game: [cômodo] seen as a cut-away isometric room floating on a plain dark navy background ... dark blue banner with a gold crown above three ears of wheat ... Clean crisp pixels on a strict grid, no anti-aliasing, limited palette of brown, ochre, cream, wine red and navy ... Vertical phone composition with the room centered. No text."
+
+### O que ainda não está bom (29/11/2026)
+- O mapa da sala de guerra é genérico. Precisa ser trocado pelo mapa real das 8 províncias.
+- O quarto tem um estandarte pequeno com flor-de-lis e a sala de guerra tem um escudo com cruz. São heráldica genérica e precisam ser trocados pelo brasão.
+- A arte nasce de gerador de imagem e só depois vira grade de pixels. Alguns detalhes finos (rostos, letras do livro) viram ruído e pedem retoque à mão.
+
 ## 0. Retratos: pintura expressionista de pincel seco (v2, 27/11/2026)
 O Tales reprovou o primeiro retrato (vetor liso, "graphic novel") e mandou uma nova referência de estilo para os rostos. **Para retratos, esta seção manda sobre as seções 4, 5 e 5.3.** Estilo nosso, sem copiar personagem nenhum.
 

@@ -27,6 +27,7 @@
 | P5 | Vida privada, casamento, filhos e sucessão | Dinastia (D1) | PENDENTE |
 | P6 | A Corrente e a religião | Ordem da Fé como instituição | PENDENTE |
 | P7 | Texto livre por IA: qual serviço, custo, funcionamento offline e privacidade | Camada de texto livre (D3) | PENDENTE (técnico e de produto) |
+| P8 | Cômodos do palácio como telas: trono = Salão, gabinete = Mesa, sala de guerra = Reino, tesouraria, biblioteca = Crônica, quarto = vida pessoal. Trocar as abas por cômodos? E o estilo antigo dos retratos em SVG fica ou sai? | Pôr a arte isométrica no jogo | PROPOSTA (ideia do Tales, 29/11/2026) |
 
 ## C. Decisões técnicas que precisam do ok do Tales
 
