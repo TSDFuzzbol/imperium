@@ -1,5 +1,6 @@
 // O relógio do mundo: dias corridos, ciclo mensal para economia, população e política.
 import { PROV_DATA } from '../data/eldoria';
+import { brasaoDe } from '../data/brasoes';
 import { chron, fact, isMonthEnd, pruneFacts } from './core';
 import { processOrders } from './decrees';
 import { deliverReports, expireDispatches, makeDispatches, makeReports, nationalPovo } from './reports';
@@ -103,7 +104,7 @@ export function bootstrap(w: World) {
   chron(w, {
     kind: 'reinado', weight: 3,
     title: `${w.sovereign.title === 'rainha' ? 'A rainha' : 'O rei'} ${w.sovereign.name}`,
-    text: `Onze dias depois da morte de Teodoro III, ${w.sovereign.name}, que até o mês passado ${OFICIO_TEXT[w.sovereign.oficio]}, usa a coroa de Eldoria. A Ordem da Fé ainda não ungiu ${w.sovereign.title === 'rainha' ? 'a nova soberana' : 'o novo soberano'}, e a Casa Rhovar não mandou ninguém à coroação.`,
+    text: `Onze dias depois da morte de Teodoro III, ${w.sovereign.name}, que até o mês passado ${OFICIO_TEXT[w.sovereign.oficio]}, usa a coroa de Eldoria. A Ordem da Fé ainda não ungiu ${w.sovereign.title === 'rainha' ? 'a nova soberana' : 'o novo soberano'}, e a Casa Rhovar não mandou ninguém à coroação. No salão, pende o estandarte novo: ${brasaoDe(w.sovereign.brasao).nome.toLowerCase()}.`,
   });
 }
 

@@ -2,9 +2,9 @@
 import { build } from 'esbuild';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const r = await build({ entryPoints: ['src/ui/main.ts'], bundle: true, minify: !process.env.DEV, format: 'iife', target: 'es2020', write: false, loader: { '.json': 'json' } });
+const r = await build({ entryPoints: ['src/ui/main.ts'], bundle: true, minify: !process.env.DEV, format: 'iife', target: 'es2020', write: false, loader: { '.json': 'json', '.png': 'dataurl' } });
 const js = r.outputFiles[0].text;
-const css = readFileSync('src/ui/style.css', 'utf8');
+const css = readFileSync('src/ui/style.css', 'utf8') + '\n' + readFileSync('src/ui/creation.css', 'utf8');
 const page = (pwa: boolean) => `${pwa ? '<!doctype html>\n<html lang="pt-BR"><head><meta charset="utf-8">' : ''}
 <title>Imperium</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">

@@ -2,7 +2,7 @@ import { GOOD_DATA, HOUSES, NEEDS, PROV_DATA, WAGE } from '../data/eldoria';
 import { fact, remember } from './core';
 import { seedRng, gauss } from './rng';
 import { createPeople } from './systems/elenco';
-import { GOODS, PROVS, STRATA } from './types';
+import { GOODS, PROVS, SAVE_VERSION, STRATA } from './types';
 import type { GoodId, Group, Province, ProvId, Sovereign, Stratum, StratumId, World } from './types';
 
 const START_COVER: Record<ProvId, number> = {
@@ -15,6 +15,7 @@ export const DEFAULT_SOVEREIGN: Sovereign = {
   name: 'Aldo', title: 'rei', age: 34, oficio: 'faxineiro', origem: 'caldris', laco: 'verdade',
   traits: ['honesto', 'paciente'],
   look: { skin: 2, hair: 1, hairStyle: 1, beard: 1, scar: false, build: 1 },
+  brasao: 'trigo',
 };
 
 export function monthlyNeed(p: Province, g: GoodId) {
@@ -78,7 +79,7 @@ export function createWorld(seed: number, sovereign: Sovereign = DEFAULT_SOVEREI
   for (const id of PROVS) groups[`povo:${id}`] = mk(`povo:${id}`, 0);
 
   const w: World = {
-    version: 2, seed, rng, day: 0, sovereign, provinces,
+    version: SAVE_VERSION, seed, rng, day: 0, sovereign, provinces,
     treasury: { coin: 61000, debt: 780000, interest: 0.0075, adminArrears: 0, lastIncome: 0, lastExpense: 0, history: [] },
     port: { tariff: 0.15, world: { grao: 1.15, sal: 2.6, la: 2.3, tecido: 5.4, ferro: 4.6, madeira: 1.9 } },
     tolls: 0.06,

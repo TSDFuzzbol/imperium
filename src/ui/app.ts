@@ -10,15 +10,16 @@ import { migrate } from '../engine/save';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
-import type { CheckResult, ChronEntry, Decree, Dispatch, HouseId, Laco, Oficio, ProvId, Sovereign, World } from '../engine/types';
+import type { CheckResult, ChronEntry, Decree, Dispatch, HouseId, ProvId, Sovereign, World } from '../engine/types';
 import { esc, fmtAmount, fmtValue, humorWord, hungerWord, n0, n2, pct, UNREST_WORD } from './fmt';
 import { LAYERS, mapSvg, paintMap } from './map';
 import type { Layer } from './map';
-import { HAIR, portrait, roleFace, SKIN } from './portrait';
+import { portrait, roleFace } from './portrait';
 import { tutorialHtml } from './tutorial';
-import { ATTR_NAMES, baseSkills, dispatchChecks, FREE_POINTS, SKILL_DATA, SKILL_MAX, skillOf } from '../engine/skills';
+import { creationClick, creationInput, newCreating, renderCreation } from './creation';
+import type { Creating } from './creation';
+import { ATTR_NAMES, dispatchChecks, SKILL_DATA, SKILL_MAX, skillOf } from '../engine/skills';
 import { SKILLS } from '../engine/types';
-import type { SkillId } from '../engine/types';
 import type { Face } from './portrait';
 
 type View = 'salao' | 'reino' | 'cronica' | 'mesa';
@@ -34,7 +35,7 @@ const S = {
   draft: null as Draft | null,
   autoPause: true,
   toast: '',
-  creating: null as null | { step: number; s: Sovereign },
+  creating: null as null | Creating,
   importing: false,
   skOpen: false,
   lastMonth: -1,
@@ -437,99 +438,9 @@ function renderFios(w: World) {
     <p class="note">Toque num fio com › para segui-lo até a causa da causa.</p></div>`;
 }
 
-// ---------------- Criação do soberano ----------------
-const OFICIOS: { id: Oficio; name: string; forte: string; fraco: string; rede: string; efeito: string }[] = [
-  { id: 'faxineiro', name: 'Faxineiro dos corredores', forte: 'Passar despercebido, conhecer cada porta do castelo', fraco: 'Letras e etiqueta', rede: 'Criados de quarto, porteiros', efeito: 'Você lê melhor o humor do povo e das casas.' },
-  { id: 'cozinheiro', name: 'Cozinheiro', forte: 'Comida, preços, venenos, o humor de quem come', fraco: 'Guerra e diplomacia', rede: 'Cozinhas, mercados, fornecedores', efeito: 'Os números de grão e fome chegam sem erro.' },
-  { id: 'cavalarico', name: 'Cavalariço', forte: 'Coragem, cavalos, a confiança dos soldados rasos', fraco: 'Não sabe ler', rede: 'Estábulos, soldados, mensageiros', efeito: 'As guarnições têm moral um pouco maior.' },
-  { id: 'copista', name: 'Copista da biblioteca', forte: 'Documentos, números falsos, leis antigas', fraco: 'Corpo e falar em público', rede: 'Escribas e arquivistas', efeito: 'Menos desvio na coleta de impostos.' },
-  { id: 'lavadeiro', name: 'Lavadeiro', forte: 'Segredos nas roupas: sangue, perfume, quem dormiu onde', fraco: 'O ofício mais desprezado', rede: 'Lavadeiras, costureiras, criadas', efeito: 'Você lê melhor o humor do povo e das casas.' },
-  { id: 'carrasco', name: 'Ajudante do carrasco', forte: 'Sangue-frio, prisões, intimidação', fraco: 'A Igreja o vê como impuro', rede: 'Carcereiros, guardas, coveiros', efeito: 'O exército respeita; a Ordem da Fé desconfia.' },
-  { id: 'jardineiro', name: 'Jardineiro', forte: 'Plantas, ervas, a colheita de Veyra', fraco: 'Vida na corte', rede: 'Jardineiros e camponeses', efeito: 'Você prevê a colheita sem errar.' },
-];
-const LACOS: { id: Laco; name: string; text: string; efeito: string }[] = [
-  { id: 'riso', name: 'Eu o fazia rir', text: 'Era a única pessoa que falava com o rei como gente.', efeito: 'O povo gosta da história. As casas acham você um bobo.' },
-  { id: 'verdade', name: 'Eu nunca menti para ele', text: 'Contou uma verdade que ninguém tinha coragem de dizer.', efeito: 'Fama de honesto entre os mercadores. Cartas sinceras do rei antigo virão.' },
-  { id: 'cuidado', name: 'Eu cuidei dele quando ninguém cuidava', text: 'Na doença, foi você quem ficou.', efeito: 'A Ordem da Fé respeita o que você fez.' },
-  { id: 'salvou', name: 'Eu salvei a vida dele', text: 'Uma noite, sem que ninguém soubesse.', efeito: 'O exército conta a história. Quem tentou matar Teodoro ainda está na corte.' },
-];
-const TRAIT_PAIRS = [['honesto', 'astuto'], ['manso', 'colérico'], ['crente', 'cético'], ['generoso', 'ambicioso'], ['paciente', 'impulsivo']];
-const NAMES_M = ['Aldo', 'Bento', 'Caio', 'Davi', 'Elias', 'Joaquim', 'Tomé', 'Rui'];
-const NAMES_F = ['Ada', 'Bia', 'Clara', 'Dora', 'Elsa', 'Inês', 'Joana', 'Lia'];
-
-// ---------- habilidades na criação ----------
-function spent(sv: Sovereign) { const b = baseSkills(sv.oficio, sv.laco); return SKILLS.reduce((a, k) => a + (sv.skills![k] - b[k]), 0); }
-/** Começa na base do ofício e do laço; se o ofício ou o laço mudou, recomeça mantendo o que cabe. */
-function ensureSkills(sv: Sovereign) {
-  const b = baseSkills(sv.oficio, sv.laco);
-  const old = sv.skills;
-  sv.skills = { ...b };
-  if (!old) return;
-  let left = FREE_POINTS;
-  for (const k of SKILLS) { const extra = Math.max(0, Math.min(old[k] - b[k], left, SKILL_MAX - b[k])); sv.skills[k] += extra; left -= extra; }
-}
+// ---------------- Criação do soberano: src/ui/creation.ts ----------------
 function pips(n: number, base = 0) {
   return `<span class="pips" aria-label="${n} de ${SKILL_MAX}">${Array.from({ length: SKILL_MAX }, (_, i) => `<i class="${i < base ? 'b' : i < n ? 'on' : ''}"></i>`).join('')}</span>`;
-}
-function skillsStep(sv: Sovereign) {
-  ensureSkillsOnce(sv);
-  const b = baseSkills(sv.oficio, sv.laco), sk = sv.skills!;
-  const left = FREE_POINTS - spent(sv);
-  const groups = (Object.keys(ATTR_NAMES) as (keyof typeof ATTR_NAMES)[]).map((a) => `<section class="sk-attr"><h4>${ATTR_NAMES[a]}</h4>${SKILLS.filter((k) => SKILL_DATA[k].attr === a).map((k) => `
-    <div class="sk-row">
-      <div class="sk-txt"><b>${SKILL_DATA[k].name}</b><span>${SKILL_DATA[k].what} ${SKILL_DATA[k].use}</span></div>
-      <div class="sk-ctl">${pips(sk[k], b[k])}
-        <span class="sk-btns"><button data-a="skill" data-v="${k}" data-d="-" aria-label="Tirar ponto de ${SKILL_DATA[k].name}" ${sk[k] <= b[k] ? 'disabled' : ''}>−</button><button data-a="skill" data-v="${k}" data-d="+" aria-label="Pôr ponto em ${SKILL_DATA[k].name}" ${left <= 0 || sk[k] >= SKILL_MAX ? 'disabled' : ''}>+</button></span></div>
-    </div>`).join('')}</section>`).join('');
-  return `<h2>O que você sabe fazer</h2>
-    <p class="lede">As habilidades falam com você nas audiências e decidem se as suas palavras convencem. Os pontos escuros vêm do seu passado. Distribua o resto.</p>
-    <p class="sk-left ${left ? '' : 'zero'}"><b>${left}</b> ${left === 1 ? 'ponto livre' : 'pontos livres'}</p>
-    ${groups}`;
-}
-function ensureSkillsOnce(sv: Sovereign) { if (!sv.skills) ensureSkills(sv); }
-
-function creationFace(): Face {
-  const c = S.creating!;
-  const s = c.s;
-  return { ...s.look, age: s.age, female: s.title === 'rainha', mood: 10, wear: c.step >= 5 ? 'coroa' : 'nada', mantle: c.step >= 5 ? 'real' : 'simples' };
-}
-function renderCreation() {
-  const c = S.creating!;
-  const s = c.s;
-  const face = creationFace();
-  const steps = ['O chamado', 'Quem você era', 'De onde veio', 'Por que ele gostava de você', 'O que você sabe fazer', 'Quem você é'];
-  const nav = `<div class="cr-nav">${c.step > 0 ? '<button data-a="crback">Voltar</button>' : '<span></span>'}<span class="cr-dots">${steps.map((_, i) => `<i class="${i === c.step ? 'on' : i < c.step ? 'done' : ''}"></i>`).join('')}</span>${c.step < 5 ? '<button class="pri" data-a="crnext">Seguir</button>' : '<button class="pri" data-a="crstart">Coroar</button>'}</div>`;
-  let body = '';
-  if (c.step === 0) {
-    body = `<div class="cr-intro"><p class="eyebrow">Castelo de Valtheris · Março de 1427</p>
-      <h1>O Peso da Coroa</h1>
-      <p class="big">Ontem você limpava os corredores deste castelo. Hoje todos se curvam para você, e metade deles quer você morto.</p>
-      <p>Teodoro III reinou trinta e um anos e morreu sem filhos. No leito, mandou chamar alguém que ninguém esperava. Antes de saber quem você é agora, lembre quem você era.</p>
-      <p class="note">PROPOSTA de criação em 4 passos. Cada escolha muda a partida.</p>
-      <button class="link-b" data-a="help">Como jogar</button></div>`;
-  } else if (c.step === 1) {
-    body = `<h2>Quem você era</h2><div class="cr-list">${OFICIOS.map((o) => `<button class="cr-opt ${s.oficio === o.id ? 'on' : ''}" data-a="cr" data-k="oficio" data-v="${o.id}"><b>${o.name}</b><span>Forte: ${o.forte}</span><span>Fraco: ${o.fraco}</span><span>Sua rede: ${o.rede}</span><em>${o.efeito}</em></button>`).join('')}</div>`;
-  } else if (c.step === 2) {
-    body = `<h2>De onde você veio</h2><p class="lede">Quem lá fora ainda lembra de você. É apoio e é alvo.</p><div class="cr-list grid">${PROVS.map((id) => `<button class="cr-opt ${s.origem === id ? 'on' : ''}" data-a="cr" data-k="origem" data-v="${id}"><b>${PROV_DATA[id].name}</b><span>${PROV_DATA[id].role}</span></button>`).join('')}</div><p class="note">O povo da sua terra começa vendo você como "um dos nossos".</p>`;
-  } else if (c.step === 4) {
-    body = skillsStep(s);
-  } else if (c.step === 3) {
-    body = `<h2>Por que Teodoro gostava de você</h2><div class="cr-list">${LACOS.map((l) => `<button class="cr-opt ${s.laco === l.id ? 'on' : ''}" data-a="cr" data-k="laco" data-v="${l.id}"><b>"${l.name}."</b><span>${l.text}</span><em>${l.efeito}</em></button>`).join('')}</div>`;
-  } else {
-    const opt = (k: string, names: string[], cur: number, label: string, colors?: string[]) => `<div class="cr-row"><span>${label}</span>${names.map((nm, i) => colors
-      ? `<button class="sw ${cur === i ? 'on' : ''}" data-a="crlook" data-k="${k}" data-v="${i}" aria-label="${nm}" style="--sw:${colors[i]}"></button>`
-      : `<button class="${cur === i ? 'on' : ''}" data-a="crlook" data-k="${k}" data-v="${i}">${nm}</button>`).join('')}</div>`;
-    body = `<h2>Quem você é</h2>
-      <div class="cr-face">${portrait(face, 190, 'cf')}</div>
-      <div class="cr-row"><span>Soberano</span><button class="${s.title === 'rei' ? 'on' : ''}" data-a="cr" data-k="title" data-v="rei">Rei</button><button class="${s.title === 'rainha' ? 'on' : ''}" data-a="cr" data-k="title" data-v="rainha">Rainha</button></div>
-      <label class="cr-name">Nome <input id="cr-name" data-in="cr-name" value="${esc(s.name)}" maxlength="20"></label>
-      <label class="cr-age">Idade <b>${s.age} anos</b><input type="range" id="cr-age" data-in="cr-age" min="20" max="60" value="${s.age}"></label>
-      ${opt('skin', ['clara', 'morena clara', 'morena', 'escura', 'retinta'], s.look.skin, 'Pele', SKIN)}${opt('hair', ['preto', 'castanho escuro', 'castanho', 'loiro escuro', 'loiro', 'ruivo'], s.look.hair, 'Cabelo', HAIR)}${s.title === 'rei' ? opt('hairStyle', ['curto', 'franja', 'médio', 'longo', 'calvo'], s.look.hairStyle, 'Corte') : ''}${s.title === 'rei' ? opt('beard', ['sem', 'aparada', 'cheia'], s.look.beard, 'Barba') : ''}${s.title === 'rei' ? opt('build', ['fino', 'médio', 'largo'], s.look.build, 'Rosto') : ''}
-      <div class="cr-row"><span>Cicatriz</span><button class="${s.look.scar ? 'on' : ''}" data-a="crscar">${s.look.scar ? 'Sim' : 'Não'}</button></div>
-      <h4>Caráter (até três)</h4><div class="cr-traits">${TRAIT_PAIRS.map((pair) => `<div>${pair.map((t) => `<button class="${s.traits.includes(t) ? 'on' : ''}" data-a="crtrait" data-v="${t}">${t}</button>`).join('<span>ou</span>')}</div>`).join('')}</div>
-      <p class="note">Nesta fase, os traços ficam registrados mas ainda não mudam a simulação.</p>`;
-  }
-  return `<div class="creation">${c.step >= 1 && c.step < 4 ? `<div class="cr-mini">${portrait(face, 54, 'cm')}</div>` : ''}${body}${nav}</div>`;
 }
 
 // ---------------- render ----------------
@@ -572,7 +483,7 @@ function render() {
     $('hdr').innerHTML = '';
     nav.innerHTML = '';
     over.innerHTML = '';
-    main.innerHTML = renderCreation();
+    main.innerHTML = renderCreation(S.creating);
     return;
   }
   const w = S.w!;
@@ -654,6 +565,11 @@ function onClick(e: Event) {
   const a = el.dataset.a!, v = el.dataset.v ?? '';
   const w = S.w;
   if (a !== 'speed') S.toast = '';
+  if (S.creating && (a.startsWith('cx') || a === 'crstart')) {
+    const r = creationClick(S.creating, a, el);
+    if (r === 'start') { startGame(S.creating.s); openHelp(['inicio']); return; }
+    if (r) { render(); if (a === 'cxnext' || a === 'cxok' || a === 'cxback') $('main').scrollTop = 0; return; }
+  }
   switch (a) {
     case 'view': S.view = v as View; S.fios = []; if (v !== 'reino') S.prov = null; $('main').scrollTop = 0; break;
     case 'speed': setSpeed(Number(v)); break;
@@ -703,45 +619,7 @@ function onClick(e: Event) {
       } catch { S.toast = 'Esse texto não é um salvamento do Imperium.'; }
       break;
     }
-    case 'newgame': setSpeed(0); S.creating = { step: 0, s: JSON.parse(JSON.stringify(w?.sovereign ?? defaultSov())) }; break;
-    // criação
-    case 'crnext': {
-      const c = S.creating!;
-      c.step = Math.min(5, c.step + 1);
-      if (c.step === 4) ensureSkills(c.s);
-      $('main').scrollTop = 0;
-      break;
-    }
-    case 'skill': {
-      const sv = S.creating!.s; ensureSkills(sv);
-      const k = v as SkillId, base = baseSkills(sv.oficio, sv.laco), sk = sv.skills!;
-      const left = FREE_POINTS - spent(sv);
-      if (el.dataset.d === '+' && left > 0 && sk[k] < SKILL_MAX) sk[k]++;
-      if (el.dataset.d === '-' && sk[k] > base[k]) sk[k]--;
-      break;
-    }
-    case 'crback': S.creating!.step = Math.max(0, S.creating!.step - 1); $('main').scrollTop = 0; break;
-    case 'cr': {
-      const s = S.creating!.s as unknown as Record<string, unknown>;
-      s[el.dataset.k!] = v;
-      if (el.dataset.k === 'title') {
-        const sv = S.creating!.s;
-        const list = v === 'rainha' ? NAMES_F : NAMES_M;
-        if (![...NAMES_F, ...NAMES_M].includes(sv.name) || !list.includes(sv.name)) sv.name = list[Math.floor(Math.random() * list.length)];
-        if (v === 'rainha') sv.look.beard = 0;
-      }
-      break;
-    }
-    case 'crlook': (S.creating!.s.look as unknown as Record<string, number>)[el.dataset.k!] = Number(v); break;
-    case 'crscar': S.creating!.s.look.scar = !S.creating!.s.look.scar; break;
-    case 'crtrait': {
-      const s = S.creating!.s;
-      const pair = TRAIT_PAIRS.find((p) => p.includes(v))!;
-      if (s.traits.includes(v)) s.traits = s.traits.filter((t) => t !== v);
-      else { s.traits = s.traits.filter((t) => !pair.includes(t)); if (s.traits.length < 3) s.traits.push(v); }
-      break;
-    }
-    case 'crstart': startGame(S.creating!.s); openHelp(['inicio']); return;
+    case 'newgame': setSpeed(0); S.creating = newCreating(w?.sovereign ?? defaultSov()); break;
   }
   render();
 }
@@ -750,17 +628,7 @@ function onInput(e: Event) {
   const el = e.target as HTMLInputElement;
   const k = el.dataset.in;
   if (!k) return;
-  if (k === 'cr-name') { S.creating!.s.name = el.value || '—'; return; }
-  if (k === 'cr-age') {
-    // não redesenha a tela durante o arrasto: no iPhone isso solta o dedo do controle
-    const c = S.creating!;
-    c.s.age = Number(el.value);
-    const b = el.parentElement?.querySelector('b');
-    if (b) b.textContent = `${c.s.age} anos`;
-    const fc = document.querySelector('.cr-face');
-    if (fc) fc.innerHTML = portrait(creationFace(), 190, 'cf');
-    return;
-  }
+  if (S.creating && creationInput(S.creating, el)) return;
   if (k === 'autopause') { S.autoPause = el.checked; return; }
   const d = S.draft;
   if (!d) return;
@@ -823,7 +691,7 @@ export async function boot() {
     const hot = data as { w?: World; view?: View } | undefined;
     const saved = migrate(hot?.w ?? (await load()));
     if (saved) { S.w = saved; S.view = hot?.view ?? 'salao'; render(); }
-    else { S.creating = { step: 0, s: defaultSov() }; render(); }
+    else { S.creating = newCreating(defaultSov()); render(); }
   };
   if (window.claude?.hot?.ready) window.claude.hot.ready((d) => { void start(d); });
   else await start(window.claude?.hot?.data);
