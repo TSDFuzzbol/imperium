@@ -34,11 +34,11 @@ flowchart TD
 |---|---|---|---|---|
 | F1 | **Fundação técnica** (motor, tempo, sementes, Fios, economia, povo, tesouro, legitimidade, Karsk, decretos, relatórios, habilidades, interface, PWA) | Memória Mestra v1.5 | Estrutura CONFIRMADA; números PROPOSTA | IMPLEMENTADO (ver ESTADO) |
 | E0 | **Estrutura profissional** (CLAUDE.md, skills, agentes, docs, CI, testes de longa duração) | — | Técnico | EM DESENVOLVIMENTO (este PR) |
-| E1 | **Persistência versionada e orçamento dos Fios**: número de versão do save com migrações, salvamento em vários espaços, limite de tamanho dos Fios sem quebrar cadeias, teste de 30 anos | — | Técnico | PENDENTE · **primeiro módulo recomendado** |
+| E1 | **Persistência versionada e orçamento dos Fios**: número de versão do save com migrações (FEITO em 29/11: v2 + migração), salvamento em vários espaços, limite de tamanho dos Fios sem quebrar cadeias, teste de 30 anos | — | Técnico | PENDENTE · **primeiro módulo recomendado** |
 | E2 | **Simulação em Web Worker e laboratório de cenários**: a interface não trava enquanto o mundo anda; ferramenta para rodar N sementes, comparar e explicar resultados pelos Fios | E1 | Técnico | PENDENTE |
 | M0 | **Interface dividida em telas** (`app.ts` em módulos), sem mudar o que o jogador vê | — | Técnico | PENDENTE |
 | C1 | **Correções de integridade que dependem de design**: limite das tropas de Karsk, atraso de soldo por soldado, guarnição que se recupera | P3 | Design | BLOQUEADO (aguarda P3) |
-| M1 | **Personagens com nome** (nível 1 de agentes: traços, memória, objetivos, relações, segredos) | P1, E1 | PENDENTE | BLOQUEADO |
+| M1 | **Personagens com nome** (nível 1 de agentes: traços, memória, objetivos, relações, segredos) | P1, E1 | PROPOSTA | EM DESENVOLVIMENTO: 12 pessoas com memória (29/11, PR 1 de 5 do pedido "gente com memória"); próximos: triagem semanal, "enquanto você estava fora", carta do rei antigo |
 | M2 | **Conselho**: ocupantes, nomear, destituir, criar e extinguir cargos | M1 | Cargos CONFIRMADOS; resto PENDENTE | BLOQUEADO |
 | M3 | **Ordens executadas por agentes** ("ordenar não é ser obedecido") | M2, P2 | PROPOSTA | BLOQUEADO |
 | M4 | **Casas nobres como agentes** (chefes, recursos, objetivos, conspiração com rosto) | M1 | PROPOSTA (Memória Mestra §10.1) | BLOQUEADO |

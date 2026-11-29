@@ -63,6 +63,7 @@ export function pruneFacts(w: World) {
   w.pendingReports.forEach((r) => Object.values(r.facts).forEach(push));
   for (const p of Object.values(w.provinces)) p.grievances.forEach((g) => push(g.fact));
   for (const g of Object.values(w.groups)) g.memory.forEach((m) => push(m.fact));
+  for (const p of Object.values(w.people ?? {})) p.memory.forEach((m) => push(m.fact));
   while (stack.length) {
     const f = w.facts[stack.pop()!];
     for (const x of f.factors) push(x.ref);

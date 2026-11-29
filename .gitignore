@@ -4,3 +4,6 @@ dist/
 .DS_Store
 out/atelie/
 smoke.png
+out/audit/
+out/audit-*/
+out/playtest-*.png

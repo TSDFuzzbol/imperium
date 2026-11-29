@@ -20,7 +20,7 @@
 
 | # | Decisão | Trava | Estado |
 |---|---|---|---|
-| P1 | Elenco da fatia vertical (~40 personagens com nome, Conselho, chefes das casas, rede dos de baixo) | Personagens, Conselho, nomear e destituir, execução de ordens | PENDENTE |
+| P1 | Elenco da fatia vertical (~40 personagens com nome, Conselho, chefes das casas, rede dos de baixo) | Personagens, Conselho, nomear e destituir, execução de ordens | PARCIAL: 12 pessoas aprovadas para começar (29/11; nomes revistos, Tales pode trocar qualquer um). Faltam ~28 e as regras de como agem sozinhas |
 | P2 | Regras de execução de ordens: quem executa, como decide cumprir, atrasar, distorcer ou sabotar | Decretos "de verdade" (pilar "ordenar não é ser obedecido") | PROPOSTA na Memória Mestra §5.3; falta especificação |
 | P3 | Karsk: o que limita as tropas na fronteira (economia, guerra em outro front, política interna) | Corrigir o crescimento sem limite e a fase 4 | PENDENTE |
 | P4 | Calibração da economia e da legitimidade: aprovar ou ajustar as fórmulas de `ESPEC_FUNDACAO.md` §4 e §5 | Passar sistemas de PROPOSTA para CONFIRMADO | PENDENTE |

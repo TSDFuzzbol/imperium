@@ -16,3 +16,4 @@ Copie `ADR-0000-modelo.md`. Nunca apague um ADR: se a decisão mudar, crie outro
 | 0006 | Interface em módulos; biblioteca só se precisar | PROPOSTA |
 | 0007 | Divisão de trabalho: design colaborativo | CONFIRMADO (27/11/2026) |
 | 0008 | Branches, Pull Requests e CI | CONFIRMADO pela Diretriz Mestra §10 |
+| 0009 | Save versionado com migrações | PROPOSTA técnica (29/11/2026) |
