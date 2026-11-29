@@ -158,6 +158,9 @@ export function opener(w: World, id: PersonId): string {
 export function memoLine(w: World, id: PersonId): PersonMemory | null {
   const own = w.people[id].memory;
   if (!own.length) return null;
+  // se a pessoa abre cobrando a semana em que ficou de fora, o cartão lembra a mesma coisa
+  const lastOwn = own.filter((m) => !m.id.startsWith('soube:')).pop();
+  if (lastOwn?.id.startsWith('preterido') && lastOwn.other && lastOwn.weight < 0) return lastOwn;
   let best = own[own.length - 1];
   for (const m of own) if (Math.abs(m.weight) > Math.abs(best.weight) + 1) best = m;
   return best;

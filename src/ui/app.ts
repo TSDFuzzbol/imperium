@@ -143,7 +143,7 @@ function speaker(w: World, d: Dispatch, mood: number) {
   const face: Face = { ...roleFace(P.name, P.face, clamp(mood + disp * 4, -100, 100)), female: P.female, age: P.age };
   const m = memoLine(w, d.person);
   const memo = m ? `<p class="lembra ${m.weight >= 0 ? 'boa' : 'ma'}"><b>Lembra:</b> ${esc(lowerFirst(m.label))} <small>(${esc(fmtMonth(m.day))})</small></p>` : '';
-  const head = `<button class="quem" data-a="fios" data-v="${w.factIndex[`pessoa:${d.person}`] ?? ''}" ${w.factIndex[`pessoa:${d.person}`] ? '' : 'disabled'}><b>${esc(P.name)}</b>, ${esc(P.short)}</button>
+  const head = `<button class="quem" data-a="fios" data-v="${w.factIndex[`pessoa:${d.person}`] ?? ''}" ${w.factIndex[`pessoa:${d.person}`] ? '' : 'disabled'}><b>${esc(P.name)}</b>${P.short.includes(P.name) ? '' : `, ${esc(P.short)}`}</button>
     <small>${d.letter ? 'Por carta · ' : ''}${esc(P.role)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`;
   return { face, head, memo };
 }
