@@ -192,7 +192,8 @@ export function forSovereign(w: World, s: string): string {
 }
 
 // ---------- gestos: respostas que não são decretos de governo ----------
-interface Gesture { cost: number; apply: (w: World, d: Dispatch) => void }
+/** Gesto: resposta que não é decreto de governo. O custo pode depender do pedido (valor guardado no cartão). */
+export interface Gesture { cost: number | ((w: World, d: Dispatch) => number); apply: (w: World, d: Dispatch) => void }
 const casaMem = (w: World, h: keyof typeof HOUSES, id: string, label: string, weight: number, f?: string) =>
   remember(w.groups[`casa:${h}`].memory, { id, label, weight, decay: 0.08, strata: [], fact: f });
 const groupMem = (w: World, g: string, id: string, label: string, weight: number, f?: string) =>

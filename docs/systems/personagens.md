@@ -80,3 +80,16 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 - **Motivo da escolha (PROPOSTA, pergunta aberta ao Tales num card):** Teodoro achava que estava sendo envenenado. A carta 1 avisa sobre o vinho. A carta 2 desconfia dos Vaelmont. A carta 3 conta a dívida do tesoureiro com a Liga e libera a cobrança, como o segredo da Muda. A carta 4 diz que ele escolheu alguém de baixo porque "quem vê de baixo vê o que os de cima não olham" e manda procurar "quem ganhou com a minha morte e ainda sorri para você". Depois dela, a rede dos de baixo fica mais próxima do soberano.
 - O culpado não está definido de propósito. Ainda não existe a cena do vinho envenenado (Memória Mestra §3.5).
 - O que a carta revela fica guardado em `Person.known` da Brásia (`carta:1`…`carta:4`). Não há campo novo no save.
+
+## 12. Pedidos que nascem do estado do mundo (29/11/2026, PROPOSTA) · `src/engine/systems/mundo.ts`, `tests/mundo.test.ts`
+- Seis pedidos que voltam sempre que o mundo pede, com os números do momento:
+  - **Povo descontente:** a província de humor mais baixo, com a queixa que mais pesa ("O que mais se ouve é: …"). Respostas: mandar um arauto (800) ou isentar por 2 meses.
+  - **Pão caro:** a província com o grão mais caro (a partir de 1,35 a saca). Respostas: mandar grão do celeiro ou pedir aos mercadores que segurem o preço (o preço cai 7% e a Liga não gosta).
+  - **Guarnição desanimada:** a de moral mais baixa (abaixo de 70%, com pelo menos 500 homens). Resposta: um prêmio de 0,4 coroa por soldado (+7 pontos de moral).
+  - **Dívida:** a Liga propõe receber 20 mil e baixar os juros em 3%, se o cofre tiver pelo menos 40 mil.
+  - **Mês no vermelho:** o tesoureiro propõe cortar os banquetes da corte (poupa até 3 mil, as casas não gostam e o povo de Valtheris gosta).
+  - **Casa ofendida:** a Dama Vaelmont oferece interceder junto à casa de aceitação mais baixa, citando o que a casa não esqueceu.
+- Quem traz é a pessoa do elenco ligada ao lugar (Brásia em Valtheris, Bento em Veyra, Teseu em Altamar, Ulric em Rhovan, a Madre em Esteren, Lisandro em Merovan). Em Dornhelm e Caldris vem um mensageiro sem nome.
+- Entram na mesma fila que os pedidos pessoais, quando há menos de 4 pedidos de pé: primeiro as visitas, depois os pedidos do mundo (do mais grave ao menos grave), depois os pedidos pessoais. Cada um descansa 60 dias depois de encerrado.
+- As falas variam pela semana, sem sorteio.
+- Medição (2 respostas por semana, sementes 1, 4, 9 e 21): no segundo ano, as semanas sem ninguém na sala caíram de cerca de 50% para cerca de 15%. O teste aceita até 16 semanas vazias em 52.

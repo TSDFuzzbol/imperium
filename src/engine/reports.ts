@@ -14,6 +14,7 @@ import { DEFAULT_MEM, SECRET_OTAVIANO, disposition, knows, onAnswer, opener } fr
 import { PASSED_REST, PER_WEEK } from './systems/triagem';
 import { PEDIDOS, type Pedido } from '../data/pedidos';
 import { proximaCarta } from './systems/cartas';
+import { mundoSpecs } from './systems/mundo';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -64,7 +65,7 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 120, carta: 14 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 120, carta: 14, mundo: 60 };
 /** Pedido pessoal atendido: só volta se for coisa que se repete (festa, baile). */
 const NEVER = 100000;
 function grantedRest(topic: string) {
@@ -337,9 +338,8 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
   const last = (id: PersonId) => Math.max(-1, ...w.people[id].memory.filter((m) => !m.id.startsWith('soube:')).map((m) => m.day));
   const order = PEDIDOS.filter((p) => (p.when?.(w) ?? true) && moodOk(w, p) && (!p.group?.startsWith('casa:') || w.groups[p.group].present))
     .sort((a, b) => Number(!!b.mood) - Number(!!a.mood) || last(a.person) - last(b.person) || PEDIDOS.indexOf(a) - PEDIDOS.indexOf(b)); // visita (reação ao que sente) passa na frente
-  for (const p of order) {
-    if (standing() >= FILL_TO) break;
-    if (busy.has(p.person)) continue;
+  const addPedido = (p: Pedido) => {
+    if (standing() >= FILL_TO || busy.has(p.person)) return;
     const n = w.dispatches.length;
     add(`pedido:${p.id}`, {
       who: p.who, person: p.person, face: PEOPLE_DATA[p.person].face, prov: p.prov, group: p.group, urgent: false,
@@ -350,7 +350,17 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
       ],
     });
     if (w.dispatches.length > n) busy.add(p.person);
+  };
+  // 1) visitas (reação ao que a pessoa sente); 2) o que o mundo pede agora, com os números do momento; 3) pedidos pessoais
+  for (const p of order.filter((x) => x.mood)) addPedido(p);
+  for (const { severity: _s, ...spec } of mundoSpecs(w)) {
+    if (standing() >= FILL_TO) break;
+    if (spec.person && busy.has(spec.person)) continue;
+    const n = w.dispatches.length;
+    add(spec.topic!, spec);
+    if (w.dispatches.length > n && spec.person) busy.add(spec.person);
   }
+  for (const p of order.filter((x) => !x.mood)) addPedido(p);
 }
 const WEEK_FIRST = 7; // a primeira semana é só da coroação
 const VISIT_GOOD = 6, VISIT_BAD = -5; // estima que faz a pessoa vir retribuir ou cobrar (PROPOSTA)

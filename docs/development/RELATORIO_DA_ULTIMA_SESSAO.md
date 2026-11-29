@@ -55,10 +55,12 @@ Ao abrir o jogo, uma folha mostra até 3 pessoas que mudaram o que sentem, cada 
 A Tia Brásia entrega 4 cartas de Teodoro, uma por vez. O motivo da escolha (veneno, os Vaelmont na mira, a dívida do tesoureiro, "procure quem ganhou com a minha morte") é PROPOSTA e está num card para o Tales. Detalhes em `docs/systems/personagens.md` §11. Testes: `tests/cartas.test.ts` (4).
 Consertos achados jogando: o cartão dizia "Tia Brásia, a Tia Brásia", e a fala cobrava uma semana enquanto o "Lembra" mostrava outra (agora mostram a mesma; teste novo em `tests/duques.test.ts`).
 
+## PR 6: pedidos que nascem do estado do mundo
+Povo descontente, pão caro, guarnição desanimada, dívida, mês no vermelho e casa ofendida, sempre com os números e a causa do momento. No segundo ano, as semanas sem ninguém na sala caíram de cerca de 50% para cerca de 15%. Detalhes em `docs/systems/personagens.md` §12. Testes: `tests/mundo.test.ts` (3).
+
 ## O que está fraco agora
-- Do segundo semestre em diante, cerca de metade das semanas ainda fica vazia. Faltam pedidos que nasçam do estado do mundo, com números diferentes a cada vez.
+- Em Dornhelm e Caldris, quem traz o pedido é um mensageiro sem nome.
 - Um pedido que fica de fora volta toda semana até ser recebido ("A estrada de Veyra atola" apareceu 4 vezes). É a regra, mas cansa.
 
 ## Próximos passos
-- Pedidos que nascem do estado do mundo, para a sala não esvaziar no segundo semestre.
 - A cena do vinho (a Brásia avisa no banquete), ligada às cartas, depois da resposta do Tales sobre o motivo.
