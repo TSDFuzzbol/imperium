@@ -7,6 +7,7 @@ import { lowerHumor, totalPop } from '../engine/systems/people';
 import { groupName, RUNG_NAMES } from '../engine/systems/politics';
 import { createWorld } from '../engine/world';
 import { migrate } from '../engine/save';
+import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { PEOPLE_DATA } from '../data/elenco';
@@ -43,6 +44,7 @@ const S = {
   importing: false,
   skOpen: false,
   lastMonth: -1,
+  recap: [] as RecapItem[], // "Enquanto você estava fora", mostrado ao abrir
 };
 
 // ---------------- salvamento ----------------
@@ -150,6 +152,23 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 function quoteText(d: Dispatch) {
   if (!d.opener) return d.text;
   return d.text.startsWith('"') ? `"${d.opener} ${d.text.slice(1)}` : `"${d.opener}" ${d.text}`;
+}
+
+/** "Enquanto você estava fora": quem mudou o que sente, e por quê. */
+function renderRecap(w: World) {
+  const rows = S.recap.map((it) => {
+    const P = PEOPLE_DATA[it.person];
+    const face: Face = { ...roleFace(P.name, P.face, clamp(it.delta * 4, -100, 100)), female: P.female, age: P.age };
+    return `<li class="fora-item ${it.delta >= 0 ? 'boa' : 'ma'}">
+      <div class="disp-face">${pixelPortrait(face, 2, 'cabeca', `Retrato de ${P.name}`)}</div>
+      <div><p class="fora-txt">${esc(it.text)}</p>
+      <p class="fora-causa"><b>Por quê:</b> ${esc(lowerFirst(it.cause))} <small>(${esc(fmtMonth(it.causeDay))})</small>${it.fact ? ` <button class="why" data-a="fios" data-v="${esc(it.fact)}">ver os fios</button>` : ''}</p></div>
+    </li>`;
+  }).join('');
+  return `<div class="sheet-h"><div><p class="eyebrow">${esc(fmtMonth(w.day))}</p><h2>Enquanto você estava fora</h2></div><button class="x" data-a="closerecap" aria-label="Fechar">✕</button></div>
+    <p class="note">A corte não parou de falar de você.</p>
+    <ul class="fora-lista">${rows}</ul>
+    <div class="acts fora-ok"><button data-a="closerecap">Voltar ao trono</button></div>`;
 }
 
 function dispatchCard(w: World, d: Dispatch) {
@@ -564,9 +583,10 @@ function render() {
     main.scrollTop = scroll;
   }
   over.innerHTML = (S.prov && S.view === 'reino' ? `<div class="sheet prov">${provSheet(w, S.prov)}</div>` : '')
-    + (S.fios.length ? `<div class="sheet fios-s">${renderFios(w)}</div>` : '');
+    + (S.fios.length ? `<div class="sheet fios-s">${renderFios(w)}</div>` : '')
+    + (S.recap.length && !S.fios.length ? `<div class="sheet fora">${renderRecap(w)}</div>` : '');
   syncToast();
-  over.classList.toggle('dim', !!S.fios.length || (!!S.prov && S.view === 'reino'));
+  over.classList.toggle('dim', !!S.fios.length || !!S.recap.length || (!!S.prov && S.view === 'reino'));
 }
 
 // ---------------- resultado de um teste ----------------
@@ -636,6 +656,7 @@ function onClick(e: Event) {
     case 'fios': if (v) S.fios = [...S.fios, v]; break;
     case 'fiosback': S.fios = S.fios.slice(0, Number(v) + 1); break;
     case 'closefios': S.fios = []; break;
+    case 'closerecap': S.recap = []; break;
     case 'help': openHelp(); return;
     case 'sktoggle': e.preventDefault(); S.skOpen = !S.skOpen; break;
     case 'closecheck': { const el2 = document.getElementById('check'); if (el2) { el2.innerHTML = ''; el2.className = ''; } return; }
@@ -747,7 +768,11 @@ export async function boot() {
   const start = async (data: unknown) => {
     const hot = data as { w?: World; view?: View } | undefined;
     const saved = migrate(hot?.w ?? (await load()));
-    if (saved) { S.w = saved; S.view = hot?.view ?? 'salao'; render(); }
+    if (saved) {
+      S.w = saved; S.view = hot?.view ?? 'salao';
+      if (!hot?.w) { S.recap = recap(saved); markSession(saved); void save(); }
+      render();
+    }
     else { S.creating = newCreating(defaultSov()); render(); }
   };
   if (window.claude?.hot?.ready) window.claude.hot.ready((d) => { void start(d); });

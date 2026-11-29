@@ -48,10 +48,12 @@ Detalhes em `docs/systems/personagens.md` §8.
 ## PR 3b: pedidos pessoais e visitas do elenco
 Jogando um ano e respondendo tudo, a sala do trono ficava vazia em 2 de cada 3 semanas. Agora há 18 pedidos pessoais e 12 visitas, que nascem da estima ou da mágoa. Detalhes em `docs/systems/personagens.md` §9. Testes: `tests/pedidos.test.ts` (5).
 
+## PR 4: "Enquanto você estava fora"
+Ao abrir o jogo, uma folha mostra até 3 pessoas que mudaram o que sentem, cada uma com rosto, o que a corte conta e a decisão que causou a mudança (com link para os Fios). O mundo não anda com o app fechado: esta é a recomendação, e a pergunta está com o Tales. Detalhes em `docs/systems/personagens.md` §10. Testes: `tests/recap.test.ts` (5). Capturas em 390 e 360 conferidas.
+
 ## O que está fraco agora
 - Do segundo semestre em diante, cerca de metade das semanas ainda fica vazia. Faltam pedidos que nasçam do estado do mundo, com números diferentes a cada vez.
 - Um pedido que fica de fora volta toda semana até ser recebido ("A estrada de Veyra atola" apareceu 4 vezes). É a regra, mas cansa.
 
 ## Próximos PRs desta sequência
-4. "Enquanto você estava fora".
 5. A carta do rei antigo em doses.
