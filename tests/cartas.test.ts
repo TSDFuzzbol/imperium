@@ -57,3 +57,15 @@ test('as cartas são determinísticas', () => {
   const run = () => { const w = fresh(12); play(w, 300); return JSON.stringify(w.chronicle.filter((c) => c.title.startsWith('Carta'))); };
   assert.equal(run(), run());
 });
+
+// CONFIRMADO pelo Tales (29/11/2026): não há segredo; Teodoro escolheu o soberano porque gostava dele
+test('a última carta dá o motivo verdadeiro: ele gostava de você, com a lembrança do laço escolhido', () => {
+  const w = fresh(9);
+  w.sovereign.laco = 'cuidado';
+  for (let i = 0; i < 500 && cartasLidas(w) < 4; i++) play(w, 1);
+  const ultima = w.chronicle.find((c) => c.title.startsWith('Carta de Teodoro III (4'))!;
+  assert.match(ultima.text, /era de você que eu gostava/);
+  assert.match(ultima.text, /trazia a água/);
+  assert.doesNotMatch(ultima.text, /\{laco\}/);
+  for (const c of CARTAS) assert.doesNotMatch(c.text, /veneno|envenen|vinho|minha morte/i, `carta ${c.n} ainda fala de conspiração`);
+});

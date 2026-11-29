@@ -50,7 +50,7 @@ Jogando um ano e respondendo tudo, a sala do trono ficava vazia em 2 de cada 3 s
 Ao abrir o jogo, uma folha mostra até 3 pessoas que mudaram o que sentem, cada uma com rosto, o que a corte conta e a decisão que causou a mudança (com link para os Fios). O mundo não anda com o app fechado: esta é a recomendação, e a pergunta está com o Tales. Detalhes em `docs/systems/personagens.md` §10. Testes: `tests/recap.test.ts` (5). Capturas em 390 e 360 conferidas.
 
 ## PR 5: as cartas do rei antigo em doses
-A Tia Brásia entrega 4 cartas de Teodoro, uma por vez. O motivo da escolha (veneno, os Vaelmont na mira, a dívida do tesoureiro, "procure quem ganhou com a minha morte") é PROPOSTA e está num card para o Tales. Detalhes em `docs/systems/personagens.md` §11. Testes: `tests/cartas.test.ts` (4).
+A Tia Brásia entrega 4 cartas de Teodoro, uma por vez. O motivo da escolha foi CONFIRMADO pelo Tales em 29/11/2026: não há segredo, Teodoro só gostava muito do jogador. As cartas foram reescritas assim (a última cita o laço escolhido na criação). Detalhes em `docs/systems/personagens.md` §11. Testes: `tests/cartas.test.ts` (4).
 Consertos achados jogando: o cartão dizia "Tia Brásia, a Tia Brásia", e a fala cobrava uma semana enquanto o "Lembra" mostrava outra (agora mostram a mesma; teste novo em `tests/duques.test.ts`).
 
 ## PR 6: pedidos que nascem do estado do mundo
@@ -69,4 +69,4 @@ Consertos achados jogando um ano de novo:
 - Um pedido que fica de fora volta toda semana até ser recebido ("A estrada de Veyra atola" apareceu 4 vezes). É a regra, mas cansa.
 
 ## Próximos passos
-- A cena do vinho (a Brásia avisa no banquete), ligada às cartas, depois da resposta do Tales sobre o motivo.
+- A cena do vinho, agora mirando o soberano novo (uma casa ofendida ou um credor contrariado), com o aviso vindo da rede dos de baixo.

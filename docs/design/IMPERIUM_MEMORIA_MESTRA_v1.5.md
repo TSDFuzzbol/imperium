@@ -182,6 +182,8 @@ A criação acontece como memória: a primeira cena é o jogador, ainda com a va
 
 Nome de trabalho do rei antigo: **Teodoro III**, que reinou 31 anos e morreu aos 68 sem filhos *(PROPOSTA)*.
 
+**Por que ele escolheu o plebeu (CONFIRMADO pelo Tales em 29/11/2026):** não há segredo nem plano. Teodoro gostava muito do jogador, e essa é a graça. As cartas que ele deixou são de um amigo, e a última diz isso com todas as letras.
+
 ### 4.4 Legitimidade contínua (direção CONFIRMADA pelo Tales em 26/11/2026, D9)
 
 **Rejeitado pelo Tales em 26/11:** o "Ano da Prova" (um ano de prazo e um julgamento das casas que podia depor o rei), por ficar arcade. **Regra que fica:** nada de timers, fases ou chefe final na legitimidade.
