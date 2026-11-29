@@ -209,6 +209,12 @@ const casaMem = (w: World, h: keyof typeof HOUSES, id: string, label: string, we
 const groupMem = (w: World, g: string, id: string, label: string, weight: number, f?: string) =>
   remember(w.groups[g].memory, { id, label, weight, decay: 0.08, strata: [], fact: f });
 
+/** A pessoa foi embora da corte (aceitou-se a dispensa dela). Não pede mais nada. */
+export const PARTIU = 'partiu';
+export function gone(w: World, id: PersonId) {
+  return w.people[id]?.known.includes(PARTIU) ?? false;
+}
+
 /** Segredo que a rede dos de baixo pode contar. */
 export const SECRET_OTAVIANO = 'otaviano:dividas';
 export function knows(w: World, secret: string) {
@@ -315,6 +321,7 @@ for (const p of PEDIDOS) p.options.forEach((o, i) => {
       if (i === 0) d.granted = true;
       const f = lembrar(w, p.person, { id: p.id, ...o.mem });
       if (o.gain) w.treasury.coin += o.gain;
+      if (o.leaves && !gone(w, p.person)) w.people[p.person].known.push(PARTIU);
       if (o.grain) w.granary += o.grain;
       for (const [g, label, weight] of o.groups ?? []) groupMem(w, g, p.id, label, weight, f);
       for (const [id, label, weight] of o.people ?? []) lembrar(w, id, { id: p.id, label, weight }, false);

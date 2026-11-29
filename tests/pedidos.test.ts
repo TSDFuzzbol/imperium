@@ -97,3 +97,28 @@ test('visita de retribuição só vem de quem gosta muito do soberano', () => {
   for (let i = 0; i < 120 && !came; i++) { stepDay(g); came = g.dispatches.some((x) => x.topic === 'pedido:ulric:retribui'); }
   assert.ok(came, 'Ulric, com estima alta, nunca veio retribuir');
 });
+
+test('quem vai embora não pede mais nada; as cartas da Brásia passam para a Muda', () => {
+  const w = fresh(4);
+  const d = force(w, 'brasia:queixa');
+  assert.equal(issue(w, { decree: d.options[1].decree, publico: true, dispatch: d.id }), null); // deixar que vá
+  let k = 0;
+  const seen = new Set<string>();
+  for (let i = 0; i < 400; i++) {
+    if (w.day % 7 === 1) for (const x of weekDispatches(w).slice(0, 2)) issue(w, { decree: x.options[(k++) % Math.min(2, x.options.length)].decree, publico: true, dispatch: x.id });
+    stepDay(w);
+    for (const x of w.dispatches) if (x.day > d.day) seen.add(`${x.topic}|${x.person ?? ''}`);
+  }
+  assert.ok(![...seen].some((s) => s.endsWith('|brasia')), [...seen].filter((s) => s.endsWith('|brasia')).join(', '));
+  assert.ok([...seen].some((s) => s.startsWith('carta:') && s.endsWith('|rosalva')), 'a Muda não trouxe carta nenhuma');
+});
+
+test('o "Lembra" do cartão é a lembrança com que a pessoa chegou, mesmo se outra lembrança entrar depois', () => {
+  const w = fresh(4);
+  for (let i = 0; i < 60; i++) stepDay(w);
+  const d = w.dispatches.find((x) => !x.answered && x.person && x.memo)!;
+  assert.ok(d, 'nenhum cartão com lembrança');
+  const before = JSON.stringify(d.memo);
+  w.people[d.person!].memory.push({ id: 'nova', day: w.day, label: 'Outra coisa', weight: -15 });
+  assert.equal(JSON.stringify(d.memo), before);
+});

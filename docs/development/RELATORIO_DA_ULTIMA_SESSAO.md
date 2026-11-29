@@ -58,7 +58,15 @@ Consertos achados jogando: o cartão dizia "Tia Brásia, a Tia Brásia", e a fal
 ## PR 6: pedidos que nascem do estado do mundo
 Povo descontente, pão caro, guarnição desanimada, dívida, mês no vermelho e casa ofendida, sempre com os números e a causa do momento. No segundo ano, as semanas sem ninguém na sala caíram de cerca de 50% para cerca de 15%. Detalhes em `docs/systems/personagens.md` §12. Testes: `tests/mundo.test.ts` (3).
 
+Consertos achados jogando um ano de novo:
+- A cobrança "da última vez o senhor ficou do lado de…" aparecia meses depois. Agora só vale por 3 semanas; depois, a mágoa fica no humor e no "Lembra".
+- Quem já tinha se apresentado repetia a apresentação. Agora entra direto no assunto, e quem já disse todas as falas do humor fica calado em vez de repetir.
+- O "Lembra" do cartão mudava se a pessoa ficasse de fora de novo e deixava de combinar com a fala. Agora o cartão guarda a lembrança com que a pessoa chegou.
+- Quem vai embora (Ulric aceita a dispensa, Isaura ou a Tia Brásia saem) agora vai mesmo: não pede mais nada pessoal, os assuntos do reino chegam por alguém sem nome, e as cartas de Teodoro passam a vir pela Muda.
+
 ## O que está fraco agora
+- Cerca de 40% das falas de abertura ainda são cobrança de quem ficou de fora. É a consequência direta de 3 pedidos e 2 lugares por semana.
+- Com gente indo embora, as semanas vazias no segundo ano sobem para cerca de 20% a 25%.
 - Em Dornhelm e Caldris, quem traz o pedido é um mensageiro sem nome.
 - Um pedido que fica de fora volta toda semana até ser recebido ("A estrada de Veyra atola" apareceu 4 vezes). É a regra, mas cansa.
 

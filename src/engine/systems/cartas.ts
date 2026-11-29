@@ -4,7 +4,7 @@
 import { CARTAS } from '../../data/cartas';
 import { chron, fact } from '../core';
 import type { World } from '../types';
-import { GESTURES, SECRET_OTAVIANO, knows, lembrar } from './elenco';
+import { GESTURES, SECRET_OTAVIANO, gone, knows, lembrar } from './elenco';
 
 const key = (n: number) => `carta:${n}`;
 /** Quantas cartas o soberano já leu. */
@@ -23,9 +23,10 @@ for (const c of CARTAS) {
     cost: 0,
     apply: (w) => {
       w.people.brasia.known.push(key(c.n));
-      const f = lembrar(w, 'brasia', { id: key(c.n), label: `Você leu a carta ${c.n} de Teodoro diante dela`, weight: 2 }, false);
+      const who = gone(w, 'brasia') ? 'rosalva' : 'brasia';
+      const f = lembrar(w, who, { id: key(c.n), label: `Você leu a carta ${c.n} de Teodoro diante dela`, weight: 2 }, false);
       const s = fact(w, `carta:teodoro:${c.n}`, `Carta de Teodoro III (${c.n} de ${CARTAS.length})`, [
-        { label: 'Guardada pela Tia Brásia desde a morte do rei', ref: f },
+        { label: who === 'brasia' ? 'Guardada pela Tia Brásia desde a morte do rei' : 'Guardada pela Tia Brásia, entregue pela Muda', ref: f },
         { label: 'A letra é dele. O que ela diz, só ele sabia.' },
       ], { source: 'Teodoro III', text: c.text });
       chron(w, { kind: 'reinado', weight: 4, fact: s, title: `Carta de Teodoro III (${c.n} de ${CARTAS.length})`, text: c.text });

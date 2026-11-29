@@ -4,7 +4,7 @@
 import { PEOPLE_DATA } from '../../data/elenco';
 import { PEOPLE } from '../types';
 import type { PersonId, World } from '../types';
-import { disposition, forSovereign, quem } from './elenco';
+import { disposition, forSovereign, gone, quem } from './elenco';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const MIN_DAYS = 7; // menos que uma semana de jogo desde a última abertura: nada a contar
@@ -39,6 +39,7 @@ export function recap(w: World): RecapItem[] {
   if (w.day - mark.day < MIN_DAYS) return [];
   const items: RecapItem[] = [];
   for (const id of PEOPLE) {
+    if (gone(w, id)) continue; // quem foi embora não anda mais pelos corredores
     const delta = disposition(w, id) - (mark.disp[id] ?? 0);
     if (Math.abs(delta) < MIN_DELTA) continue;
     const fresh = w.people[id].memory.filter((m) => m.day >= mark.day && Math.sign(m.weight) === Math.sign(delta));
