@@ -48,3 +48,4 @@ flowchart LR
   Relatorios[Relatórios com atraso e erro] -.o rei vê.-> Rei((Soberano))
   Rei --> Imposto
 ```
+- `ambicoes.md` — ambições do reinado (escolha do soberano, 3 etapas).

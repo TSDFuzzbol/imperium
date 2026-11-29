@@ -35,8 +35,13 @@ test('com 5 lugares, quase toda semana tem mais gente do que cabe, inclusive no 
 test('responder uma petição muda o humor da província e deixa Fio', () => {
   const w = fresh(4);
   let d;
-  for (let i = 0; i < 30 && !d; i++) { stepDay(w); d = weekDispatches(w).find((x) => x.topic?.startsWith('peticao:') && x.options.length > 1); }
-  assert.ok(d, 'nenhuma petição chegou no primeiro mês');
+  for (let i = 0; i < 45 && !d; i++) {
+    stepDay(w);
+    d = weekDispatches(w).find((x) => x.topic?.startsWith('peticao:') && x.options.length > 1);
+    // abre espaço dispensando o resto, para a petição chegar à sala
+    if (!d) for (const x of weekDispatches(w)) issue(w, { decree: { verb: 'dispensar', dispatch: x.id }, publico: true });
+  }
+  assert.ok(d, 'nenhuma petição chegou em 45 dias');
   const prov = d.target as ProvId;
   const tpl = d.topic!.split(':')[1];
   const a = structuredClone(w), b = structuredClone(w);
