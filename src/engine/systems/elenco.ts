@@ -18,6 +18,7 @@ const CAP = 20; // teto do peso de uma lembrança repetida
 const LINK_SHARE = 0.35; // quanto chega a quem conhece a pessoa
 const GROUP_SHARE = 0.5; // quanto da disposição entra na aceitação do grupo (antes da suavização mensal)
 const MOOD_STEP = 2; // a partir de quanto a pessoa volta grata ou ressentida
+const SAID_KEEP = 4; // falas recentes que a pessoa não repete
 const CHECK_STEP = 6; // cada tantos pontos de disposição valem +1 nos testes, até ±2
 
 /** Respostas sem lembrança própria escrita no pedido. PROPOSTA. */
@@ -63,11 +64,26 @@ export function lembrar(w: World, id: PersonId, m: OptionMemory & { id: string }
   const f = personFact(w, id);
   P.memory[P.memory.length - 1].fact = f;
   if (spread) for (const l of D.links) {
-    lembrar(w, l, { id: `soube:${id}:${m.id}`, label: `Soube por ${D.short}: ${lower(m.label)}`, weight: m.weight * LINK_SHARE, grave: false }, false);
+    lembrar(w, l, { id: `soube:${id}:${m.id}`, label: `Soube ${pelo(D.short)}: ${lower(m.label)}`, weight: m.weight * LINK_SHARE, grave: false }, false);
   }
   return f;
 }
+/** "o Pardal" vira "pelo Pardal"; "a Muda", "pela Muda". */
+const pelo = (short: string) => short.replace(/^o /, 'pelo ').replace(/^a /, 'pela ');
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** "Ulric Daskar", "a Tia Brásia", "o Pardal", "o Duque Vhalmar Rhovar": o nome como se diz numa frase. */
+export function quem(id: PersonId) {
+  const n = PEOPLE_DATA[id].name;
+  if (/^(Tia|Madre|Dama)\b/.test(n)) return `a ${n}`;
+  if (/^(Duque|Pardal)\b/.test(n)) return `o ${n}`;
+  return n;
+}
+/** Quem ficou de fora e cobra, nas pessoas sem frase própria (PROPOSTA). */
+const PASSED_LINES = [
+  'Da última vez o senhor ficou do lado {de}. Eu esperei na antessala.',
+  'Eu estive aqui na semana em que o senhor recebeu {quem}. Esperei até fecharem as portas.',
+  '{quem} entrou antes de mim. Hoje eu entro, Majestade.',
+];
 /** "de Ulric Daskar", "da Tia Brásia", "do Pardal", conforme o nome. */
 function de(id: PersonId) {
   const n = PEOPLE_DATA[id].name;
@@ -124,9 +140,17 @@ export function opener(w: World, id: PersonId): string {
   // quem ficou de fora da última vez cobra pelo nome de quem foi recebido no lugar
   const own = w.people[id].memory.filter((m) => !m.id.startsWith('soube:'));
   const last = own[own.length - 1];
-  if (last?.id.startsWith('preterido') && last.other && last.weight < 0) return forSovereign(w, `Da última vez o senhor ficou do lado ${de(last.other)}. Eu esperei na antessala.`);
-  const L = PEOPLE_DATA[id].lines[moodOf(w, id)];
-  return forSovereign(w, L[(w.people[id].met + w.people[id].memory.length) % L.length]);
+  const L = last?.id.startsWith('preterido') && last.other && last.weight < 0
+    ? (PEOPLE_DATA[id].passed ? [PEOPLE_DATA[id].passed!] : PASSED_LINES).map((t) => t.replace('{de}', de(last.other!)).replace('{quem}', quem(last.other!)).replace(/^./, (c) => c.toUpperCase()))
+    : PEOPLE_DATA[id].lines[moodOf(w, id)];
+  // gira pelas falas do humor e não repete as últimas que a pessoa já disse
+  const said = (w.people[id].said ??= []);
+  const start = (w.people[id].met + w.people[id].memory.length) % L.length;
+  let pick = L[start];
+  for (let k = 0; k < L.length; k++) { const c = L[(start + k) % L.length]; if (!said.includes(c)) { pick = c; break; } }
+  said.push(pick);
+  if (said.length > SAID_KEEP) said.splice(0, said.length - SAID_KEEP);
+  return forSovereign(w, pick);
 }
 
 /** A lembrança que mais pesa agora, para o cartão: "Lembra: você pagou só metade (março de 1427)". */
@@ -213,6 +237,47 @@ export const GESTURES: Record<string, Gesture> = {
         { label: 'Boato de criada: ninguém mais confirmou' },
       ], { source: 'Rosalva, lavadeira', text: 'Otaviano Lume deve dinheiro à Liga Mercantil. É por isso que defende o crédito.' });
       chron(w, { kind: 'politica', weight: 2, fact: s, title: 'O que a Muda ouviu', text: 'Rosalva contou, quase sem voz, que o tesoureiro Otaviano Lume deve dinheiro à Liga Mercantil. Na próxima vez que ele pedir audiência, você pode cobrar.' });
+    },
+  },
+  'vhalmar:comando': {
+    cost: 0,
+    apply: (w) => {
+      // o capitão não "fica sabendo" com simpatia pelo duque: ele perde o posto (lembranças diretas, sem repasse)
+      const f = lembrar(w, 'vhalmar', { id: 'comando', label: 'Você entregou a ele o comando de Rhovan', weight: 10, grave: true }, false);
+      casaMem(w, 'rhovar', 'comando', 'O soberano confia Rhovan aos Rhovar', 8, f);
+      groupMem(w, 'exercito', 'comando', 'Soldados da coroa entregues a um duque', -4, f);
+      lembrar(w, 'ulric', { id: 'duque-acima', label: 'Você pôs o duque acima dele em Rhovan', weight: -6 });
+      const g = w.provinces.rhovan.garrison; g.morale = clamp(g.morale + 0.06, 0, 1);
+      chron(w, { kind: 'politica', weight: 3, fact: f, title: 'Rhovan para os Rhovar', text: 'O Duque Vhalmar recebeu o comando da guarnição de Rhovan. Os soldados comemoraram. Em Valtheris, os oficiais da coroa ficaram em silêncio.' });
+    },
+  },
+  'vhalmar:recusar': {
+    cost: 0,
+    apply: (w) => {
+      const f = lembrar(w, 'vhalmar', { id: 'comando', label: 'Você disse que os soldados de Rhovan são da coroa', weight: -8, grave: true }, false);
+      lembrar(w, 'ulric', { id: 'duque-acima', label: 'Você manteve a guarnição de Rhovan com a coroa', weight: 4 });
+      casaMem(w, 'rhovar', 'comando', 'O plebeu quer mandar nos nossos soldados', -6, f);
+      groupMem(w, 'exercito', 'comando', 'O soberano não entregou o exército aos duques', 4, f);
+      chron(w, { kind: 'politica', weight: 2, fact: f, title: 'Os soldados são da coroa', text: forSovereign(w, 'O Duque Vhalmar ouviu a recusa sem mudar o rosto. Saiu do salão sem se curvar, e os oficiais da coroa respiraram aliviados.') });
+    },
+  },
+  'ysolene:sobrinho': {
+    cost: 0,
+    apply: (w) => {
+      const f = lembrar(w, 'ysolene', { id: 'sobrinho', label: 'Você deu ao sobrinho dela um lugar no Conselho', weight: 10, grave: true });
+      casaMem(w, 'vaelmont', 'sobrinho', 'Um Vaelmont no Conselho', 6, f);
+      for (const h of ['avarenne', 'deveyr', 'dorn', 'caldran', 'merrow', 'rhovar', 'esteren'] as const) casaMem(w, h, 'vaelmont', 'Os Vaelmont mandam no novo soberano', -2, f);
+      groupMem(w, 'povo:valtheris', 'vaelmont', 'Mais um Vaelmont no poder', -2, f);
+      if (w.people.pardal.memory.some((m) => m.id === 'protegido' || m.id === 'abandonado')) lembrar(w, 'pardal', { id: 'aldric', label: 'Você deu poder ao Vaelmont que bateu nele', weight: -5 });
+      chron(w, { kind: 'politica', weight: 2, fact: f, title: 'Aldric Vaelmont no Conselho', text: 'O sobrinho da Dama Vaelmont tomou assento no Conselho. As outras casas contaram as cadeiras e não gostaram da conta.' });
+    },
+  },
+  'ysolene:recusar': {
+    cost: 0,
+    apply: (w) => {
+      const f = lembrar(w, 'ysolene', { id: 'sobrinho', label: 'Você recusou o sobrinho dela no Conselho', weight: -6 });
+      casaMem(w, 'vaelmont', 'sobrinho', 'O soberano nos recusou um assento', -4, f);
+      groupMem(w, 'povo:valtheris', 'vaelmont', 'O soberano não se dobrou aos Vaelmont', 1, f);
     },
   },
   'otaviano:cobrar': {

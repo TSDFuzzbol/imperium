@@ -45,3 +45,9 @@ export function gauss(st: RngState): number {
 export function chance(st: RngState, p: number): boolean {
   return rand(st) < p;
 }
+
+/** Fluxo só de apresentação, guardado no mundo. Nasce da semente na primeira vez. */
+export function talkRng(w: { seed: number; rngTalk?: RngState }): RngState {
+  if (!w.rngTalk) w.rngTalk = seedRng((w.seed ^ 0x5eed7a1c) >>> 0);
+  return w.rngTalk;
+}
