@@ -4,6 +4,7 @@
 import { HOUSES, PROV_DATA } from '../data/eldoria';
 import { chron, clamp, fact, remember } from './core';
 import { rand } from './rng';
+import { checkMod } from './systems/elenco';
 import { SKILLS } from './types';
 import type { CheckResult, Dispatch, GroupId, HouseId, Laco, Oficio, ProvId, SkillId, Voice, World } from './types';
 
@@ -139,7 +140,7 @@ export function dispatchChecks(w: World, d: Dispatch) {
   const { topic, param } = splitTopic(d);
   return checksFor(topic, param).filter((c) => !(d.tried ?? []).includes(c.id)).map((c) => ({ ...c, chance: checkChance(w, d, c) }));
 }
-function mod(w: World, d: Dispatch) { return d.group ? clamp(Math.round(w.groups[d.group].acceptance / 25), -3, 3) : 0; }
+function mod(w: World, d: Dispatch) { return clamp((d.group ? Math.round(w.groups[d.group].acceptance / 25) : 0) + checkMod(w, d.person), -3, 3); }
 function checkChance(w: World, d: Dispatch, c: CheckDef) { return chanceOf(skillOf(w, c.skill), mod(w, d), c.dc); }
 
 /** Faz o teste. Chamado por issue() para o verbo 'persuadir'. */

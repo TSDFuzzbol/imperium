@@ -2,10 +2,11 @@
 import { HOUSES, KM_PER_DAY, PROV_DATA, ROADS, WAGE } from '../data/eldoria';
 import { chron, clamp, fact, fmtDate, latest, monthIndex, nextId, remember } from './core';
 import { PROVS } from './types';
-import type { Command, Decree, HouseId, Order, ProvId, World } from './types';
+import type { Command, Decree, Dispatch, HouseId, Order, ProvId, World } from './types';
 import { groupName } from './systems/politics';
 import { fmt } from './systems/economy';
 import { runCheck } from './skills';
+import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from './systems/elenco';
 
 const dist: Record<string, number> = {};
 function shortest(a: ProvId, b: ProvId): number {
@@ -63,6 +64,7 @@ export function describe(d: Decree): string {
     case 'persuadir': return 'Tentar a sorte com as próprias palavras';
     case 'adiar': return 'Adiar a audiência';
     case 'dispensar': return 'Dispensar a audiência';
+    case 'gesto': return 'Responder pessoalmente';
   }
 }
 
@@ -73,6 +75,7 @@ export function cost(w: World, d: Decree): number {
     case 'importar_grao': return d.qty * w.port.world.grao * 1.12;
     case 'pagar_soldo': return w.provinces[d.prov].garrison.arrears * d.share;
     case 'doar_igreja': return d.amount;
+    case 'gesto': return GESTURES[d.gesture]?.cost ?? 0;
     default: return 0;
   }
 }
@@ -83,6 +86,11 @@ export function validate(w: World, d: Decree): string | null {
   if (d.verb === 'distribuir_grao' && d.qty > w.granary + 0.5) return `O celeiro real tem só ${fmt(w.granary)} sacas.`;
   if (d.verb === 'enviar_tropas' && (d.qty > w.provinces[d.from].garrison.soldiers || d.from === d.to)) return 'Não há soldados suficientes para isso.';
   if (d.verb === 'credito_liga' && !w.liga.offer) return 'A Liga não está oferecendo crédito agora.';
+  if (d.verb === 'gesto') {
+    if (!GESTURES[d.gesture]) return 'Esse gesto não existe.';
+    if (!w.dispatches.some((x) => x.id === d.dispatch && !x.answered)) return 'Essa audiência já terminou.';
+    if (d.gesture === 'otaviano:cobrar' && !knows(w, SECRET_OTAVIANO)) return 'Você não tem do que acusar o tesoureiro.';
+  }
   if ((d.verb === 'taxar' || d.verb === 'tarifa' || d.verb === 'pedagio') && (d.rate < 0 || d.rate > 0.4)) return 'Alíquota fora do razoável.';
   return null;
 }
@@ -96,7 +104,16 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
   const err = validate(w, d);
   if (err) return err;
   w.log.push({ ...cmd, day: w.day });
-  if (d.verb === 'persuadir') { w.log.pop(); const e = runCheck(w, d.dispatch, d.check); if (!e) w.log.push({ ...cmd, day: w.day }); return e; }
+  if (d.verb === 'persuadir') {
+    w.log.pop();
+    const e = runCheck(w, d.dispatch, d.check);
+    if (!e) {
+      w.log.push({ ...cmd, day: w.day });
+      const disp = w.dispatches.find((x) => x.id === d.dispatch);
+      if (disp && w.lastCheck) onAnswer(w, disp, w.lastCheck.success ? DEFAULT_MEM.convenceu : DEFAULT_MEM.falhou, w.lastCheck.success ? 'convenceu' : 'falhou');
+    }
+    return e;
+  }
   if (d.verb === 'adiar' || d.verb === 'dispensar') {
     const disp = w.dispatches.find((x) => x.id === d.dispatch && !x.answered);
     if (!disp) { w.log.pop(); return 'Essa audiência já terminou.'; }
@@ -105,16 +122,30 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
       disp.postponed = true;
       disp.hiddenUntil = w.day + POSTPONE_DAYS;
       disp.expires = Math.max(disp.expires, w.day) + POSTPONE_DAYS;
+      onAnswer(w, disp, DEFAULT_MEM.adiar, 'adiar');
       return null;
     }
     disp.answered = true;
+    onAnswer(w, disp, DEFAULT_MEM.dispensar, 'dispensar');
     if (disp.group) remember(w.groups[disp.group].memory, { id: 'dispensado', label: 'O soberano nos dispensou', weight: -2, decay: 0.15, strata: [] });
     else if (disp.prov) remember(w.provinces[disp.prov].grievances, { id: 'dispensado', label: 'O rei dispensou quem falava por nós', weight: -2, decay: 0.15, strata: ['camponeses', 'artesaos'] });
     return null;
   }
   if (d.verb === 'esperar') {
     const disp = w.dispatches.find((x) => x.id === d.dispatch);
-    if (disp) { disp.answered = true; if (disp.group) remember(w.groups[disp.group].memory, { id: 'paciencia', label: 'Pediu paciência', weight: -1, decay: 0.2, strata: [] }); }
+    if (disp && !disp.answered) {
+      disp.answered = true;
+      if (disp.group) remember(w.groups[disp.group].memory, { id: 'paciencia', label: 'Pediu paciência', weight: -1, decay: 0.2, strata: [] });
+      onAnswer(w, disp, disp.options.find((o) => o.decree.verb === 'esperar')?.mem ?? DEFAULT_MEM.esperar, 'esperar');
+    }
+    return null;
+  }
+  if (d.verb === 'gesto') {
+    const disp = w.dispatches.find((x) => x.id === d.dispatch && !x.answered)!;
+    w.treasury.coin -= cost(w, d);
+    disp.answered = true;
+    onAnswer(w, disp, null, 'gesto');
+    GESTURES[d.gesture].apply(w, disp);
     return null;
   }
   const c = cost(w, d);
@@ -133,7 +164,21 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
 }
 
 function markAnswered(w: World, d: Decree) {
-  for (const disp of w.dispatches) if (!disp.answered && disp.options.some((o) => JSON.stringify(o.decree) === JSON.stringify(d))) disp.answered = true;
+  const key = JSON.stringify(d);
+  const credited = new Set<string>(); // um ato vira uma lembrança só, mesmo que encerre dois pedidos da mesma pessoa
+  for (const disp of w.dispatches) {
+    if (disp.answered) continue;
+    const i = disp.options.findIndex((o) => JSON.stringify(o.decree) === key);
+    if (i < 0) continue;
+    disp.answered = true;
+    if (disp.person && credited.has(disp.person)) { w.people[disp.person].met += 1; continue; }
+    if (disp.person) credited.add(disp.person);
+    answeredWith(w, disp, i);
+  }
+}
+/** Lembrança de quem pediu: a da opção escolhida, ou a padrão. */
+function answeredWith(w: World, disp: Dispatch, i: number) {
+  onAnswer(w, disp, disp.options[i].mem ?? DEFAULT_MEM.atendeu, `opcao${i}`);
 }
 
 export function processOrders(w: World) {
@@ -271,9 +316,11 @@ function applyDecree(w: World, d: Decree, o?: Order) {
       if (g.acceptance > -32 && g.rung < 4) {
         g.present = true; g.rung = Math.min(g.rung, 1) as 0 | 1;
         remember(g.memory, { id: 'convocada', label: 'Foi chamada com honra', weight: 3, decay: 0.1, strata: [], fact: f });
+        if (d.house === 'rhovar') lembrar(w, 'vhalmar', { id: 'convocado', label: 'Você chamou a casa com honra', weight: 4 });
         chron(w, { kind: 'politica', weight: 2, fact: f, title: `${name} atende ao chamado`, text: `A ${name} mandou um representante a Valtheris. Ele se curvou, devagar.` });
       } else {
         for (const h of Object.keys(HOUSES) as HouseId[]) remember(w.groups[`casa:${h}`].memory, { id: 'desafio', label: 'O rei foi desafiado e nada aconteceu', weight: -2, decay: 0.1, strata: [], fact: f });
+        if (d.house === 'rhovar') lembrar(w, 'vhalmar', { id: 'desafiou', label: 'Você chamou e ele não veio, e nada aconteceu', weight: -2 });
         chron(w, { kind: 'politica', weight: 3, fact: f, title: `${name} ignora o rei`, text: `O mensageiro real voltou sem resposta da ${name}. A corte inteira soube antes do jantar.` });
       }
       break;

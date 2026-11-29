@@ -7,6 +7,7 @@ import { PROVS } from '../types';
 import type { FactFactor, Group, HouseId, ProvId, Rung, World } from '../types';
 import type { Cycle } from './economy';
 import { lowerHumor } from './people';
+import { personFactors } from './elenco';
 
 export type Source = 'lei' | 'sagrado' | 'forca' | 'povo' | 'costume' | 'sangue';
 export const SOURCE_NAMES: Record<Source, string> = {
@@ -116,7 +117,7 @@ export function legitimacy(w: World, c: Cycle) {
       ref: s === 'povo' ? latest(w, k === 'povo' ? `inquietacao:${g.id.slice(5)}` : 'povo') : s === 'forca' ? latest(w, 'guarnicao:rhovan') : s === 'sagrado' ? latest(w, 'uncao') : undefined,
     }));
     const intF = interest(w, g);
-    const memF: FactFactor[] = g.memory.map((m) => ({ label: m.label, amount: m.weight, ref: m.fact }));
+    const memF: FactFactor[] = [...g.memory.map((m) => ({ label: m.label, amount: m.weight, ref: m.fact })), ...personFactors(w, g.id)];
     const target = clamp(OFFSET[k] + sum([...srcF, ...intF, ...memF].map((x) => x.amount ?? 0)), -100, 100);
     const old = g.acceptance;
     g.acceptance = clamp(old + 0.3 * (target - old), -100, 100);

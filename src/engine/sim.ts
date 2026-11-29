@@ -8,6 +8,7 @@ import { karsk } from './systems/karsk';
 import { demography, garrisons, lowerHumor, mood, totalPop, unrest } from './systems/people';
 import { legitimacy, rungEffects } from './systems/politics';
 import { treasury } from './systems/treasury';
+import { forget, introducePeople } from './systems/elenco';
 import { PROVS, STRATA } from './types';
 import type { ProvId, World } from './types';
 
@@ -25,6 +26,7 @@ export function monthly(w: World) {
   treasury(w, c);
   karsk(w);
   nationalPovo(w);
+  forget(w);
   legitimacy(w, c);
   rungEffects(w);
   makeReports(w);
@@ -92,6 +94,7 @@ export function bootstrap(w: World) {
   fact(w, 'karsk', 'Tropas de Karsk na fronteira', [{ label: 'Movimentos vistos desde a morte do rei antigo' }], { value: w.karsk.estimate, unit: 'soldados (estimativa)', source: 'comandante de Rhovan' });
   for (const g of Object.values(w.groups)) fact(w, `grupo:${g.id}`, 'Aceitação inicial', [{ label: 'Reação à coroação de alguém sem sangue real', amount: g.acceptance }], { value: g.acceptance, unit: 'aceitação', source: 'conselheiros' });
   nationalPovo(w);
+  introducePeople(w);
   makeReports(w);
   for (const r of w.pendingReports) r.arrives = 0;
   deliverReports(w);

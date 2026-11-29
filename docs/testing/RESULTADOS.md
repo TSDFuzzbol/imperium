@@ -28,3 +28,16 @@ Como reproduzir: `npx tsx --test tests/longrun.test.ts` e `npx tsx tools/semente
 
 ### Não rodado nesta sessão
 `tools/audit.cjs` e `tools/playtest.cjs`: esta sessão não mudou nada visível na interface.
+
+## 29/11/2026 — elenco com memória (branch `claude/project-thread-89npok`)
+
+| Verificação | Resultado |
+|---|---|
+| `npm run typecheck` | Passou |
+| `npm test` | 33 passaram, 1 `todo` |
+| Efeito visível em 30 dias (`tests/elenco.test.ts`) | 119 de 119 respostas (3 sementes × 3 momentos) |
+| Save v1 real (fixture) → v2 | Migra e segue determinístico por 90 dias |
+| Tamanho do elenco no save, 1 ano | ~3,5 KB (save inteiro ~410 KB) |
+| `tools/audit.cjs` 390×844 e 360×640 | Sem erros nem transbordo. Ficam 2 avisos antigos na Mesa |
+| `tools/playtest.cjs` sementes 7, 21, 99 | Sem erros |
+| Passada só nas audiências, sementes 3, 8, 13 | 117 cliques, sem erros nem texto quebrado |

@@ -1,6 +1,7 @@
 import { GOOD_DATA, HOUSES, NEEDS, PROV_DATA, WAGE } from '../data/eldoria';
 import { fact, remember } from './core';
 import { seedRng, gauss } from './rng';
+import { createPeople } from './systems/elenco';
 import { GOODS, PROVS, STRATA } from './types';
 import type { GoodId, Group, Province, ProvId, Sovereign, Stratum, StratumId, World } from './types';
 
@@ -77,7 +78,7 @@ export function createWorld(seed: number, sovereign: Sovereign = DEFAULT_SOVEREI
   for (const id of PROVS) groups[`povo:${id}`] = mk(`povo:${id}`, 0);
 
   const w: World = {
-    version: 1, seed, rng, day: 0, sovereign, provinces,
+    version: 2, seed, rng, day: 0, sovereign, provinces,
     treasury: { coin: 61000, debt: 780000, interest: 0.0075, adminArrears: 0, lastIncome: 0, lastExpense: 0, history: [] },
     port: { tariff: 0.15, world: { grao: 1.15, sal: 2.6, la: 2.3, tecido: 5.4, ferro: 4.6, madeira: 1.9 } },
     tolls: 0.06,
@@ -87,6 +88,7 @@ export function createWorld(seed: number, sovereign: Sovereign = DEFAULT_SOVEREI
     groups, anointed: false, pretender: 0.05,
     orders: [], facts: {}, factIndex: {}, seq: 0,
     chronicle: [], dispatches: [], reports: {}, pendingReports: [], log: [], pauseRequest: null, flows: [],
+    people: createPeople(),
   };
 
   // A terra natal lembra do soberano como "um dos nossos"

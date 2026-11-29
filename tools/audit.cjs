@@ -1,9 +1,9 @@
 // Auditoria de polimento: percorre todas as telas num celular e checa toque, letra, contraste e transbordo.
-// Uso: node tools/audit.cjs [largura]   (padrão 390). Saída: out/audit/*.png e um relatório no console.
+// Uso: node tools/audit.cjs [largura] [altura]   (padrão 390 844). Saída: out/audit/*.png (ou out/audit-LxA) e um relatório no console.
 const { chromium } = require('playwright');
 const fs = require('fs');
-const W = Number(process.argv[2] || 390), H = 844;
-const OUT = 'out/audit';
+const W = Number(process.argv[2] || 390), H = Number(process.argv[3] || 844);
+const OUT = W === 390 && H === 844 ? 'out/audit' : `out/audit-${W}x${H}`;
 fs.mkdirSync(OUT, { recursive: true });
 
 const CHECK = (W) => {

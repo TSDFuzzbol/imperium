@@ -140,7 +140,8 @@ export type Decree =
   | { verb: 'esperar'; dispatch: string }
   | { verb: 'persuadir'; dispatch: string; check: string }
   | { verb: 'adiar'; dispatch: string }
-  | { verb: 'dispensar'; dispatch: string };
+  | { verb: 'dispensar'; dispatch: string }
+  | { verb: 'gesto'; dispatch: string; gesture: string };
 
 export interface Command {
   day: number;
@@ -149,9 +150,13 @@ export interface Command {
   text?: string;
 }
 
+/** O que a pessoa que pediu a audiência guarda da resposta (PROPOSTA). */
+export interface OptionMemory { label: string; weight: number; grave?: boolean }
+
 export interface DispatchOption {
   label: string;
   decree: Decree;
+  mem?: OptionMemory;
 }
 
 export interface Voice { skill: SkillId | 'memoria'; text: string }
@@ -176,6 +181,8 @@ export interface Dispatch {
   hiddenUntil?: number; // adiada: some do Salão até este dia
   postponed?: boolean; // só se adia uma vez
   rested?: boolean; // já marcou o descanso do tópico depois de encerrada
+  person?: PersonId; // quem pede, com nome (elenco)
+  opener?: string; // a primeira frase da pessoa, escolhida pela memória dela
 }
 
 export interface Report {
@@ -217,8 +224,30 @@ export interface Sovereign {
   skills?: Record<SkillId, number>; // 1..6; saves antigos não têm, e caem na base do ofício
 }
 
+export const PEOPLE = ['ulric', 'isaura', 'teseu', 'lisandro', 'clemencia', 'otaviano', 'brasia', 'pardal', 'rosalva', 'bento', 'vhalmar', 'ysolene'] as const;
+export type PersonId = (typeof PEOPLE)[number];
+
+/** Uma lembrança que uma pessoa guarda do soberano. */
+export interface PersonMemory {
+  id: string;
+  day: number;
+  label: string; // em segunda pessoa: "Você pagou só metade do soldo"
+  weight: number; // + gratidão, - ressentimento
+  grave?: boolean; // esquece muito devagar
+  fact?: string;
+}
+
+export interface Person {
+  id: PersonId;
+  memory: PersonMemory[];
+  met: number; // quantas vezes esteve diante do soberano
+  known: string[]; // segredos que esta pessoa já contou ao soberano
+}
+
+export const SAVE_VERSION = 2;
+
 export interface World {
-  version: 1;
+  version: 2;
   seed: number;
   rng: RngState;
   day: number; // dias desde o início da campanha
@@ -255,4 +284,6 @@ export interface World {
   /** Tópico de audiência -> dia a partir do qual pode voltar a pedir audiência. */
   topicRest?: Record<string, number>;
   flows: { a: ProvId | 'mar'; b: ProvId | 'mar'; g: GoodId; qty: number }[];
+  /** O elenco: gente com nome que lembra o que o soberano fez (versão 2 do save). */
+  people: Record<PersonId, Person>;
 }

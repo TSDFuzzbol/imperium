@@ -1,11 +1,14 @@
 // Interface: só lê o mundo e emite decretos. Toda regra está no motor (src/engine).
 import { GOOD_DATA, HOUSES, PROV_DATA, STRATUM_NAMES } from '../data/eldoria';
-import { dateOf, fmtDate, fmtMonth, monthIndex } from '../engine/core';
+import { clamp, dateOf, fmtDate, fmtMonth, monthIndex } from '../engine/core';
 import { cost, describe, issue, travelDays, target, POSTPONE_DAYS } from '../engine/decrees';
 import { bootstrap, OFICIO_TEXT, stepDay } from '../engine/sim';
 import { lowerHumor, totalPop } from '../engine/systems/people';
 import { groupName, RUNG_NAMES } from '../engine/systems/politics';
 import { createWorld } from '../engine/world';
+import { migrate } from '../engine/save';
+import { disposition, memoLine } from '../engine/systems/elenco';
+import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
 import type { CheckResult, ChronEntry, Decree, Dispatch, HouseId, Laco, Oficio, ProvId, Sovereign, World } from '../engine/types';
 import { esc, fmtAmount, fmtValue, humorWord, hungerWord, n0, n2, pct, UNREST_WORD } from './fmt';
@@ -125,8 +128,28 @@ function renderHeader() {
 }
 
 // ---------------- Salão ----------------
+/** Rosto, nome e lembrança de quem pede, quando é alguém do elenco. */
+function speaker(w: World, d: Dispatch, mood: number) {
+  if (!d.person || !w.people?.[d.person]) return { face: roleFace(d.who, d.face, mood), head: `<small>${esc(d.who)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`, memo: '' };
+  const P = PEOPLE_DATA[d.person];
+  const disp = disposition(w, d.person);
+  const face: Face = { ...roleFace(P.name, P.face, clamp(mood + disp * 4, -100, 100)), female: P.female, age: P.age };
+  const m = memoLine(w, d.person);
+  const memo = m ? `<p class="lembra ${m.weight >= 0 ? 'boa' : 'ma'}"><b>Lembra:</b> ${esc(lowerFirst(m.label))} <small>(${esc(fmtMonth(m.day))})</small></p>` : '';
+  const head = `<button class="quem" data-a="fios" data-v="${w.factIndex[`pessoa:${d.person}`] ?? ''}" ${w.factIndex[`pessoa:${d.person}`] ? '' : 'disabled'}><b>${esc(P.name)}</b>, ${esc(P.short)}</button>
+    <small>${esc(P.role)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`;
+  return { face, head, memo };
+}
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** A primeira frase da pessoa entra dentro das aspas da fala. */
+function quoteText(d: Dispatch) {
+  if (!d.opener) return d.text;
+  return d.text.startsWith('"') ? `"${d.opener} ${d.text.slice(1)}` : `"${d.opener}" ${d.text}`;
+}
+
 function dispatchCard(w: World, d: Dispatch) {
   const mood = d.group ? w.groups[d.group]?.acceptance ?? 0 : -10;
+  const who = speaker(w, d, mood);
   const opts = d.options.map((o) => {
     const c = o.decree.verb === 'esperar' ? 0 : cost(w, o.decree);
     const dis = c > w.treasury.coin + 0.5;
@@ -144,10 +167,11 @@ function dispatchCard(w: World, d: Dispatch) {
   const allOpts = [...opts, ...checks, wait].join('');
   const voices = (d.voices ?? []).map((v) => `<p class="voice ${v.skill === 'memoria' ? 'mem' : 'a-' + SKILL_DATA[v.skill].attr}"><b>${v.skill === 'memoria' ? 'Memória de Criado' : SKILL_DATA[v.skill].name}</b> ${esc(v.text)}</p>`).join('');
   return `<article class="disp ${d.urgent ? 'urgent' : ''}">
-    <div class="disp-face">${portrait(roleFace(d.who, d.face, mood), 64, 'd' + d.id.replace(/\W/g, ''))}</div>
+    <div class="disp-face">${portrait(who.face, 64, 'd' + d.id.replace(/\W/g, ''))}</div>
     <div class="disp-body">
-      <header><small>${esc(d.who)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small><h3>${esc(d.title)}</h3></header>
-      <p class="quote">${esc(d.text)}</p>
+      <header>${who.head}<h3>${esc(d.title)}</h3></header>
+      ${who.memo}
+      <p class="quote">${esc(quoteText(d))}</p>
       ${voices ? `<div class="voices">${voices}</div>` : ''}
       <div class="opts">${allOpts}</div>
       <div class="disp-act">
@@ -673,8 +697,8 @@ function onClick(e: Event) {
     case 'doimport': {
       try {
         const t = (document.getElementById('imp') as HTMLTextAreaElement).value;
-        const nw = JSON.parse(t) as World;
-        if (!nw.provinces || !nw.rng) throw new Error();
+        const nw = migrate(JSON.parse(t));
+        if (!nw) throw new Error();
         S.w = nw; S.importing = false; S.toast = 'Partida carregada.'; save();
       } catch { S.toast = 'Esse texto não é um salvamento do Imperium.'; }
       break;
@@ -797,8 +821,8 @@ export async function boot() {
   window.claude?.hot?.snapshot?.(() => ({ w: S.w, view: S.view }));
   const start = async (data: unknown) => {
     const hot = data as { w?: World; view?: View } | undefined;
-    const saved = hot?.w ?? (await load());
-    if (saved && saved.version === 1) { S.w = saved; S.view = hot?.view ?? 'salao'; render(); }
+    const saved = migrate(hot?.w ?? (await load()));
+    if (saved) { S.w = saved; S.view = hot?.view ?? 'salao'; render(); }
     else { S.creating = { step: 0, s: defaultSov() }; render(); }
   };
   if (window.claude?.hot?.ready) window.claude.hot.ready((d) => { void start(d); });

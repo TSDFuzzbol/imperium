@@ -9,6 +9,7 @@ import { harvestFactor, fmt } from './systems/economy';
 import { lowerHumor, lowerHunger, totalPop } from './systems/people';
 import { groupName } from './systems/politics';
 import { attachVoices } from './skills';
+import { DEFAULT_MEM, SECRET_OTAVIANO, knows, onAnswer, opener } from './systems/elenco';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -59,7 +60,7 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90 };
 export function topicResting(w: World, topic: string) {
   return (w.topicRest?.[topic] ?? -1) > w.day;
 }
@@ -80,7 +81,9 @@ export function makeDispatches(w: World) {
     if (!ok.length) return;
     const id = `d:${topic}:${mi}`;
     for (const o of ok) if (o.decree.verb === 'esperar') o.decree = { verb: 'esperar', dispatch: id };
+    for (const o of ok) if (o.decree.verb === 'gesto') o.decree = { ...o.decree, dispatch: id };
     const disp: Dispatch = { ...d, options: ok, id, topic, day: w.day, expires: w.day + 25, answered: false };
+    if (d.person) disp.opener = opener(w, d.person);
     attachVoices(w, disp);
     w.dispatches.push(disp);
     if (d.urgent) w.pauseRequest = d.title;
@@ -89,13 +92,13 @@ export function makeDispatches(w: World) {
 
   const rg = w.provinces.rhovan.garrison;
   if (rg.arrears > 100) add('soldo', {
-    who: 'Capitão da guarnição de Rhovan', face: 'soldado', prov: 'rhovan', group: 'exercito', urgent: false,
+    who: 'Capitão da guarnição de Rhovan', person: 'ulric', face: 'soldado', prov: 'rhovan', group: 'exercito', urgent: false,
     title: 'Rhovan pede o soldo', fact: latest(w, 'guarnicao:rhovan'),
-    text: `"Majestade, os homens estão ${rg.monthsUnpaid.toFixed(1).replace('.', ',')} meses sem soldo. Devemos ${fmt(rg.arrears)} coroas. Do outro lado do Dorn, Karsk paga em dia."`,
+    text: `"Os homens estão ${rg.monthsUnpaid.toFixed(1).replace('.', ',')} meses sem soldo. Devemos ${fmt(rg.arrears)} coroas. Do outro lado do Dorn, Karsk paga em dia."`,
     options: [
-      { label: `Pagar tudo (${fmt(rg.arrears)})`, decree: { verb: 'pagar_soldo', prov: 'rhovan', share: 1 } },
-      { label: `Pagar metade (${fmt(rg.arrears / 2)})`, decree: { verb: 'pagar_soldo', prov: 'rhovan', share: 0.5 } },
-      wait,
+      { label: `Pagar tudo (${fmt(rg.arrears)})`, decree: { verb: 'pagar_soldo', prov: 'rhovan', share: 1 }, mem: { label: 'Você pagou todo o soldo atrasado', weight: 8 } },
+      { label: `Pagar metade (${fmt(rg.arrears / 2)})`, decree: { verb: 'pagar_soldo', prov: 'rhovan', share: 0.5 }, mem: { label: 'Você pagou só metade do soldo', weight: 2 } },
+      { ...wait, mem: { label: 'Você mandou os homens esperarem o soldo', weight: -4 } },
     ],
   });
 
@@ -108,36 +111,36 @@ export function makeDispatches(w: World) {
       { label: w.sovereign.oficio === 'jardineiro' ? 'Você mesmo leu os campos (você foi jardineiro)' : 'Estimativa do intendente, que pode errar' },
     ], { value: est, unit: 'fração', source: 'intendente de Veyra' });
     if (est < 0.92) add('colheita', {
-      who: 'Intendente de Veyra', face: 'intendente', prov: 'veyra', urgent: false, fact: ff,
+      who: 'Intendente de Veyra', person: 'isaura', face: 'intendente', prov: 'veyra', urgent: false, fact: ff,
       title: 'Veyra teme pela colheita',
       text: `"O inverno foi seco e a primavera não ajuda. Pelo que vejo nos campos, a colheita vem em ${Math.round(est * 100)}% do normal. Se o grão faltar em agosto, faltará em todo o reino."`,
       options: [
-        { label: 'Comprar 15 mil sacas em Veyra agora', decree: { verb: 'comprar_grao', prov: 'veyra', qty: 15000 } },
-        { label: 'Importar 10 mil sacas pelo porto', decree: { verb: 'importar_grao', qty: 10000 } },
-        wait,
+        { label: 'Comprar 15 mil sacas em Veyra agora', decree: { verb: 'comprar_grao', prov: 'veyra', qty: 15000 }, mem: { label: 'Você ouviu o aviso e comprou grão', weight: 6 } },
+        { label: 'Importar 10 mil sacas pelo porto', decree: { verb: 'importar_grao', qty: 10000 }, mem: { label: 'Você ouviu o aviso e mandou importar grão', weight: 5 } },
+        { ...wait, mem: { label: 'Você ouviu o aviso sobre a colheita e não fez nada', weight: -4 } },
       ],
     });
   }
 
   if (w.provinces.altamar.strata.mercadores.humor < -15 && w.port.tariff > 0.081) add('tarifa', {
-    who: 'Mestre dos armadores de Altamar', face: 'mercador', prov: 'altamar', group: 'casa:avarenne', urgent: false,
+    who: 'Mestre dos armadores de Altamar', person: 'teseu', face: 'mercador', prov: 'altamar', group: 'casa:avarenne', urgent: false,
     title: 'Altamar pede tarifas menores', fact: latest(w, 'humor:altamar:mercadores'),
     text: `"Com a tarifa em ${Math.round(w.port.tariff * 100)}%, os navios de Aurel preferem outros portos. Baixe a tarifa e o porto volta a viver." A Casa Caldran, que vende tecidos, pensa o contrário.`,
     options: [
-      { label: 'Baixar para 8%', decree: { verb: 'tarifa', rate: 0.08 } },
-      { label: 'Baixar para 5%', decree: { verb: 'tarifa', rate: 0.05 } },
-      wait,
+      { label: 'Baixar para 8%', decree: { verb: 'tarifa', rate: 0.08 }, mem: { label: 'Você baixou a tarifa do porto', weight: 5 } },
+      { label: 'Baixar para 5%', decree: { verb: 'tarifa', rate: 0.05 }, mem: { label: 'Você baixou muito a tarifa do porto', weight: 8 } },
+      { ...wait, mem: { label: 'Você manteve a tarifa do porto', weight: -3 } },
     ],
   });
 
   if (w.liga.offer) add('liga', {
-    who: 'Banqueiro da Liga Mercantil', face: 'mercador', group: 'liga', urgent: false,
+    who: 'Banqueiro da Liga Mercantil', person: 'lisandro', face: 'mercador', group: 'liga', urgent: false,
     title: 'A Liga oferece crédito', fact: latest(w, 'tesouro'),
     text: `"${fmt(w.liga.offer.amount)} coroas a ${(w.liga.offer.rate * 100).toFixed(1).replace('.', ',')}% ao mês. Pedimos só uma gentileza: que nossos membros paguem metade dos pedágios e tarifas por três anos." A Casa Merrow, que vive dos pedágios, não vai gostar.`,
     options: [
-      { label: 'Aceitar o crédito', decree: { verb: 'credito_liga', accept: true } },
-      { label: 'Recusar', decree: { verb: 'credito_liga', accept: false } },
-      wait,
+      { label: 'Aceitar o crédito', decree: { verb: 'credito_liga', accept: true }, mem: { label: 'Você aceitou o crédito da Liga', weight: 8 } },
+      { label: 'Recusar', decree: { verb: 'credito_liga', accept: false }, mem: { label: 'Você recusou o crédito da Liga', weight: -5 } },
+      { ...wait, mem: { label: 'Você deixou a oferta da Liga esperando', weight: -1 } },
     ],
   });
 
@@ -147,14 +150,17 @@ export function makeDispatches(w: World) {
     if (lowerHunger(p) > 0.05 && p.unrest !== 'revolta') {
       const qty = Math.round(Math.min(w.granary, p.demandAvg.grao * 0.4) / 500) * 500;
       add(`fome:${id}`, {
-        who: `Pároco de ${PROV_DATA[id].settlements[0]}`, face: 'clerigo', prov: id, group: `povo:${id}`, urgent: true,
+        ...(id === 'veyra'
+          ? { who: 'Camponês de Três Moinhos', person: 'bento' as const, face: 'campones' as const }
+          : { who: `Pároco de ${PROV_DATA[id].settlements[0]}`, face: 'clerigo' as const }),
+        prov: id, group: `povo:${id}`, urgent: true,
         title: `Fome em ${name}`, fact: latest(w, `fome:${id}:camponeses`),
-        text: `"Majestade, as crianças de ${name} comem casca de árvore. O grão está a ${p.price.grao.toFixed(2).replace('.', ',')} coroas a saca, e quem tem não vende."`,
+        text: `"As crianças de ${name} comem casca de árvore. O grão está a ${p.price.grao.toFixed(2).replace('.', ',')} coroas a saca, e quem tem não vende."`,
         options: [
-          ...(qty >= 500 ? [{ label: `Distribuir ${fmt(qty)} sacas do celeiro`, decree: { verb: 'distribuir_grao' as const, prov: id, qty } }] : []),
-          { label: 'Isentar de impostos por 3 meses', decree: { verb: 'isentar', prov: id, months: 3 } },
-          ...(qty < 500 ? [{ label: 'Importar 10 mil sacas pelo porto', decree: { verb: 'importar_grao' as const, qty: 10000 } }] : []),
-          wait,
+          ...(qty >= 500 ? [{ label: `Distribuir ${fmt(qty)} sacas do celeiro`, decree: { verb: 'distribuir_grao' as const, prov: id, qty }, mem: { label: 'Você mandou o pão do celeiro', weight: 8 } }] : []),
+          { label: 'Isentar de impostos por 3 meses', decree: { verb: 'isentar', prov: id, months: 3 }, mem: { label: 'Você isentou a terra dele de impostos', weight: 5 } },
+          ...(qty < 500 ? [{ label: 'Importar 10 mil sacas pelo porto', decree: { verb: 'importar_grao' as const, qty: 10000 }, mem: { label: 'Você mandou buscar grão no porto', weight: 4 } }] : []),
+          { ...wait, mem: { label: 'Você pediu paciência a quem passava fome', weight: -6, grave: true } },
         ],
       });
     }
@@ -163,7 +169,7 @@ export function makeDispatches(w: World) {
       const need = Math.max(300, Math.ceil((pop * 0.003 - p.garrison.soldiers) / 100) * 100);
       const from: ProvId = id === 'valtheris' ? 'merovan' : 'valtheris';
       add(`ordem:${id}`, {
-        who: `Intendente de ${name}`, face: 'intendente', prov: id, group: `povo:${id}`, urgent: true,
+        who: `Intendente de ${name}`, ...(id === 'veyra' ? { person: 'isaura' as const } : {}), face: 'intendente', prov: id, group: `povo:${id}`, urgent: true,
         title: p.unrest === 'revolta' ? `${name} em revolta` : `Motins em ${name}`, fact: latest(w, `inquietacao:${id}`),
         text: `"Não consigo cobrar nem manter a ordem. Mande soldados ou mande pão, Majestade. Ou os dois."`,
         options: [
@@ -176,25 +182,26 @@ export function makeDispatches(w: World) {
   }
 
   if (mi % 2 === 0 || w.karsk.lastRaidMonth === mi) add('karsk', {
-    who: 'Comandante de Rhovan', face: 'soldado', prov: 'rhovan', group: 'exercito', urgent: w.karsk.lastRaidMonth === mi, fact: latest(w, 'karsk'),
+    who: 'Capitão da guarnição de Rhovan', person: 'ulric', face: 'soldado', prov: 'rhovan', group: 'exercito', urgent: w.karsk.lastRaidMonth === mi, fact: latest(w, 'karsk'),
     title: 'Notícias de Karsk',
     text: `"Do Forte de Vhal contamos fogueiras. Diria que Karsk tem entre ${fmt(w.karsk.estimate * 0.85)} e ${fmt(w.karsk.estimate * 1.15)} homens do outro lado do Dorn. Eu tenho ${fmt(rg.soldiers)}, e metade quer ir para casa."`,
     options: [
-      ...(w.provinces.valtheris.garrison.soldiers > 900 ? [{ label: 'Mandar 800 da guarda de Valtheris', decree: { verb: 'enviar_tropas' as const, from: 'valtheris' as ProvId, to: 'rhovan' as ProvId, qty: 800 } }] : []),
-      ...(rg.arrears > 100 ? [{ label: 'Pagar o soldo atrasado', decree: { verb: 'pagar_soldo' as const, prov: 'rhovan' as ProvId, share: 1 } }] : []),
-      wait,
+      ...(w.provinces.valtheris.garrison.soldiers > 900 ? [{ label: 'Mandar 800 da guarda de Valtheris', decree: { verb: 'enviar_tropas' as const, from: 'valtheris' as ProvId, to: 'rhovan' as ProvId, qty: 800 }, mem: { label: 'Você mandou reforços para a fronteira', weight: 6 } }] : []),
+      ...(rg.arrears > 100 ? [{ label: 'Pagar o soldo atrasado', decree: { verb: 'pagar_soldo' as const, prov: 'rhovan' as ProvId, share: 1 }, mem: { label: 'Você pagou todo o soldo atrasado', weight: 8 } }] : []),
+      { ...wait, mem: { label: 'Você ouviu sobre Karsk e não mandou nada', weight: -2 } },
     ],
   });
 
   const T = w.treasury;
   if (T.coin < T.lastExpense * 0.6 && T.lastExpense > 0) add('tesouro', {
-    who: 'Tesoureiro', face: 'tesoureiro', urgent: false, fact: latest(w, 'tesouro'),
+    who: 'Tesoureiro', person: 'otaviano', face: 'tesoureiro', urgent: false, fact: latest(w, 'tesouro'),
     title: 'O cofre está baixo',
     text: `"Restam ${fmt(T.coin)} coroas. No mês passado entraram ${fmt(T.lastIncome)} e saíram ${fmt(T.lastExpense)}. Ou cobramos mais, ou devemos mais."`,
     options: [
-      { label: 'Imposto de 10% no reino', decree: { verb: 'taxar', prov: 'reino', rate: 0.1 } },
-      ...(w.liga.offer ? [{ label: 'Aceitar o crédito da Liga', decree: { verb: 'credito_liga' as const, accept: true } }] : []),
-      wait,
+      { label: 'Imposto de 10% no reino', decree: { verb: 'taxar', prov: 'reino', rate: 0.1 }, mem: { label: 'Você seguiu o conselho do imposto', weight: 4 } },
+      ...(w.liga.offer ? [{ label: 'Aceitar o crédito da Liga', decree: { verb: 'credito_liga' as const, accept: true }, mem: { label: 'Você aceitou o crédito que ele defendia', weight: 6 } }] : []),
+      ...(knows(w, SECRET_OTAVIANO) ? [{ label: 'Cobrar dele as dívidas com a Liga', decree: { verb: 'gesto' as const, dispatch: '', gesture: 'otaviano:cobrar' } }] : []),
+      { ...wait, mem: { label: 'Você ignorou o alerta do cofre', weight: -2 } },
     ],
   });
 
@@ -208,15 +215,61 @@ export function makeDispatches(w: World) {
     });
   }
 
+  redeDispatches(w, add);
+
   const ig = w.groups.igreja;
   if (!w.anointed && ig.acceptance < 12) add('igreja', {
-    who: 'Arcediago de Valtheris', face: 'clerigo', group: 'igreja', urgent: false, fact: latest(w, 'grupo:igreja'),
+    who: 'Voz da Ordem da Fé na corte', person: 'clemencia', face: 'clerigo', group: 'igreja', urgent: false, fact: latest(w, 'grupo:igreja'),
     title: 'A Ordem da Fé adia a unção',
-    text: '"A Ordem ainda reza sobre o seu caso, Majestade. Um trono sem sangue precisa de muita bênção. E a Ordem quer voz no novo governo."',
+    text: '"A Ordem ainda reza sobre o seu caso. Um trono sem sangue precisa de muita bênção. E a Ordem quer voz no novo governo."',
     options: [
-      { label: 'Doar 10 mil coroas à Ordem', decree: { verb: 'doar_igreja', amount: 10000 } },
-      { label: 'Doar 25 mil coroas à Ordem', decree: { verb: 'doar_igreja', amount: 25000 } },
-      wait,
+      { label: 'Doar 10 mil coroas à Ordem', decree: { verb: 'doar_igreja', amount: 10000 }, mem: { label: 'Você doou à Ordem', weight: 4 } },
+      { label: 'Doar 25 mil coroas à Ordem', decree: { verb: 'doar_igreja', amount: 25000 }, mem: { label: 'Você doou muito à Ordem', weight: 8 } },
+      { ...wait, mem: { label: 'Você fez a Ordem esperar', weight: -3 } },
+    ],
+  });
+}
+
+/** A rede dos de baixo: gente do castelo e do campo que não pede favor de Estado (PROPOSTA). */
+function redeDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
+  const months = monthIndex(w.day) - monthIndex(0);
+  const g = (gesture: string) => ({ verb: 'gesto' as const, dispatch: '', gesture });
+  const waitM = (label: string, weight: number, grave = false) => ({ label: 'Mandar dizer que não pode agora', decree: { verb: 'esperar' as const, dispatch: '' }, mem: { label, weight, grave } });
+
+  if (w.day > 0) add('brasia', {
+    who: 'Cozinheira do castelo', person: 'brasia', face: 'campones', prov: 'valtheris', group: 'povo:valtheris', urgent: false,
+    title: 'A Tia Brásia quer ver você',
+    text: '"A cozinha inteira pergunta se você ainda é você. Senta um pouco. Ninguém aqui vai contar ao Conselho."',
+    options: [{ label: 'Sentar com ela na cozinha', decree: g('brasia:receber') }, waitM('Você a deixou esperando na porta', -4)],
+  });
+
+  if (months >= 2) add('pardal', {
+    who: 'Menino de recados do castelo', person: 'pardal', face: 'campones', prov: 'valtheris', urgent: false,
+    title: 'Um Vaelmont bateu no Pardal',
+    text: '"Derrubei vinho na capa do sobrinho da Dama Vaelmont. Ele me bateu com a bainha da espada na frente de todo mundo. Eu sei que sou só um menino de recados."',
+    options: [
+      { label: 'Mandar o Vaelmont pedir desculpas ao menino', decree: g('pardal:proteger') },
+      { label: 'Dizer ao menino que tome mais cuidado', decree: g('pardal:deixar') },
+    ],
+  });
+
+  if (months >= 1 && !knows(w, SECRET_OTAVIANO)) add('rosalva', {
+    who: 'Lavadeira do castelo', person: 'rosalva', face: 'campones', prov: 'valtheris', urgent: false,
+    title: 'A Muda quer falar baixo',
+    text: '"Ouvi uma coisa atrás da porta da lavanderia. Sobre o tesoureiro e a Liga. Conto se você me ajudar: minha filha tem febre há duas semanas, e o remédio custa 300 coroas."',
+    options: [{ label: 'Pagar o remédio (300 coroas) e ouvir', decree: g('rosalva:ajudar') }, waitM('Você mandou que ela voltasse ao trabalho', -3)],
+  });
+
+  const V = w.provinces.veyra;
+  const { month } = dateOf(w.day);
+  if (!hasOpen(w, 'fome:veyra') && ((month >= 8 && month <= 11 && V.lastHarvestFactor < 0.97) || lowerHunger(V) > 0.02)) add('bento', {
+    who: 'Camponês de Três Moinhos', person: 'bento', face: 'campones', prov: 'veyra', group: 'povo:veyra', urgent: false,
+    title: 'Três Moinhos pede alívio',
+    text: `"A colheita veio em ${Math.round(V.lastHarvestFactor * 100)}% do normal e o fiscal quer a parte da Coroa inteira. Se pagarmos, não comemos em fevereiro."`,
+    options: [
+      { label: 'Isentar Veyra por 3 meses', decree: { verb: 'isentar', prov: 'veyra', months: 3 }, mem: { label: 'Você isentou Veyra quando ele pediu', weight: 7 } },
+      ...(w.granary >= 3000 ? [{ label: 'Mandar 3 mil sacas do celeiro', decree: { verb: 'distribuir_grao' as const, prov: 'veyra' as ProvId, qty: 3000 }, mem: { label: 'Você mandou grão para a aldeia dele', weight: 8 } }] : []),
+      { label: 'Pedir paciência', decree: { verb: 'esperar', dispatch: '' }, mem: { label: 'Você mandou a aldeia pagar e esperar', weight: -5, grave: true } },
     ],
   });
 }
@@ -228,6 +281,7 @@ export function expireDispatches(w: World) {
       d.answered = true;
       if (d.group) remember(w.groups[d.group].memory, { id: 'ignorado', label: 'O soberano não nos recebeu', weight: -4, decay: 0.1, strata: [] });
       if (d.prov && d.group?.startsWith('povo:')) remember(w.provinces[d.prov].grievances, { id: 'ignorado', label: 'O rei não nos ouviu', weight: -5, decay: 0.1, strata: ['camponeses', 'artesaos'] });
+      onAnswer(w, d, DEFAULT_MEM.ignorou, 'ignorou');
     }
   }
   restTopics(w);
