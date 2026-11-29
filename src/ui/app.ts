@@ -1,4 +1,5 @@
 // Interface: só lê o mundo e emite decretos. Toda regra está no motor (src/engine).
+import { deLinha } from '../data/rivais';
 import { GOOD_DATA, HOUSES, PROV_DATA, START_OFFSET, STRATUM_NAMES } from '../data/eldoria';
 import { clamp, dateOf, fmtDate, fmtMonth, monthIndex } from '../engine/core';
 import { cost, describe, issue, travelDays, target, validate, POSTPONE_DAYS } from '../engine/decrees';
@@ -11,6 +12,7 @@ import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
+import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
 import type { CheckResult, ChronEntry, Decree, Dispatch, HouseId, ProvId, Sovereign, World } from '../engine/types';
@@ -266,6 +268,19 @@ function ambicaoLine(w: World) {
   return `<p class="ambicao"><b>Ambição:</b> ${esc(a.name)} · etapa ${a.stage + 1} de 3<br><small>${esc(a.goal)}. Agora: ${esc(a.now)}${seq}.</small></p>`;
 }
 
+/** O rival e o degrau da ameaça, com o que cada degrau quer dizer. */
+function rivalLine(w: World) {
+  const rv = rivalOf(w), st = stageOf(w), pn = PROV_DATA[rv.border].name;
+  const what = [
+    `Só olha. Uma guarnição forte em ${pn} mantém assim.`,
+    `Pede tributo. Pagar acalma por uns meses, mas o preço sobe.`,
+    `Ataca aldeias de ${pn} quando acha a guarnição fraca.`,
+    `Ameaça guerra. Pagar, armar ${pn} ou recusar.`,
+    `Guerra na fronteira de ${pn}.`,
+  ][st];
+  return `<p class="ambicao rival${st >= 2 ? ' perigo' : ''}"><b>${esc(rv.name)}:</b> ${esc(AMEACA[st].toLowerCase())} · degrau ${st + 1} de 5<br><small>${esc(what)} Cerca de ${n0(Math.round(w.karsk.estimate / 100) * 100)} homens do outro lado ${esc(deLinha(rv))}.</small></p>`;
+}
+
 function renderSalao(w: World) {
   const later = w.dispatches.filter((d) => !d.answered && (d.hiddenUntil ?? 0) > w.day);
   const open = visibleDispatches(w).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
@@ -273,6 +288,7 @@ function renderSalao(w: World) {
     <section class="card"><h2>Pedem audiência <span class="count">${open.length}</span></h2>
       ${weekLine(w)}
       ${ambicaoLine(w)}
+      ${rivalLine(w)}
       ${open.length ? open.map((d) => dispatchCard(w, d)).join('') : '<p class="empty">Ninguém espera por você agora. Deixe o tempo correr.</p>'}
       ${later.length ? `<p class="later">${later.length === 1 ? `Uma audiência adiada volta em ${fmtDate(later[0].hiddenUntil!, false)}` : `${later.length} audiências adiadas. A primeira volta em ${fmtDate(Math.min(...later.map((d) => d.hiddenUntil!)), false)}`}.</p>` : ''}
     </section>

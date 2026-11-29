@@ -8,8 +8,9 @@ import type { PersonId, World } from '../types';
 import { GESTURES, lembrar } from './elenco';
 import { lowerHumor } from './people';
 import { fmt } from './economy';
+import { rivalOf, stageOf } from './karsk';
 
-export type AmbicaoId = 'pao' | 'divida' | 'casas' | 'povo';
+export type AmbicaoId = 'pao' | 'divida' | 'casas' | 'povo' | 'fronteira';
 
 interface Etapa {
   goal: string; // o que falta, como o jogador lê
@@ -33,6 +34,7 @@ const CELEIRO = 25000; // sacas no celeiro real (o normal fica entre 0 e 22 mil)
 const DIVIDA_1 = 0.85, DIVIDA_2 = 0.5; // fração da dívida do dia da escolha (a coroa começa com 780 mil, ou 980 mil com o crédito da Liga)
 const metaDivida = (w: World, f: number) => Math.floor(((w.ambition?.base ?? w.treasury.debt) * f) / 10000) * 10000;
 const HUMOR_1 = 20, HUMOR_2 = 15, HUMOR_3 = 35; // humor do povo (o normal no segundo ano fica entre 15 e 30)
+const FRONT_SOLDADOS = 6000, FRONT_MORAL = 0.75; // guarnição que conta como fronteira forte
 const casas = (w: World) => Object.values(w.groups).filter((g) => g.id.startsWith('casa:'));
 const humores = (w: World) => PROVS.map((p) => lowerHumor(w.provinces[p]));
 const media = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -88,6 +90,19 @@ export const AMBICOES: Record<AmbicaoId, Ambicao> = {
         chron: 'As crianças de Eldoria brincam de ser o rei que veio de baixo. Os pais deixam.' },
     ],
   },
+  fronteira: {
+    id: 'fronteira', name: 'Paz pela força na fronteira', pick: 'Ninguém atravessa a fronteira de Eldoria enquanto eu reinar. Nem com exército, nem com carta.',
+    fans: ['ulric', 'vhalmar'],
+    etapas: [
+      { goal: 'Guarnição da fronteira com 6.000 soldados e moral 75% ou mais, por 3 meses', now: (w) => { const g = w.provinces[rivalOf(w).border].garrison; return `${fmt(g.soldiers)} soldados, moral ${Math.round(g.morale * 100)}%`; },
+        ok: (w) => { const g = w.provinces[rivalOf(w).border].garrison; return g.soldiers >= FRONT_SOLDADOS && g.morale >= FRONT_MORAL; }, months: 3,
+        chron: 'A fronteira está cheia de homens bem pagos. Do outro lado, contam as nossas fogueiras e fazem as contas de novo.' },
+      { goal: 'O rival de volta à vigia por 6 meses seguidos', now: (w) => `${rivalOf(w).name} em ${['vigia', 'exigência', 'escaramuças', 'ultimato', 'guerra'][stageOf(w)]}`, ok: (w) => stageOf(w) === 0, months: 6,
+        chron: 'Meio ano sem um enviado, sem uma tocha, sem um arauto. A fronteira aprendeu a dormir.' },
+      { goal: 'Vencer uma batalha grande contra o rival', now: (w) => `${(w.karsk.won ?? 0) - (w.ambition?.base ?? 0)} vitórias desde a promessa`, ok: (w) => (w.karsk.won ?? 0) > (w.ambition?.base ?? 0), months: 1,
+        chron: 'O rival atravessou a fronteira e voltou menor. Os cronistas do outro lado vão ter que escrever o nome do soberano de Eldoria.' },
+    ],
+  },
 };
 export const AMBICAO_IDS = Object.keys(AMBICOES) as AmbicaoId[];
 
@@ -124,7 +139,7 @@ for (const id of AMBICAO_IDS) {
     cost: 0,
     apply: (w) => {
       const A = AMBICOES[id];
-      w.ambition = { id, stage: 0, streak: 0, day: w.day, base: w.treasury.debt, done: w.ambition?.done };
+      w.ambition = { id, stage: 0, streak: 0, day: w.day, base: id === 'fronteira' ? (w.karsk.won ?? 0) : w.treasury.debt, done: w.ambition?.done };
       const f = fact(w, `ambicao:${id}`, `A ambição do reinado: ${A.name}`, [{ label: `"${A.pick}"` }], { source: 'o soberano' });
       chron(w, { kind: 'reinado', weight: 3, fact: f, title: `A ambição do reinado: ${A.name}`, text: `Diante do escrivão, o soberano disse: "${A.pick}" A Crônica vai cobrar.` });
       for (const p of A.fans) lembrar(w, p, { id: 'ambicao', label: `Você escolheu: ${A.name.toLowerCase()}`, weight: 2 }, false);

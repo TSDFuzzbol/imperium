@@ -25,7 +25,7 @@ Desde 29/11/2026 existe um **elenco mínimo de 12 pessoas com nome e memória** 
 | Guarnições (soldo, moral, deserção) | `systems/people.ts` | PROPOSTA | IMPLEMENTADO | TESTADO (pagar soldo melhora a moral) |
 | Tesouro e dívida | `systems/treasury.ts` | PROPOSTA | IMPLEMENTADO | TESTADO (o caixa fecha) |
 | Legitimidade contínua por grupo e degraus | `systems/politics.ts` | Direção CONFIRMADA (D9); números PROPOSTA | IMPLEMENTADO | Parcial |
-| Karsk (único vizinho ativo) | `systems/karsk.ts` | PROPOSTA | IMPLEMENTADO, com problema: tropas crescem sem limite (ver RESULTADOS) | Só integridade |
+| Rival sorteado por partida, com ameaça em 5 degraus | `systems/karsk.ts`, `data/rivais.ts` | Sorteio CONFIRMADO; regras PROPOSTA | TESTADO (tropas limitadas desde 29/11/2026) | `tests/rival.test.ts` |
 | Decretos compostos (12 verbos) | `src/engine/decrees.ts` | Base CONFIRMADA (D3); verbos e efeitos PROPOSTA | IMPLEMENTADO; ordens viajam pelas estradas; executor não distorce nem sabota ainda | TESTADO (ordem só vale quando chega) |
 | Relatórios com atraso, fonte e certeza; despachos | `src/engine/reports.ts` | PROPOSTA (12.4) | IMPLEMENTADO | Parcial |
 | Elenco: 12 pessoas com memória (falas, testes, aceitação do grupo, segredo da rede) | `src/data/elenco.ts`, `src/engine/systems/elenco.ts` | PROPOSTA (nomes revistos pelo Tales em 29/11; regras ainda PROPOSTA) | IMPLEMENTADO; as pessoas reagem, mas não agem sozinhas; triagem semanal (7 pedidos, 5 recebidos, com petições do povo) e duques com cena própria desde 29/11 | TESTADO (`tests/elenco.test.ts`, `tests/triagem.test.ts`, `tests/duques.test.ts`, inclui efeito visível em 30 dias) |

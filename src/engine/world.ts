@@ -1,4 +1,7 @@
-import { RIVAL_IDS } from '../data/rivais';
+import { RIVAIS, RIVAL_IDS } from '../data/rivais';
+
+/** Soldados que Teodoro tirou de Rhovan para a fronteira do rival, quando o rival não é Karsk (PROPOSTA). */
+const FRONTEIRA_MOVIDA = 3500;
 import { GOOD_DATA, HOUSES, NEEDS, PROV_DATA, WAGE } from '../data/eldoria';
 import { fact, remember } from './core';
 import { seedRng, gauss } from './rng';
@@ -69,6 +72,13 @@ export function createWorld(seed: number, sovereign: Sovereign = DEFAULT_SOVEREI
     else p.rain = 0.15 * gauss(rng);
     provinces[id] = p;
   }
+  // a fronteira com o rival da partida é a que Teodoro armou (PROPOSTA): se não for Karsk, parte de Rhovan foi para lá
+  const rival = rivalForSeed(seed);
+  const border = RIVAIS[rival].border;
+  if (border !== 'rhovan') {
+    provinces.rhovan.garrison.soldiers -= FRONTEIRA_MOVIDA;
+    provinces[border].garrison.soldiers += FRONTEIRA_MOVIDA;
+  }
   // Rhovan começa com dois meses de soldo atrasado
   const rh = provinces.rhovan.garrison;
   rh.monthsUnpaid = 2; rh.arrears = rh.soldiers * WAGE * 2;
@@ -93,7 +103,7 @@ export function createWorld(seed: number, sovereign: Sovereign = DEFAULT_SOVEREI
     liga: { offer: { amount: 200000, rate: 0.01, expires: 75 }, privilegeUntilMonth: -1 },
     granary: 6000,
     karsk: { troops: 9000, aggression: 0.35, lastRaidMonth: -99, estimate: 9000 },
-    rival: rivalForSeed(seed),
+    rival,
     groups, anointed: false, pretender: 0.05,
     orders: [], facts: {}, factIndex: {}, seq: 0,
     chronicle: [], dispatches: [], reports: {}, pendingReports: [], log: [], pauseRequest: null, flows: [],

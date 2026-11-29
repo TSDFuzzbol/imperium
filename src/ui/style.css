@@ -99,6 +99,9 @@ small { font-size: .78rem; color: var(--dim); }
 .card .ambicao { font-size: .95rem; line-height: 1.45; margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, .03); border-left: 3px solid var(--gold); }
 .card .ambicao b { color: var(--gold); font-weight: 600; }
 .card .ambicao small { color: var(--dim); font-size: .88rem; }
+.card .ambicao.rival { border-left-color: var(--verd); }
+.card .ambicao.rival.perigo { border-left-color: var(--wine); }
+.card .ambicao.rival.perigo b { color: var(--wine); }
 .quote { font-family: var(--f-body); font-size: 1.06rem; color: var(--ink); line-height: 1.5; padding-left: 10px; border-left: 2px solid var(--gold-d); }
 .opts { display: flex; flex-direction: column; gap: 6px; }
 .opt { text-align: left; border-radius: 8px; font-size: 1rem !important; padding: 10px 14px !important; }

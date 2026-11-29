@@ -46,4 +46,6 @@ export const RIVAIS: Record<RivalId, Rival> = {
     jeito: 'Theryn vive das estradas que passam por Merovan e quer cobrar o pedágio dos dois lados do Serath.',
   },
 };
+/** "de" + a linha, com a contração do português: "do Dorn", "das Montanhas de Mord". */
+export const deLinha = (r: Rival) => r.linha.replace(/^(o|a|os|as) /, (_m, art: string) => `d${art} `);
 export const RIVAL_IDS = Object.keys(RIVAIS) as RivalId[];
