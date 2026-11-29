@@ -65,8 +65,8 @@
   background: var(--cx-wine); border: 2px solid var(--cx-gold); border-top: 0; padding: 3px 9px 3px;
   font: 700 13px/1 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--cx-gold2);
 }
-.cx-narr { margin: 0 0 8px; font: italic 500 17px/1.4 var(--f-disp); color: var(--cx-cream2); }
-.cx-line { margin: 0; font: 500 20px/1.3 var(--f-disp); color: var(--cx-cream); text-wrap: pretty; }
+.cx-narr { margin: 0 0 8px; font: 400 16px/1.45 var(--f-body); color: var(--cx-cream2); }
+.cx-line { margin: 0; font: 500 19px/1.4 var(--f-disp); color: var(--cx-cream); text-wrap: pretty; }
 .cx-line + .cx-opts, .cx-line + .cx-left, .cx-line + .cx-bname, .cx-line + .cx-sum { margin-top: 12px; }
 .cx-more { position: absolute; right: 12px; bottom: 9px; width: 0; height: 0; border: 7px solid transparent; border-top: 8px solid var(--cx-gold); border-bottom: 0; animation: cx-blink 1s steps(2) infinite; }
 @keyframes cx-blink { 50% { transform: translateY(3px); } }
@@ -147,7 +147,7 @@
   .st-brasao .cx-box.tall { max-height: calc(100dvh - 164px); }
   .st-coroacao .cx-mirror svg { width: 80px; height: 96px; }
   .st-coroacao .cx-banner img { width: 72px; height: 100px; }
-  .cx-line { font-size: 18px; } .cx-narr { font-size: 16px; }
+  .cx-line { font-size: 17px; } .cx-narr { font-size: 15px; }
   .crx { --cx-boxh: 220px; }
 }
 @media (prefers-reduced-motion: reduce) { .crx.enter .cx-frame, .crx.enter .cx-stage > *, .cx-more { animation: none; } .cx-scene img { transition: none; } }

@@ -10,7 +10,7 @@ import type { Laco, Oficio, ProvId, SkillId, Sovereign } from '../engine/types';
 import { esc } from './fmt';
 import { pixelPortrait } from './pixelPortrait';
 import type { Face } from './portrait';
-import { BRASAO_IMG } from './brasaoImg';
+import { escudo } from './escudos';
 import imgLeito from '../../assets/cenas/leito.png';
 import imgQuarto from '../../assets/salas/quarto.png';
 import imgGabinete from '../../assets/salas/gabinete.png';
@@ -146,7 +146,7 @@ function lookBody(c: Creating) {
 
 function brasaoBody(c: Creating) {
   const cur = c.s.brasao ?? BRASAO_PADRAO;
-  return `<div class="cx-bras" role="radiogroup">${BRASOES.map((b) => `<button class="cx-br ${cur === b.id ? 'on' : ''}" role="radio" aria-checked="${cur === b.id}" aria-label="${b.nome}" data-a="cxpick" data-k="brasao" data-v="${b.id}"><img src="${BRASAO_IMG[b.id]?.m ?? ''}" alt="" width="66" height="90"></button>`).join('')}</div>`;
+  return `<div class="cx-bras" role="radiogroup">${BRASOES.map((b) => `<button class="cx-br ${cur === b.id ? 'on' : ''}" role="radio" aria-checked="${cur === b.id}" aria-label="${b.nome}" data-a="cxpick" data-k="brasao" data-v="${b.id}"><img src="${escudo(b.id, 'm')}" alt="" width="66" height="90"></button>`).join('')}</div>`;
 }
 
 /** O que fica sobre a cena, acima da caixa: o espelho, o estandarte, a coroação. */
@@ -155,8 +155,8 @@ function stage(c: Creating) {
   const face = creationFace(c);
   const b = brasaoDe(s.brasao);
   if (st === 'espelho') return `<div class="cx-stage"><div class="cx-mirror">${pixelPortrait(face, 4, 'busto', `Retrato de ${esc(s.name)}`)}</div></div>`;
-  if (st === 'brasao') return `<div class="cx-stage"><div class="cx-banner"><img src="${BRASAO_IMG[b.id]?.g ?? ''}" alt="${esc(b.nome)}" width="108" height="150"></div></div>`;
-  if (st === 'coroacao') return `<div class="cx-stage crown"><div class="cx-mirror">${pixelPortrait(face, 3, 'busto', `${esc(who(s))} coroado`)}</div><div class="cx-banner sm"><img src="${BRASAO_IMG[b.id]?.g ?? ''}" alt="${esc(b.nome)}" width="72" height="100"></div></div>`;
+  if (st === 'brasao') return `<div class="cx-stage"><div class="cx-banner"><img src="${escudo(b.id, 'g')}" alt="${esc(b.nome)}" width="108" height="150"></div></div>`;
+  if (st === 'coroacao') return `<div class="cx-stage crown"><div class="cx-mirror">${pixelPortrait(face, 3, 'busto', `${esc(who(s))} coroado`)}</div><div class="cx-banner sm"><img src="${escudo(b.id, 'g')}" alt="${esc(b.nome)}" width="72" height="100"></div></div>`;
   return '';
 }
 
