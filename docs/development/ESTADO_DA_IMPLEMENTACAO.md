@@ -33,7 +33,7 @@ Desde 29/11/2026 existe um **elenco mínimo de 12 pessoas com nome e memória** 
 | Criação do soberano em 4 passos (rei ou rainha) | `src/ui/app.ts`, `world.ts` | Estrutura CONFIRMADA; listas e efeitos PROPOSTA | IMPLEMENTADO | Só pelo playtest |
 | Interface: Salão, Reino (mapa), Crônica, Mesa, Fios, tutorial | `src/ui/` | Estrutura de telas PROPOSTA (12.2) | IMPLEMENTADO (um arquivo `app.ts` de 765 linhas) | `tools/audit.cjs`, `tools/playtest.cjs` (manuais) |
 | Retratos pintados em SVG | `src/ui/portrait.ts` | Estilo PROPOSTA (`docs/design/ART_STYLE.md`) | IMPLEMENTADO | Visual, manual |
-| Arte dos cômodos em pixel art isométrica (6 salas, 180×320, paleta de 32 cores) | `assets/salas/` | Estilo CONFIRMADO (29/11); cômodos e funções PROPOSTA | Só as imagens; ainda não aparecem no jogo | Visual, manual |
+| Visual pixel isométrico: cada tela abre com o seu cômodo (6 abas: Salão, Reino, Mesa, Tesouro, Crônica, Quarto), brasão do soberano por cima dos estandartes, molduras e fonte pixeladas | `src/ui/salas.ts`, `src/ui/escudos.ts`, `src/ui/icones.ts`, `assets/salas/`, `assets/brasoes/` | Estilo CONFIRMADO (29/11); troca do visual inteiro CONFIRMADA (29/11); abas Tesouro e Quarto PROPOSTA | IMPLEMENTADO | `tools/audit.cjs`, `tools/playtest.cjs` (manuais) |
 | Salvamento local (IndexedDB), exportar e importar | `src/ui/app.ts` | — | IMPLEMENTADO, um espaço só; o save cresce ~500 KB por ano de jogo | Ver RESULTADOS |
 | PWA e publicação no GitHub Pages | `tools/build.ts`, `.github/workflows/pages.yml` | CONFIRMADO (D5) | IMPLEMENTADO; fontes vêm do Google Fonts e não ficam offline | — |
 | Personagens com nome (nível 1 de agentes) | — | PENDENTE (elenco não definido) | Não existe | — |
