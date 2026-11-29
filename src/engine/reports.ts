@@ -15,6 +15,7 @@ import { PASSED_REST, PER_WEEK } from './systems/triagem';
 import { PEDIDOS, type Pedido } from '../data/pedidos';
 import { proximaCarta } from './systems/cartas';
 import { mundoSpecs } from './systems/mundo';
+import { peticaoSpecs } from './systems/peticoes';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -65,7 +66,7 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 120, carta: 14, mundo: 60 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 60, carta: 14, mundo: 28, peticao: 42 };
 /** Pedido pessoal atendido: só volta se for coisa que se repete (festa, baile). */
 const NEVER = 100000;
 function grantedRest(topic: string) {
@@ -341,7 +342,9 @@ function cartaDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | '
 }
 
 /** Quantos pedidos de pé (sala + antessala) os pedidos pessoais tentam manter (PROPOSTA). */
-const FILL_TO = PER_WEEK + 1;
+const FILL_TO = PER_WEEK + 3;
+/** Petições novas por semana, no máximo (PROPOSTA). */
+const PETICOES_POR_SEMANA = 6;
 /** Pedidos pessoais do elenco: entram quando há pouca gente esperando, primeiro quem faz mais tempo que não aparece. */
 function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
   if (w.day < WEEK_FIRST) return;
@@ -373,6 +376,14 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
     if (w.dispatches.length > n && spec.person) busy.add(spec.person);
   }
   for (const p of order.filter((x) => !x.mood)) addPedido(p);
+  // 4) petições do povo: gente comum enche os lugares que sobram
+  let novas = 0;
+  for (const { severity: _s, ...spec } of peticaoSpecs(w)) {
+    if (standing() >= FILL_TO || novas >= PETICOES_POR_SEMANA) break;
+    const n = w.dispatches.length;
+    add(spec.topic!, spec);
+    if (w.dispatches.length > n) novas++;
+  }
 }
 const WEEK_FIRST = 7; // a primeira semana é só da coroação
 const VISIT_GOOD = 6, VISIT_BAD = -5; // estima que faz a pessoa vir retribuir ou cobrar (PROPOSTA)

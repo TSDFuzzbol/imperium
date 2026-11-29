@@ -70,3 +70,8 @@ Consertos achados jogando um ano de novo:
 
 ## Próximos passos
 - A cena do vinho, agora mirando o soberano novo (uma casa ofendida ou um credor contrariado), com o aviso vindo da rede dos de baixo.
+
+### 29/11/2026, noite: 5 lugares por semana, petições do povo e propósito
+- O Tales pediu 5 audiências por semana (antes 2). Com 5 lugares, a sala ficava quase vazia. Entraram as **petições do povo** (24 casos com nome e província), e agora quase toda semana tem 7 pedidos para 5 lugares.
+- O Tales achou o jogo "sem propósito". Escolheu (card): **ambições do reinado** + **rival que cresce**, e o rival será **sorteado por partida** entre os vizinhos com fronteira. Próximos PRs.
+- Ainda não está bom: metade dos cartões são petições, o que pode cansar; os textos das petições ainda não mudam com o estado da província.

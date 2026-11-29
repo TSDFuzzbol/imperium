@@ -6,7 +6,7 @@ import { bootstrap, stepDay } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
 import { cartasLidas } from '../src/engine/systems/cartas';
 import { knows, SECRET_OTAVIANO } from '../src/engine/systems/elenco';
-import { weekDispatches } from '../src/engine/systems/triagem';
+import { SLOTS, weekDispatches } from '../src/engine/systems/triagem';
 import { CARTAS } from '../src/data/cartas';
 import type { World } from '../src/engine/types';
 
@@ -16,7 +16,9 @@ function play(w: World, days: number, openLetters = true) {
   const seen: { n: number; day: number }[] = [];
   for (let i = 0; i < days; i++) {
     if (w.day % 7 === 1) {
-      for (const d of weekDispatches(w).slice(0, 2)) {
+      // a carta entra primeiro (quem joga abre a carta); o resto, até encher os lugares da semana
+      const week = weekDispatches(w);
+      for (const d of [...week.filter((x) => x.topic?.startsWith('carta:')), ...week.filter((x) => !x.topic?.startsWith('carta:'))].slice(0, SLOTS)) {
         const isCarta = d.topic?.startsWith('carta:');
         if (isCarta) seen.push({ n: Number(d.topic!.split(':')[1]), day: w.day });
         const o = isCarta && !openLetters ? d.options[1] : d.options[0];

@@ -1,5 +1,5 @@
 // Triagem semanal (PROPOSTA de 29/11/2026, aprovada para teste pelo Tales).
-// Toda semana, três pedidos chegam à sala do trono. O soberano recebe no máximo dois.
+// Toda semana, até sete pedidos chegam à sala do trono. O soberano recebe no máximo cinco (Tales, 29/11/2026).
 // Quem fica de fora lembra de quem foi recebido no lugar dele e volta dias depois cobrando.
 // O resto espera na antessala e entra nas semanas seguintes, se não desistir antes.
 // Só regras: a tela lê `w.week` e `canReceive`.
@@ -9,9 +9,9 @@ import { lembrar, quem } from './elenco';
 
 // ---------- calibração (todas PROPOSTA) ----------
 export const WEEK_DAYS = 7;
-export const PER_WEEK = 3; // pedidos que chegam à sala do trono por semana
-export const SLOTS = 2; // pessoas que o soberano consegue receber por semana
-const URGENT_EXTRA = 1; // um pedido urgente pode entrar no meio da semana, além dos três
+export const PER_WEEK = 7; // pedidos que chegam à sala do trono por semana
+export const SLOTS = 5; // pessoas que o soberano consegue receber por semana (CONFIRMADO pelo Tales em 29/11/2026)
+const URGENT_EXTRA = 1; // um pedido urgente pode entrar no meio da semana, além dos sete
 export const PASSED_REST = 10; // dias até quem ficou de fora pedir de novo
 const PASSED_WEIGHT = -7; // ficar de fora enquanto outro foi recebido
 const NOBODY_WEIGHT = -6; // ficar de fora numa semana em que ninguém foi recebido

@@ -40,9 +40,9 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 - Faltam ~28 pessoas da fatia vertical, o Conselho completo e a regra de execução de ordens (P2).
 
 ## 7. Triagem semanal (29/11/2026, PROPOSTA) · `src/engine/systems/triagem.ts`, `tests/triagem.test.ts`
-- Os pedidos nascem na **antessala**. A cada 7 dias abre uma semana, e até **3 pedidos** entram na sala do trono. Um urgente pode entrar como quarto. A mesma pessoa não entra duas vezes na mesma semana.
+- Os pedidos nascem na **antessala**. A cada 7 dias abre uma semana, e até **7 pedidos** entram na sala do trono. Um urgente pode entrar como oitavo. O soberano recebe no máximo **5 pessoas** por semana (CONFIRMADO pelo Tales em 29/11/2026; antes eram 3 pedidos e 2 lugares). A mesma pessoa não entra duas vezes na mesma semana.
 - Ordem de entrada: urgentes, depois os adiados, depois quem vence antes, depois uma ordem de assuntos (fome, motins, soldo, colheita, Karsk…).
-- O soberano **recebe no máximo 2 pessoas por semana**. Responder num cartão (qualquer opção, pedir paciência, gesto ou teste) gasta um lugar. Dispensar e adiar não gastam: dispensar abre espaço para o próximo da antessala, e adiar devolve o pedido à antessala por 10 dias.
+- O soberano **recebe no máximo 5 pessoas por semana**. Responder num cartão (qualquer opção, pedir paciência, gesto ou teste) gasta um lugar. Dispensar e adiar não gastam: dispensar abre espaço para o próximo da antessala, e adiar devolve o pedido à antessala por 10 dias.
 - Quando a semana vira, quem estava na sala e não foi recebido **fica de fora**. A lembrança cita quem foi recebido no lugar (−7) ou que ninguém foi recebido (−6), e o grupo da pessoa também lembra (−3). O assunto volta em 10 dias, se o motivo ainda existir, e a pessoa lembra disso no "Lembra" do cartão.
 - **Cobrança pelo nome (PROPOSTA, ajustada em 29/11/2026 a pedido do Tales):** a fala só acusa pelo nome ("Da última vez o senhor ficou do lado de …") se for a segunda vez de fora no mesmo assunto (peso ≤ −10) ou se a pessoa já estava magoada antes (−6 ou pior, sem contar a espera). Quem cobrou não cobra de novo por 42 dias (`Person.cobrou`, campo opcional). Na primeira vez de fora, a pessoa às vezes volta com uma frase neutra ("Voltei, Majestade. O assunto não mudou."), sem acusar ninguém. Resultado num ano jogado com 2 respostas por semana: de ~40% para ~15% das falas de abertura.
 - A ordem dos custos segue a regra antiga do tutorial: pedir paciência ofende menos que dispensar, e dispensar ofende menos que ficar de fora.
@@ -94,3 +94,12 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 - Entram na mesma fila que os pedidos pessoais, quando há menos de 4 pedidos de pé: primeiro as visitas, depois os pedidos do mundo (do mais grave ao menos grave), depois os pedidos pessoais. Cada um descansa 60 dias depois de encerrado.
 - As falas variam pela semana, sem sorteio.
 - Medição (2 respostas por semana, sementes 1, 4, 9 e 21): no segundo ano, as semanas sem ninguém na sala caíram de cerca de 50% para cerca de 15%. O teste aceita até 16 semanas vazias em 52.
+
+## 13. Petições do povo (29/11/2026, PROPOSTA) · `src/data/peticoes.ts`, `src/engine/systems/peticoes.ts`, `tests/peticoes.test.ts`
+- Com 5 lugares por semana, o elenco e os pedidos do mundo não enchiam a sala: num ano jogado, a maioria das semanas tinha 0 a 2 pessoas. As petições são casos pequenos de gente comum (24 tipos: cerca, viúva, ladrão de cavalo, ponte, lobos, incêndio, desertor, bruxaria, salteadores…), cada um com nome e província.
+- Entram por último, depois das visitas, dos pedidos do mundo e dos pedidos pessoais, até a sala e a antessala somarem 10 (`FILL_TO`), no máximo 6 novas por semana. O mesmo caso numa província descansa 42 dias; o mesmo tipo em qualquer província, 21 dias.
+- A escolha do caso, da província e do nome vem de um hash da semente e da semana, não do RNG do mundo: as petições não mudam o clima nem Karsk.
+- Cada resposta é um gesto (`peticao:<tipo>:<i>`): mexe no cofre ou no celeiro, deixa lembrança no povo da província (entra no humor) e às vezes em outro grupo (Ordem, Exército, Liga, uma casa), sempre com Fio. Alguns casos viram linha da Crônica.
+- Quem não é recebido deixa a lembrança de "preterido" no povo da província (−3), como os outros pedidos.
+- Resultado (sementes 3, 7 e 11, dois anos, 5 respostas por semana): quase toda semana tem 7 pedidos para 5 lugares. Cerca de metade dos cartões são petições.
+- Também: os pedidos do mundo podem vir de até 3 províncias ao mesmo tempo (`MULTI`), e descansam 28 dias (antes 60); pedidos pessoais não atendidos descansam 60 (antes 120).
