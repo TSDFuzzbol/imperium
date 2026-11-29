@@ -1,6 +1,6 @@
 # Módulo E1: persistência versionada e orçamento dos Fios
 
-**Estado: PROPOSTA técnica · primeiro módulo recomendado (27/11/2026).** Não depende de nenhuma decisão de design: não muda regra de jogo, números nem o que o jogador vê (exceto ganhar vários espaços de salvamento, que é interface e precisa do ok do Tales; ver item 5).
+**Estado: PARTE 1 IMPLEMENTADA e TESTADA em 29/11/2026 (versão, migração, módulo `src/persistence/`, exportar/importar, salvamento que não abre; ver ADR-0010). PARTE 2 PENDENTE: orçamento dos Fios (resumir fatos antigos) e teste de 30 anos; vários espaços de salvamento esperam o ok do Tales.** Texto original: PROPOSTA técnica (27/11/2026). Não depende de nenhuma decisão de design: não muda regra de jogo, números nem o que o jogador vê (exceto ganhar vários espaços de salvamento, que é interface e precisa do ok do Tales; ver item 5).
 
 ## 1. Objetivo
 Garantir que um reinado longo pode ser salvo, carregado e continuado em versões futuras do jogo, com tamanho limitado e sem perder a explicação dos acontecimentos.

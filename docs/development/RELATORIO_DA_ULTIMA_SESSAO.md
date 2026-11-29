@@ -1,24 +1,20 @@
 # Relatório da última sessão
 
-**27/11/2026 · Sessão "Preparar estrutura profissional do Imperium"** · branch `claude/project-thread-3f4wh6`
+**29/11/2026 · Sessão "E1 parte 1: salvamento versionado"** · branch `claude/persistencia-versionada`
 
 ## O que foi feito
-- Análise completa do repositório, da Memória Mestra v1.5 e dos documentos de design.
-- Criados: `CLAUDE.md`, 9 skills em `.claude/skills/`, 3 agentes em `.claude/agents/`, `.claude/settings.json`, `docs/` (development, architecture, decisions com 8 ADRs, systems com 12 specs, testing), CI de PR em `.github/workflows/ci.yml`.
-- Novo teste de longa duração (`tests/longrun.test.ts`): 10 anos × 3 sementes, determinismo de 10 anos, orçamento de tempo.
-- Novo laboratório de sementes (`tools/sementes.ts`).
-- **Correção de bug:** soldados de Rhovan podiam ficar negativos depois de incursões de Karsk (`src/engine/systems/karsk.ts`). Só integridade; nenhuma regra mudou.
+- **Bug achado e corrigido:** o jogo só abria save `version === 1`; qualquer outro caía numa partida nova e o salvamento automático apagava o save antigo. Importar aceitava qualquer texto com `provinces` e `rng`.
+- Novo `src/persistence/`: `migrate.ts` (versão, migrações em cadeia, `SaveError`, exportar/importar) e `store.ts` (IndexedDB, cópia antes de migrar, `recuperacao` para save que não abre). O motor não importa daí. ADR-0010.
+- Interface: usa o módulo; salvar avisa se o aparelho recusar; o aviso agora aparece também na tela de criação.
+- `tests/persistence.test.ts` + `tests/fixtures/save-v1.json` (7 testes): v1 abre e o futuro é idêntico (mesma semente, 60 + 300 dias), save sem versão, não altera a entrada, cadeia em ordem, versão futura e migração quebrada, texto inválido, exportar/importar.
 
 ## Testes
-typecheck ok; 18 testes passam, 1 `todo` (tamanho do save); build ok. Detalhes em `docs/testing/RESULTADOS.md`.
+typecheck ok; 28 testes passam, 1 `todo`; build ok. Testado no navegador: salvar, recarregar (mesmo dia), e save de versão 99 injetado no aparelho: abre a criação, mostra o aviso e guarda o texto original em `recuperacao`, sem apagar.
 
 ## O que não está bom (honesto)
-- Sem nenhuma ordem por 10 anos, o reino entra em espiral: Karsk cresce sem limite, Rhovan fica sem soldados, algumas sementes perdem até 70% da população e a Ordem nunca unge o soberano.
-- O save cresce ~500 KB por ano de jogo.
-- Não existem personagens com nome: o pilar "agentes com interesses próprios" só existe como grupos.
+- O save continua crescendo ~500 KB por ano (4,5 MB em 10 anos). O orçamento dos Fios (E1, parte 2) não foi feito; o `test.todo` do tamanho continua.
+- O texto guardado em `recuperacao` não tem botão para copiar: está seguro no aparelho, mas só quem mexe no código chega nele. PENDENTE de interface.
+- Vários espaços de salvamento esperam o ok do Tales.
 
 ## Próximo passo recomendado
-Módulo E1 (persistência versionada e orçamento dos Fios), especificado em `docs/development/MODULO_E1_PERSISTENCIA.md`.
-
-## Perguntas ao Tales
-Ver `docs/development/PENDENCIAS.md`: C4 (manter fórmulas PROPOSTA rodando), C5 a C7 (correções de documentos), P1 (elenco), P3 (limite de Karsk), T1, T2, T3 e T5 (tecnologia, interface, limpeza, proteção da main). C2 (rainha) e T4 (Pages) já foram resolvidos.
+E1 parte 2: resumir fatos antigos dos Fios (mexe no motor, precisa de cuidado com o determinismo) e trocar o `test.todo` por um teste de 30 anos.

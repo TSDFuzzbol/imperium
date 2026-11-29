@@ -16,7 +16,7 @@ Ainda **não existe**: personagens com nome e vontade própria, Conselho com ocu
 |---|---|---|---|---|
 | Relógio (dias corridos, ciclo mensal) | `src/engine/sim.ts`, `core.ts` | CONFIRMADO (D4); calendário 12×30 e início em 12/03/1427 são PROPOSTA | IMPLEMENTADO | TESTADO |
 | RNG determinístico e sementes | `src/engine/rng.ts` | CONFIRMADO (princípio 11) | IMPLEMENTADO | TESTADO (2 e 10 anos) |
-| Estado do mundo serializável | `src/engine/types.ts`, `world.ts` | CONFIRMADO (motor separado da UI) | IMPLEMENTADO, `version: 1`, sem migração de saves | TESTADO (salvar e carregar no meio) |
+| Estado do mundo serializável | `src/engine/types.ts`, `world.ts` | CONFIRMADO (motor separado da UI) | IMPLEMENTADO e TESTADO (E1, parte 1): `WORLD_VERSION` e migrações em cadeia em `src/persistence/migrate.ts`; antes: sem migração de saves | TESTADO (salvar e carregar no meio) |
 | Os Fios (log de causalidade) | `src/engine/core.ts` (`fact`, `pruneFacts`) | PROPOSTA (12.3) | IMPLEMENTADO | TESTADO (cadeias; integridade em 10 anos) |
 | Crônica | `core.ts` (`chron`), `sim.ts` | PROPOSTA | IMPLEMENTADO (guarda as últimas 400 entradas) | Parcial |
 | Clima e colheita | `systems/economy.ts` | PROPOSTA | IMPLEMENTADO | TESTADO (seca → colheita → preço) |
@@ -32,7 +32,7 @@ Ainda **não existe**: personagens com nome e vontade própria, Conselho com ocu
 | Criação do soberano em 4 passos (rei ou rainha) | `src/ui/app.ts`, `world.ts` | Estrutura CONFIRMADA; listas e efeitos PROPOSTA | IMPLEMENTADO | Só pelo playtest |
 | Interface: Salão, Reino (mapa), Crônica, Mesa, Fios, tutorial | `src/ui/` | Estrutura de telas PROPOSTA (12.2) | IMPLEMENTADO (um arquivo `app.ts` de 765 linhas) | `tools/audit.cjs`, `tools/playtest.cjs` (manuais) |
 | Retratos pintados em SVG | `src/ui/portrait.ts` | Estilo PROPOSTA (`docs/design/ART_STYLE.md`) | IMPLEMENTADO | Visual, manual |
-| Salvamento local (IndexedDB), exportar e importar | `src/ui/app.ts` | — | IMPLEMENTADO, um espaço só; o save cresce ~500 KB por ano de jogo | Ver RESULTADOS |
+| Salvamento local (IndexedDB), exportar e importar | `src/persistence/` (migrate.ts, store.ts); botões em `src/ui/app.ts` | — | IMPLEMENTADO e TESTADO (E1, parte 1): versão com migração, cópia do original antes de migrar, salvamento que não abre é guardado à parte e avisado, importar aceita saves antigos. Um espaço só; o save ainda cresce ~500 KB por ano (orçamento dos Fios é a parte 2) | Ver ADR-0010 |
 | PWA e publicação no GitHub Pages | `tools/build.ts`, `.github/workflows/pages.yml` | CONFIRMADO (D5) | IMPLEMENTADO; fontes vêm do Google Fonts e não ficam offline | — |
 | Personagens com nome (nível 1 de agentes) | — | PENDENTE (elenco não definido) | Não existe | — |
 | Conselho com ocupantes, nomear e destituir | — | Cargos CONFIRMADOS; ocupantes PENDENTES | Não existe | — |
