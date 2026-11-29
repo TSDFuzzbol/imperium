@@ -13,6 +13,7 @@ Antes de implementar ou mudar um sistema, a spec dele precisa ter as 10 partes p
 | Tesouro e guarnições | [tesouro-e-guarnicoes.md](tesouro-e-guarnicoes.md) | PROPOSTA | IMPLEMENTADO, TESTADO |
 | Legitimidade | [legitimidade.md](legitimidade.md) | Direção CONFIRMADA (D9); números PROPOSTA | IMPLEMENTADO, parcialmente testado |
 | Karsk | [karsk.md](karsk.md) | PROPOSTA | IMPLEMENTADO, com problemas |
+| Ambições do reinado | [ambicoes.md](ambicoes.md) | direção CONFIRMADA, números PROPOSTA | IMPLEMENTADO |
 | Decretos e ordens | [decretos.md](decretos.md) | Base CONFIRMADA (D3) | IMPLEMENTADO, TESTADO |
 | Informação: relatórios e audiências | [informacao.md](informacao.md) | PROPOSTA | IMPLEMENTADO |
 | Habilidades do soberano | [habilidades.md](habilidades.md) | Nomes e testes CONFIRMADOS | IMPLEMENTADO, TESTADO |
@@ -48,4 +49,3 @@ flowchart LR
   Relatorios[Relatórios com atraso e erro] -.o rei vê.-> Rei((Soberano))
   Rei --> Imposto
 ```
-- `ambicoes.md` — ambições do reinado (escolha do soberano, 3 etapas).
