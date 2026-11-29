@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, rivalForSeed } from '../src/engine/world';
 import { bootstrap, stepDay } from '../src/engine/sim';
-import { rivalOf } from '../src/engine/systems/karsk';
-import { RIVAIS, RIVAL_IDS } from '../src/data/rivais';
+import { karsk, rivalOf, stageOf, tributoPreco } from '../src/engine/systems/karsk';
+import { GESTURES } from '../src/engine/systems/elenco';
+import { AMBICOES, ambicaoMensal } from '../src/engine/systems/ambicoes';
+import { deLinha, RIVAIS, RIVAL_IDS } from '../src/data/rivais';
 import { PROV_DATA } from '../src/data/eldoria';
-import type { World } from '../src/engine/types';
+import type { Dispatch, World } from '../src/engine/types';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
 const seedFor = (id: string) => { for (let s = 1; s < 500; s++) if (rivalForSeed(s) === id) return s; throw new Error(id); };
@@ -52,4 +54,84 @@ test('as notícias da fronteira vêm do capitão da província certa; Ulric só 
     assert.match(d.title, new RegExp(RIVAIS[id].name));
     assert.equal(d.person === 'ulric', id === 'karsk', `${id}: ${d.person}`);
   }
+});
+
+// ---------- a ameaça que cresce (PROPOSTA) ----------
+
+const gesto = (w: World, id: string) => GESTURES[id].apply(w, {} as Dispatch);
+
+test('as tropas do rival ficam dentro de um limite em dez anos (antes cresciam sem freio)', () => {
+  const w = fresh(seedFor('karsk'));
+  for (let m = 0; m < 120; m++) { karsk(w); w.pauseRequest = null; }
+  assert.ok(w.karsk.troops <= 26000, `tropas ${Math.round(w.karsk.troops)}`);
+  assert.ok(w.karsk.troops >= 3000);
+  assert.ok((w.karsk.pressure ?? 0) >= 0 && (w.karsk.pressure ?? 0) <= 1);
+});
+
+test('com a fronteira fraca e sem tributo, a ameaça sobe degrau por degrau e deixa Fio e Crônica', () => {
+  const w = fresh(seedFor('theryn'));
+  const g = w.provinces.merovan.garrison;
+  const seen = new Set<number>();
+  for (let m = 0; m < 36 && !(w.karsk.wars ?? 0); m++) { g.soldiers = 800; g.morale = 0.4; karsk(w); seen.add(stageOf(w)); w.pauseRequest = null; }
+  assert.ok(seen.has(1) && seen.has(2) && seen.has(3), `degraus vistos: ${[...seen]}`);
+  assert.ok(w.factIndex['rival:degrau'], 'sem Fio do degrau');
+  assert.ok(w.chronicle.some((c) => c.title.startsWith('Theryn: ultimato')));
+  assert.equal(w.karsk.wars, 1, 'a ameaça chegou ao topo e não houve guerra');
+  assert.ok(w.factIndex['rival:guerra']);
+});
+
+test('a guerra esgota o rival: depois dela a ameaça cai, ganhe ou perca', () => {
+  const w = fresh(seedFor('karsk'));
+  w.karsk.pressure = 0.84; w.karsk.stage = 3;
+  for (let m = 0; m < 12 && !(w.karsk.wars ?? 0); m++) { w.karsk.pressure = Math.max(w.karsk.pressure ?? 0, 0.84); karsk(w); }
+  assert.equal(w.karsk.wars, 1);
+  assert.ok((w.karsk.pressure ?? 1) < 0.4, `pressão depois da guerra ${w.karsk.pressure}`);
+  assert.match(w.pauseRequest ?? '', /Guerra com Karsk/);
+});
+
+test('o tributo acalma por uns meses, mas o próximo sai mais caro', () => {
+  const pago = fresh(seedFor('edria')), nada = fresh(seedFor('edria'));
+  for (const w of [pago, nada]) { w.karsk.pressure = 0.4; w.karsk.stage = 1; }
+  const p1 = tributoPreco(pago);
+  gesto(pago, 'rival:tributo');
+  assert.ok(tributoPreco(pago) > p1, 'o preço não subiu');
+  for (let m = 0; m < 4; m++) { karsk(pago); karsk(nada); }
+  assert.ok((pago.karsk.pressure ?? 0) < (nada.karsk.pressure ?? 0) - 0.1, `pago ${pago.karsk.pressure} x nada ${nada.karsk.pressure}`);
+});
+
+test('recusar empurra a ameaça para cima, e mobilizar põe soldados na fronteira', () => {
+  const w = fresh(seedFor('valedorn'));
+  w.karsk.pressure = 0.3;
+  gesto(w, 'rival:recusar');
+  assert.ok((w.karsk.pressure ?? 0) > 0.3);
+  const antes = w.provinces.caldris.garrison.soldiers;
+  gesto(w, 'rival:mobilizar');
+  assert.ok(w.provinces.caldris.garrison.soldiers > antes);
+});
+
+test('a ambição da fronteira: guarnição forte, rival na vigia, e uma vitória contada desde a promessa', () => {
+  const w = fresh(seedFor('mordane'));
+  w.karsk.won = 2; // vitórias de antes da promessa não contam
+  gesto(w, 'ambicao:fronteira');
+  assert.equal(w.ambition?.base, 2);
+  const g = w.provinces.dornhelm.garrison;
+  g.soldiers = 7000; g.morale = 0.8;
+  for (let m = 0; m < 3; m++) ambicaoMensal(w);
+  assert.equal(w.ambition?.stage, 1, 'etapa 1 não cumpriu');
+  w.karsk.stage = 0;
+  for (let m = 0; m < 6; m++) ambicaoMensal(w);
+  assert.equal(w.ambition?.stage, 2, 'etapa 2 não cumpriu');
+  ambicaoMensal(w);
+  assert.equal(w.ambition?.stage, 2, 'cumpriu a vitória sem vencer');
+  w.karsk.won = 3;
+  ambicaoMensal(w);
+  assert.equal(w.ambition?.stage, 3);
+  assert.ok(w.chronicle.some((c) => c.title.startsWith(`${AMBICOES.fronteira.name} (3 de 3)`)));
+});
+
+test('o português contrai a linha da fronteira: "do Dorn", "das Montanhas de Mord"', () => {
+  assert.equal(deLinha(RIVAIS.karsk), 'do Dorn');
+  assert.equal(deLinha(RIVAIS.mordane), 'das Montanhas de Mord');
+  const w = fresh(seedFor('mordane'));
+  assert.ok(!w.chronicle.some((c) => / de (o|as) /.test(c.title + ' ' + c.text)), 'sobrou "de o" ou "de as" na Crônica');
 });

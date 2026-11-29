@@ -22,7 +22,7 @@
 |---|---|---|---|
 | P1 | Elenco da fatia vertical (~40 personagens com nome, Conselho, chefes das casas, rede dos de baixo) | Personagens, Conselho, nomear e destituir, execução de ordens | PARCIAL: 12 pessoas aprovadas para começar (29/11; nomes revistos, Tales pode trocar qualquer um). Faltam ~28 e as regras de como agem sozinhas |
 | P2 | Regras de execução de ordens: quem executa, como decide cumprir, atrasar, distorcer ou sabotar | Decretos "de verdade" (pilar "ordenar não é ser obedecido") | PROPOSTA na Memória Mestra §5.3; falta especificação |
-| P3 | Karsk: o que limita as tropas na fronteira (economia, guerra em outro front, política interna) | Corrigir o crescimento sem limite e a fase 4 | PENDENTE |
+| P3 | Karsk: o que limita as tropas na fronteira (economia, guerra em outro front, política interna) | Corrigir o crescimento sem limite e a fase 4 | EM PARTE: desde 29/11/2026 a ameaça do rival tem degraus e as tropas têm limite (medo da guarnição, esgotamento depois da guerra). Faltam custo interno e estações. |
 | P4 | Calibração da economia e da legitimidade: aprovar ou ajustar as fórmulas de `ESPEC_FUNDACAO.md` §4 e §5 | Passar sistemas de PROPOSTA para CONFIRMADO | PENDENTE |
 | P5 | Vida privada, casamento, filhos e sucessão | Dinastia (D1) | PENDENTE |
 | P6 | A Corrente e a religião | Ordem da Fé como instituição | PENDENTE |
@@ -45,7 +45,7 @@
 Ver `docs/testing/RESULTADOS.md` para os detalhes e como reproduzir.
 
 1. **Corrigido neste PR:** soldados de Rhovan podiam ficar negativos depois de incursões de Karsk.
-2. Karsk acumula tropas sem limite (150 mil a 340 mil em 10 anos, em 30 de 30 sementes) e a guarnição de Rhovan chega a zero em todas. Depende de P3.
+2. ~~Karsk acumula tropas sem limite~~ Corrigido em 29/11/2026: as tropas do rival seguem a pressão (6 a 22 mil).
 3. "Meses de soldo atrasado" explode (passa de 270) quando a guarnição encolhe, porque o atraso dos soldados que morreram ou desertaram continua contando sobre os que sobraram.
 4. Uma guarnição com zero soldados nunca se recupera (o sistema de guarnições pula províncias sem soldados).
 5. O salvamento cresce ~500 KB por ano de jogo (4,5 MB em 10 anos), porque os Fios guardados pelas memórias se acumulam.

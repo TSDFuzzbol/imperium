@@ -1,4 +1,5 @@
 // Relatórios (o que o soberano sabe, com atraso e erro) e despachos (quem pede audiência).
+import { deLinha } from '../data/rivais';
 import { HOUSES, PROV_DATA } from '../data/eldoria';
 import { PEOPLE_DATA } from '../data/elenco';
 import { clamp, dateOf, fact, latest, monthIndex, remember } from './core';
@@ -16,7 +17,7 @@ import { PEDIDOS, type Pedido } from '../data/pedidos';
 import { proximaCarta } from './systems/cartas';
 import { mundoSpecs } from './systems/mundo';
 import { peticaoSpecs } from './systems/peticoes';
-import { rivalOf } from './systems/karsk';
+import { RIVAL_PRECOS, rivalOf, stageOf, tributoPreco } from './systems/karsk';
 import { AMBICOES, AMBICAO_IDS } from './systems/ambicoes';
 
 export function makeReports(w: World) {
@@ -68,7 +69,7 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 60, carta: 14, mundo: 28, peticao: 42, ambicao: 14 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 60, carta: 14, mundo: 28, peticao: 42, ambicao: 14, rival: 45 };
 /** Pedido pessoal atendido: só volta se for coisa que se repete (festa, baile). */
 const NEVER = 100000;
 function grantedRest(topic: string) {
@@ -210,7 +211,7 @@ export function makeDispatches(w: World) {
   if (mi % 2 === 0 || w.karsk.lastRaidMonth === mi) add('karsk', {
     who: `Capitão da guarnição de ${bname}`, ...(ulric ? { person: 'ulric' as const } : {}), face: 'soldado', prov: rv.border, group: 'exercito', urgent: w.karsk.lastRaidMonth === mi, fact: latest(w, 'karsk'),
     title: `Notícias de ${rv.name}`,
-    text: `"De ${rv.forte} contamos fogueiras. Diria que ${rv.name} tem entre ${fmt(w.karsk.estimate * 0.85)} e ${fmt(w.karsk.estimate * 1.15)} homens do outro lado de ${rv.linha}. Eu tenho ${fmt(bg.soldiers)}, e metade quer ir para casa."`,
+    text: `"De ${rv.forte} contamos fogueiras. Diria que ${rv.name} tem entre ${fmt(w.karsk.estimate * 0.85)} e ${fmt(w.karsk.estimate * 1.15)} homens do outro lado ${deLinha(rv)}. Eu tenho ${fmt(bg.soldiers)}, e metade quer ir para casa."`,
     options: [
       ...(w.provinces.valtheris.garrison.soldiers > 900 ? [{ label: 'Mandar 800 da guarda de Valtheris', decree: { verb: 'enviar_tropas' as const, from: 'valtheris' as ProvId, to: rv.border, qty: 800 }, mem: { label: 'Você mandou reforços para a fronteira', weight: 6 } }] : []),
       ...(bg.arrears > 100 ? [{ label: 'Pagar o soldo atrasado', decree: { verb: 'pagar_soldo' as const, prov: rv.border, share: 1 }, mem: { label: 'Você pagou todo o soldo atrasado', weight: 8 } }] : []),
@@ -246,6 +247,7 @@ export function makeDispatches(w: World) {
   redeDispatches(w, add);
   cartaDispatch(w, add);
   ambicaoDispatch(w, add);
+  rivalDispatch(w, add);
   pedidosDispatches(w, add);
 
   const ig = w.groups.igreja;
@@ -342,6 +344,31 @@ function cartaDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | '
     options: [
       { label: 'Abrir a carta com ela ali', decree: { verb: 'gesto', dispatch: '', gesture: `carta:${c.n}` } },
       { label: 'Guardar para depois', decree: { verb: 'esperar', dispatch: '' }, mem: { label: 'Você guardou a carta do rei sem abrir', weight: -1 } },
+    ],
+  });
+}
+
+/** O rival fala nos degraus de conversa: exigência (1) e ultimato (3). PROPOSTA. */
+function rivalDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
+  const st = stageOf(w), rv = rivalOf(w), P = RIVAL_PRECOS, bname = PROV_DATA[rv.border].name;
+  if (st === 1) add('rival:exigencia', {
+    who: `Enviado de ${rv.name}`, face: 'nobre', prov: rv.border, group: 'exercito', urgent: false, fact: latest(w, 'rival:degrau'),
+    title: `${rv.name} manda um enviado`,
+    text: `"${rv.capital} saúda o novo soberano, e lembra que Teodoro era generoso com os vizinhos. ${fmt(tributoPreco(w))} coroas, e ${rv.povo} esquecem o caminho de ${bname}."`,
+    options: [
+      { label: `Pagar o tributo (${fmt(tributoPreco(w))})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:tributo' } },
+      { label: `Dar presentes e conversar (${fmt(P.PRESENTES)})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:presentes' } },
+      { label: 'Recusar', decree: { verb: 'gesto', dispatch: '', gesture: 'rival:recusar' } },
+    ],
+  });
+  if (st === 3) add('rival:ultimato', {
+    who: `Arauto de ${rv.name}`, face: 'nobre', prov: rv.border, group: 'exercito', urgent: true, fact: latest(w, 'rival:degrau'),
+    title: `O ultimato de ${rv.name}`,
+    text: `"${fmt(P.RESGATE)} coroas até a lua nova, ou ${rv.name} atravessa ${rv.linha}. Não haverá outro arauto."`,
+    options: [
+      { label: `Pagar o resgate (${fmt(P.RESGATE)})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:resgate' } },
+      { label: `Mobilizar ${fmt(P.MOBILIZADOS)} homens para ${bname} (${fmt(P.MOBILIZAR)})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:mobilizar' } },
+      { label: 'Recusar', decree: { verb: 'gesto', dispatch: '', gesture: 'rival:recusar' } },
     ],
   });
 }

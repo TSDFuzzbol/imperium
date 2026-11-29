@@ -26,7 +26,7 @@ test('o escrivão pergunta a ambição no começo do reinado, e a escolha entra 
   const w = fresh(4);
   const d = escrivao(w);
   assert.ok(w.day <= 30, `veio no dia ${w.day}`);
-  assert.equal(d.options.length, 5, '4 ambições e "ainda não sei"');
+  assert.equal(d.options.length, 6, '5 ambições e "ainda não sei"');
   const bento = disposition(w, 'bento');
   choose(w, d, 'pao');
   assert.equal(w.ambition?.id, 'pao');

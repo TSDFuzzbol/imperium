@@ -16,6 +16,7 @@ O Tales achou o jogo "meio sem propósito". Os jogos que prendem dão ao jogador
 | A coroa sem dívida | dívida 15% menor que no dia da escolha | metade da do dia da escolha | zero | Otaviano, Lisandro |
 | Ser aceito pelas casas | unção da Ordem | as 8 casas com aceitação ≥ 10 | as 8 casas ≥ 25 por 3 meses | Dama Ysolène, Duque Vhalmar |
 | Amado pelo povo | humor médio ≥ 20 | nenhuma província abaixo de 15 | humor médio ≥ 35 por 6 meses | Pardal, Muda, Tia Brásia |
+| Paz pela força na fronteira | guarnição da fronteira com 6.000 soldados e moral ≥ 75% por 3 meses | o rival em vigia por 6 meses seguidos | vencer uma guerra contra o rival (contada desde a escolha) | Ulric, Duque Vhalmar |
 
 - Etapas de meses seguidos contam a sequência; um mês que falha zera.
 - Cumprir uma etapa: linha na Crônica (peso 3), Fio `ambicao:<id>:<n>` ligado ao Fio da escolha, e +3 na estima de quem gosta da ambição.

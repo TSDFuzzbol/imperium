@@ -1,4 +1,5 @@
 // O relógio do mundo: dias corridos, ciclo mensal para economia, população e política.
+import { deLinha } from '../data/rivais';
 import { PROV_DATA } from '../data/eldoria';
 import { brasaoDe } from '../data/brasoes';
 import { chron, fact, isMonthEnd, pruneFacts } from './core';
@@ -113,7 +114,7 @@ export function bootstrap(w: World) {
   });
   // o rival desta partida, sorteado na criação
   const rv = rivalOf(w);
-  chron(w, { kind: 'guerra', prov: rv.border, weight: 2, fact: w.factIndex.karsk, title: `Do outro lado de ${rv.linha}: ${rv.name}`, text: `${rv.jeito} Desde a morte de Teodoro, ${rv.povo} juntam homens perto de ${PROV_DATA[rv.border].name}.` });
+  chron(w, { kind: 'guerra', prov: rv.border, weight: 2, fact: w.factIndex.karsk, title: `Do outro lado ${deLinha(rv)}: ${rv.name}`, text: `${rv.jeito} Desde a morte de Teodoro, ${rv.povo} juntam homens perto de ${PROV_DATA[rv.border].name}.` });
 }
 
 export const OFICIO_TEXT: Record<string, string> = {
