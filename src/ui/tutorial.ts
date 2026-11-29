@@ -7,7 +7,7 @@ const CATS: { id: string; title: string; body: string }[] = [
     <li>No <b>Reino</b>, olhe o mapa e toque numa província para ver como ela está.</li>
     <li>Na <b>Mesa</b>, monte decretos seus, além das respostas do Salão.</li>
     <li>Quando não entender um número, toque nele. Os <b>Fios</b> mostram por que ele é assim.</li></ol>
-    <p>Dica: o primeiro ano é apertado. Veyra começa em seca e a colheita chega em agosto e setembro.</p>` },
+    <p>Dica: o primeiro ano é apertado. Veyra começa em seca e a colheita chega na Ceifa e na Colheita (os dois meses do outono).</p>` },
   { id: 'tempo', title: 'O tempo', body: `
     <p>O tempo corre em dias. <b>❚❚</b> pausa. <b>▶</b>, <b>▶▶</b> e <b>▶▶▶</b> são as três velocidades.</p>
     <p>Economia, população e política fecham uma vez por mês, no último dia. É quando chegam colheitas, impostos e soldos.</p>

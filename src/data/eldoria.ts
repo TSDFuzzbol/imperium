@@ -147,6 +147,8 @@ export const HOUSES: Record<HouseId, HouseData> = {
   esteren: { id: 'esteren', name: 'Casa Esteren', prov: 'esteren', interest: 'Preservar domínio florestal', acceptance: 5, present: true },
 };
 
-export const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+// Calendário Imperial: 12 meses de 30 dias com nomes próprios, que seguem o ano da lavoura (nomes: PROPOSTA, escolhidos pelo Tales em 29/11/2026).
+// Semeadura a Estio (3 a 7) são os meses de plantio e chuva; Ceifa, Colheita e Fartura (8 a 10) são a colheita (HARVEST_MONTHS).
+export const MONTHS = ['Geada', 'Degelo', 'Semeadura', 'Brotação', 'Florada', 'Sol Alto', 'Estio', 'Ceifa', 'Colheita', 'Fartura', 'Névoa', 'Noite Longa'];
 export const START_YEAR = 1427;
-export const START_OFFSET = 2 * 30 + 11; // 12 de Março
+export const START_OFFSET = 2 * 30 + 11; // 12 de Semeadura (mês 3)

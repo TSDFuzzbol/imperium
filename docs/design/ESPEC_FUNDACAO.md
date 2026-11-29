@@ -9,7 +9,7 @@ Tudo marcado **PROPOSTA** é número ou lore inventado para o jogo funcionar. Pr
 - `src/engine/` não conhece a tela. O mundo inteiro é um objeto JSON (`World`), inclusive o estado do sorteio. Salvar e carregar é exato.
 - Mesma semente + mesmas ordens = mesma história (testado).
 - Os **Fios**: cada número importante é um "fato" com fatores. Cada fator pode apontar para outro fato. A interface só mostra o que o fato diz; nenhuma explicação é escrita à mão na tela.
-- Tempo: dias corridos, com pausa e 3 velocidades. Economia, população e política fecham uma vez por mês (D4). O mês tem 30 dias. O jogo começa em 12 de março de 1427 (**PROPOSTA**).
+- Tempo: dias corridos, com pausa e 3 velocidades. Economia, população e política fecham uma vez por mês (D4). O mês tem 30 dias. O jogo começa em 12 de Semeadura de 1427 (os 12 meses do Calendário Imperial: Geada, Degelo, Semeadura, Brotação, Florada, Sol Alto, Estio, Ceifa, Colheita, Fartura, Névoa e Noite Longa, CONFIRMADO pelo Tales em 29/11/2026) (**PROPOSTA**).
 - Ordens viajam a 38 km por dia pela estrada mais curta (**PROPOSTA**).
 
 ## 2. Eldoria (PROPOSTA, dossiê 1.2)
@@ -22,12 +22,12 @@ Tudo marcado **PROPOSTA** é número ou lore inventado para o jogo funcionar. Pr
 clima → produção → comércio → consumo → preços → demografia → humor → inquietação → guarnições → tesouro → Karsk → povo → legitimidade → efeitos dos degraus → relatórios → despachos → limpeza dos Fios.
 
 ## 4. Fórmulas (todas PROPOSTA)
-- **Colheita**: 40% em agosto, 50% em setembro, 10% em outubro. Rende `grainYield × chuva × ferramentas × ordem`. Veyra começa 1427 com seca (chuva −0,55).
+- **Colheita**: 40% na Ceifa (mês 8), 50% na Colheita (mês 9), 10% na Fartura (mês 10). Rende `grainYield × chuva × ferramentas × ordem`. Veyra começa 1427 com seca (chuva −0,55).
 - **Autoconsumo**: o camponês come primeiro do próprio campo. Só o excedente vai ao mercado.
 - **Renda rural**: valor anual do grão ÷ 12, para não haver meses sem renda.
 - **Ferramentas**: 0,0018 de ferro por camponês por mês. Sem ferro, a produção cai.
 - **Comércio**: o grão anda pelas estradas, do preço baixo para o alto, com pedágio (6%) e custo por km. O porto paga tarifa (15%). Uma província em revolta corta o comércio das suas estradas para 30%.
-- **Preço**: cobertura do estoque contra os meses até o fim de agosto + 0,8. Conta a colheita pendente. Para bens que não são grão, há elasticidade `(base/preço)^0,8` e um piso de arbitragem.
+- **Preço**: cobertura do estoque contra os meses até o fim da Ceifa + 0,8. Conta a colheita pendente. Para bens que não são grão, há elasticidade `(base/preço)^0,8` e um piso de arbitragem.
 - **Consumo**: em ordem, soldados, nobreza, clero, mercadores, artesãos e por último camponeses. A fome é a fração da necessidade de grão que ficou sem atender.
 - **Humor**: falta de comida pesa −12 nos camponeses e −22 nos demais. O medo do preço do pão vai até −25. Pesam também os impostos, as memórias (gratidões e ressentimentos que se apagam com o tempo) e os decretos.
 - **Inquietação**: calma, tensão, motins, revolta. Há histerese, para não oscilar mês a mês.

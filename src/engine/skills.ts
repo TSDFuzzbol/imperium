@@ -177,7 +177,7 @@ const VOICES: Record<string, VoiceDef[]> = {
     { skill: 'aco', dc: 8, text: () => 'Mão calejada, cicatriz no queixo. Esse homem já segurou uma ponte. Merece mais que um "aguarde".' },
   ],
   colheita: [
-    { skill: 'couro', dc: 9, text: () => 'Você sente na pele: o ar de Veyra está seco demais para março. O intendente está sendo otimista.' },
+    { skill: 'couro', dc: 9, text: () => 'Você sente na pele: o ar de Veyra está seco demais para a semeadura. O intendente está sendo otimista.' },
     { skill: 'remorso', dc: 10, text: () => 'Se a colheita falhar, quem morre primeiro são os que nunca vão saber o seu nome.' },
   ],
   tarifa: [
