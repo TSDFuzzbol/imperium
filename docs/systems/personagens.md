@@ -72,8 +72,7 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 - Só conta mudança de pelo menos 2 pontos de estima, e só se houver uma lembrança nova com o mesmo sinal. Se a estima mudou só porque o tempo apagou lembranças, não há decisão para mostrar, e a pessoa fica de fora.
 - Se passou menos de uma semana de jogo, não aparece nada.
 - Há variedade: primeiro o caso mais forte de cada tipo (gostou, não gostou, soube por outra pessoa, ficou na antessala), e só depois o resto.
-- O mundo **não anda** com o app fechado. A folha só lê o mundo. O único campo que muda é `recapMark`, a marca de quando o jogo foi aberto. É opcional e não exige migração: um save antigo conta desde a coroação.
-- A pergunta de o mundo andar ou não com o app fechado está com o Tales. A recomendação foi não andar.
+- O mundo **não anda** com o app fechado (CONFIRMADO pelo Tales em 29/11/2026). A folha só lê o mundo. O único campo que muda é `recapMark`, a marca de quando o jogo foi aberto. É opcional e não exige migração: um save antigo conta desde a coroação.
 
 ## 11. As cartas do rei antigo em doses (29/11/2026, PROPOSTA) · `src/data/cartas.ts`, `src/engine/systems/cartas.ts`, `tests/cartas.test.ts`
 - Teodoro III deixou **4 cartas** com a Tia Brásia, para entregar "quando a coroa começar a pesar". Ela traz uma por vez, como pedido de audiência. A próxima só vem depois que a anterior foi aberta e depois de um tempo mínimo de reinado (dias 30, 100, 170 e 250).
