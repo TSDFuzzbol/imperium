@@ -16,6 +16,7 @@ import { PEDIDOS, type Pedido } from '../data/pedidos';
 import { proximaCarta } from './systems/cartas';
 import { mundoSpecs } from './systems/mundo';
 import { peticaoSpecs } from './systems/peticoes';
+import { AMBICOES, AMBICAO_IDS } from './systems/ambicoes';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -66,7 +67,7 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 60, carta: 14, mundo: 28, peticao: 42 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 60, carta: 14, mundo: 28, peticao: 42, ambicao: 14 };
 /** Pedido pessoal atendido: só volta se for coisa que se repete (festa, baile). */
 const NEVER = 100000;
 function grantedRest(topic: string) {
@@ -241,6 +242,7 @@ export function makeDispatches(w: World) {
 
   redeDispatches(w, add);
   cartaDispatch(w, add);
+  ambicaoDispatch(w, add);
   pedidosDispatches(w, add);
 
   const ig = w.groups.igreja;
@@ -337,6 +339,27 @@ function cartaDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | '
     options: [
       { label: 'Abrir a carta com ela ali', decree: { verb: 'gesto', dispatch: '', gesture: `carta:${c.n}` } },
       { label: 'Guardar para depois', decree: { verb: 'esperar', dispatch: '' }, mem: { label: 'Você guardou a carta do rei sem abrir', weight: -1 } },
+    ],
+  });
+}
+
+/** Dia a partir do qual o escrivão pergunta a ambição do reinado (PROPOSTA): depois de conhecer a corte um pouco. */
+const AMBICAO_DIA = 14;
+/** O escrivão da Crônica pergunta que rei a história vai lembrar. Volta se o soberano não souber, e de novo depois de cumprir tudo. */
+function ambicaoDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
+  if (w.day < AMBICAO_DIA || (w.ambition && w.ambition.stage < 3)) return;
+  const free = AMBICAO_IDS.filter((id) => !w.ambition?.done?.includes(id));
+  if (!free.length) return;
+  const again = !!w.ambition;
+  add('ambicao', {
+    who: 'Escrivão da Crônica', face: 'intendente', prov: 'valtheris', urgent: false,
+    title: again ? 'O escrivão quer saber o que vem agora' : 'Que rei a Crônica vai lembrar?',
+    text: again
+      ? '"A Crônica já registrou o que o senhor prometeu, e cumpriu. Majestade, o que escrevo na próxima página?"'
+      : '"Majestade, todo rei de Eldoria deixou uma frase na primeira página da sua Crônica. Teodoro escreveu: paz. O pai dele: ferro. O que escrevo para o senhor?"',
+    options: [
+      ...free.map((id) => ({ label: AMBICOES[id].name, decree: { verb: 'gesto' as const, dispatch: '', gesture: `ambicao:${id}` } })),
+      { label: 'Ainda não sei', decree: { verb: 'esperar' as const, dispatch: '' } },
     ],
   });
 }

@@ -10,6 +10,7 @@ import { migrate } from '../engine/save';
 import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
+import { ambicaoAtual } from '../engine/systems/ambicoes';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
 import type { CheckResult, ChronEntry, Decree, Dispatch, HouseId, ProvId, Sovereign, World } from '../engine/types';
@@ -257,12 +258,21 @@ function weekLine(w: World) {
   return `<p class="semana">${head}${wait ? ` ${wait === 1 ? 'Mais uma pessoa espera' : `Mais ${wait} pessoas esperam`} na antessala.` : ''}</p>`;
 }
 
+/** A ambição do reinado e a próxima etapa, para o jogador saber para onde está levando o reino. */
+function ambicaoLine(w: World) {
+  const a = ambicaoAtual(w);
+  if (!a) return '';
+  const seq = a.months > 1 ? ` · ${a.streak} de ${a.months} meses seguidos` : '';
+  return `<p class="ambicao"><b>Ambição:</b> ${esc(a.name)} · etapa ${a.stage + 1} de 3<br><small>${esc(a.goal)}. Agora: ${esc(a.now)}${seq}.</small></p>`;
+}
+
 function renderSalao(w: World) {
   const later = w.dispatches.filter((d) => !d.answered && (d.hiddenUntil ?? 0) > w.day);
   const open = visibleDispatches(w).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
   return `${cena('trono', w, `Sala do trono · ${esc(title(w))}`)}
     <section class="card"><h2>Pedem audiência <span class="count">${open.length}</span></h2>
       ${weekLine(w)}
+      ${ambicaoLine(w)}
       ${open.length ? open.map((d) => dispatchCard(w, d)).join('') : '<p class="empty">Ninguém espera por você agora. Deixe o tempo correr.</p>'}
       ${later.length ? `<p class="later">${later.length === 1 ? `Uma audiência adiada volta em ${fmtDate(later[0].hiddenUntil!, false)}` : `${later.length} audiências adiadas. A primeira volta em ${fmtDate(Math.min(...later.map((d) => d.hiddenUntil!)), false)}`}.</p>` : ''}
     </section>

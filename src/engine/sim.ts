@@ -8,6 +8,7 @@ import { climate, consumption, newCycle, prices, production, trade } from './sys
 import { karsk } from './systems/karsk';
 import { demography, garrisons, lowerHumor, mood, totalPop, unrest } from './systems/people';
 import { legitimacy, rungEffects } from './systems/politics';
+import { ambicaoMensal } from './systems/ambicoes';
 import { treasury } from './systems/treasury';
 import { forget, introducePeople } from './systems/elenco';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
@@ -30,6 +31,7 @@ export function monthly(w: World) {
   nationalPovo(w);
   forget(w);
   legitimacy(w, c);
+  ambicaoMensal(w);
   rungEffects(w);
   makeReports(w);
   makeDispatches(w);
