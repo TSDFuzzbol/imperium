@@ -1,37 +1,22 @@
 # Relatório da última sessão
 
-**29/11/2026 · Thread de direção de arte** · branches `claude/arte-brasoes`, `claude/visual-pixel` e `claude/visual-polimento`
+**29/11/2026 · Thread de direção de arte** · branch `claude/comodos-reagem`
 
-## Pedido do Tales
-O Tales escolheu as maquetes isométricas em pixel art. Ele mandou:
-- trocar o visual inteiro do jogo;
-- deixar o jogador escolher o brasão, com bastante opção;
-- deixar o jogo "o mais polido e divertido possível".
+## Pedido
+Com o Tales fora, o coordenador pediu para seguir: fazer os cômodos reagirem ao reino (cofre, antessala) e corrigir os pontos fracos listados na sessão anterior.
 
 ## O que foi feito
-- **12 brasões** (`src/data/brasoes.ts`, `assets/brasoes/` em 4 tamanhos), separados da pintura dos cômodos. `tools/arte/estandartes.py` deixa os estandartes lisos e o jogo desenha o brasão escolhido por cima.
-- **Correções nos cômodos:**
-  - a sala de guerra ganhou o mapa real de Eldoria;
-  - a flor-de-lis e a cruz saíram;
-  - o berço virou camada que só aparece com bebê.
-- **Visual inteiro em pixel:**
-  - cada tela abre com o seu cômodo, com chamas que tremulam;
-  - 6 abas: Salão, Reino, Mesa, Tesouro, Crônica e Quarto;
-  - molduras de pixel, botões com sombra dura e Pixelify Sans nos títulos;
-  - o terreno do mapa do Reino é desenhado em pixels;
-  - retratos em pixel (`src/ui/pixelPortrait.ts`, da thread da criação) no cabeçalho, no Quarto e nas audiências.
-- **Tesouro e Quarto** (PROPOSTA): o cofre saiu da Mesa. O soberano, as habilidades e as opções do jogo foram para o Quarto.
+- **Tesouraria reage ao cofre** (PROPOSTA): três camadas tiram o ouro dos sacos, dos baús e do baú grande conforme as coroas caem abaixo de 120 mil, 60 mil e 20 mil. As camadas são geradas por `tools/arte/camadas.py` a partir da pintura original.
+- **Tela do Tesouro mais cheia:** livro do mês com o que entrou e o que saiu (lido do Fio do tesouro; cada linha abre o Fio) e o cofre mês a mês em barras. O celeiro agora diz "sacas".
+- **Retratos das audiências** voltaram a ter chapéu: elmo (soldado), chapéu (mercador), capuz verde-cinza (camponês e espião), gorro (tesoureiro e intendente), diadema (nobre) e tonsura (clérigo).
+- **Mapa:** só a capital mostra o nome da cidade; as províncias continuam com nome e estado. Acabou a sobreposição de nomes.
 
 ## Testes
-- `npm test` passa: 44 testes.
-- Auditoria em 390x844: sem erros, letra pequena, toque pequeno, contraste baixo ou transbordo.
-- Teste do macaco com as sementes 7, 21 e 99: sem erros.
+- `npm test`: 44 testes passam.
+- Auditoria 390x844 sem nenhum aviso; teste do macaco com sementes 7, 21 e 99 sem erros.
 
 ## O que ainda não está bom
-- Os retratos das audiências usam o gerador do soberano: perdem chapéus e elmos que os pintados tinham.
-- O mapa ainda tem muitos nomes de vila sobrepostos.
-- A tela do Tesouro tem pouco conteúdo.
-- Os cômodos não mudam com o estado do reino. Por exemplo, o cofre não esvazia quando o tesouro cai.
-
-## Próximo passo sugerido
-Cômodos que reagem ao mundo (cofre, celeiro, gente na antessala) e objetos tocáveis nas cenas.
+- **Antessala do trono não reage** à fila de audiências. As figuras da fila estão pintadas em cima do tapete e do chão iluminado pela lua; apagá-las sem deixar mancha não ficou bom. O caminho certo é repintar o cômodo sem a fila e pôr as pessoas como camadas. Por ora o texto "Mais N pessoas esperam na antessala" cobre a informação.
+- A tonsura do clérigo é discreta quando o cabelo é longo.
+- A tesouraria começa já no nível 1 (o reino começa com ~61 mil coroas). Pode ser o certo para um reino endividado; os limites são PROPOSTA.
+- Pergunta em aberto com o Tales: o que ele quis dizer com "interiores no castelo".
