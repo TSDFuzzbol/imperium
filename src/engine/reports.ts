@@ -94,7 +94,7 @@ export function makeDispatches(w: World) {
     for (const o of ok) if (o.decree.verb === 'esperar') o.decree = { verb: 'esperar', dispatch: id };
     for (const o of ok) if (o.decree.verb === 'gesto') o.decree = { ...o.decree, dispatch: id };
     const disp: Dispatch = { ...d, options: ok, id, topic, day: w.day, expires: w.day + 25, answered: false };
-    if (d.person && !d.letter) disp.opener = opener(w, d.person);
+    if (d.person && !d.letter) { const o = opener(w, d.person); if (o) disp.opener = o; }
     attachVoices(w, disp);
     w.dispatches.push(disp);
     if (d.urgent) w.pauseRequest = d.title;

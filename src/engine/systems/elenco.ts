@@ -79,6 +79,11 @@ export function quem(id: PersonId) {
   if (/^(Duque|Pardal)\b/.test(n)) return `o ${n}`;
   return n;
 }
+/** Ficar de fora só vira cobrança na fala se foi há pouco (PROPOSTA): depois disso, a mágoa fica no humor. */
+const COBRA_DIAS = 21;
+function cobraSemana(w: World, m: PersonMemory | undefined): m is PersonMemory & { other: PersonId } {
+  return !!m && m.id.startsWith('preterido') && !!m.other && m.weight < 0 && w.day - m.day <= COBRA_DIAS;
+}
 /** Quem ficou de fora e cobra, nas pessoas sem frase própria (PROPOSTA). */
 const PASSED_LINES = [
   'Da última vez o senhor ficou do lado {de}. Eu esperei na antessala.',
@@ -141,14 +146,19 @@ export function opener(w: World, id: PersonId): string {
   // quem ficou de fora da última vez cobra pelo nome de quem foi recebido no lugar
   const own = w.people[id].memory.filter((m) => !m.id.startsWith('soube:'));
   const last = own[own.length - 1];
-  const L = last?.id.startsWith('preterido') && last.other && last.weight < 0
+  const mood = moodOf(w, id);
+  const cobra = cobraSemana(w, last);
+  // quem já se apresentou e não tem sentimento forte não repete a apresentação: entra direto no assunto
+  if (!cobra && mood === 'first' && w.people[id].met > 0) return '';
+  const L = cobra
     ? (PEOPLE_DATA[id].passed ? [PEOPLE_DATA[id].passed!] : PASSED_LINES).map((t) => t.replace('{de}', de(last.other!)).replace('{quem}', quem(last.other!)).replace(/^./, (c) => c.toUpperCase()))
-    : PEOPLE_DATA[id].lines[moodOf(w, id)];
+    : PEOPLE_DATA[id].lines[mood];
   // gira pelas falas do humor e não repete as últimas que a pessoa já disse
   const said = (w.people[id].said ??= []);
   const start = (w.people[id].met + w.people[id].memory.length) % L.length;
-  let pick = L[start];
+  let pick = '';
   for (let k = 0; k < L.length; k++) { const c = L[(start + k) % L.length]; if (!said.includes(c)) { pick = c; break; } }
+  if (!pick) return ''; // já disse tudo o que tinha para este humor: melhor calar do que repetir
   said.push(pick);
   if (said.length > SAID_KEEP) said.splice(0, said.length - SAID_KEEP);
   return forSovereign(w, pick);
@@ -160,7 +170,7 @@ export function memoLine(w: World, id: PersonId): PersonMemory | null {
   if (!own.length) return null;
   // se a pessoa abre cobrando a semana em que ficou de fora, o cartão lembra a mesma coisa
   const lastOwn = own.filter((m) => !m.id.startsWith('soube:')).pop();
-  if (lastOwn?.id.startsWith('preterido') && lastOwn.other && lastOwn.weight < 0) return lastOwn;
+  if (lastOwn && cobraSemana(w, lastOwn)) return lastOwn;
   let best = own[own.length - 1];
   for (const m of own) if (Math.abs(m.weight) > Math.abs(best.weight) + 1) best = m;
   return best;

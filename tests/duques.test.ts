@@ -126,3 +126,16 @@ test('quem abre cobrando a semana de fora tem no cartão a mesma lembrança', ()
   assert.match(o, /Duque Vhalmar Rhovar/);
   assert.match(memoLine(w, 'brasia')!.label, /Duque Vhalmar Rhovar/);
 });
+
+// achado jogando um ano: metade das falas era "da última vez o senhor ficou do lado de…", mesmo meses depois,
+// e quem já tinha se apresentado repetia a apresentação
+test('a cobrança da semana de fora só vale por 3 semanas, e ninguém se apresenta duas vezes', () => {
+  const w = fresh(4);
+  w.people.teseu.memory = [{ id: 'preterido:tarifa', day: w.day, label: 'x', weight: -7, other: 'ulric' }];
+  assert.match(opener(w, 'teseu'), /Ulric Daskar/);
+  w.day += 30;
+  w.people.teseu.said = [];
+  assert.doesNotMatch(opener(w, 'teseu'), /Ulric Daskar/, 'cobrou uma semana de um mês atrás');
+  w.people.isaura.memory = []; w.people.isaura.met = 2; w.people.isaura.said = [];
+  assert.equal(opener(w, 'isaura'), '', 'repetiu a apresentação');
+});
