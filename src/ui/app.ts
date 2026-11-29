@@ -42,6 +42,7 @@ const S = {
   toast: '',
   creating: null as null | Creating,
   importing: false,
+  apagando: false, // confirmação de apagar o salvamento
   skOpen: false,
   lastMonth: -1,
   recap: [] as RecapItem[], // "Enquanto você estava fora", mostrado ao abrir
@@ -66,6 +67,13 @@ async function save() {
     const tx = db.transaction(STORE, 'readwrite');
     tx.objectStore(STORE).put(JSON.stringify(S.w), 'atual');
   } catch { /* sem armazenamento: o jogo continua */ }
+}
+/** Apaga a partida guardada neste aparelho. */
+async function wipe() {
+  try {
+    const db = await idb();
+    await new Promise<void>((res) => { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).delete('atual'); tx.oncomplete = () => res(); tx.onerror = () => res(); });
+  } catch { /* sem armazenamento: nada a apagar */ }
 }
 async function load(): Promise<World | null> {
   try {
@@ -481,7 +489,9 @@ function renderQuarto(w: World) {
     <section class="card"><h2>O jogo</h2>
       <label class="tog"><input type="checkbox" id="autopause" data-in="autopause" ${S.autoPause ? 'checked' : ''}> Pausar quando algo exigir o soberano</label>
       <p class="note">Semente desta partida: <b>${w.seed}</b>. Mesma semente e mesmas ordens contam a mesma história.</p>
-      <div class="acts"><button data-a="help">Como jogar</button><button data-a="save">Salvar agora</button><button data-a="export">Copiar salvamento</button><button data-a="import">Colar salvamento</button><button data-a="newgame" class="danger">Nova partida</button></div>
+      <div class="acts"><button data-a="help">Como jogar</button><button data-a="save">Salvar agora</button><button data-a="export">Copiar salvamento</button><button data-a="import">Colar salvamento</button><button data-a="newgame">Nova partida</button><button data-a="wipeask" class="danger">Apagar salvamento</button></div>
+      ${S.apagando ? `<div class="apagar" role="alertdialog" aria-label="Apagar salvamento"><p><b>Apagar esta partida de vez?</b> ${esc(title(w))} e tudo o que aconteceu no reinado somem deste aparelho. Não tem como desfazer. Se quiser guardar, use antes "Copiar salvamento".</p>
+        <div class="acts"><button data-a="wipeno">Cancelar</button><button data-a="wipeyes" class="danger">Apagar de vez</button></div></div>` : ''}
       ${S.importing ? `<textarea id="imp" rows="4" placeholder="Cole aqui o salvamento"></textarea><button data-a="doimport">Carregar</button>` : ''}
     </section>`;
 }
@@ -697,6 +707,16 @@ function onClick(e: Event) {
       } catch { S.toast = 'Esse texto não é um salvamento do Imperium.'; }
       break;
     }
+    case 'wipeask': S.apagando = true; break;
+    case 'wipeno': S.apagando = false; break;
+    case 'wipeyes':
+      setSpeed(0);
+      void wipe().then(() => {
+        S.apagando = false; S.w = null; S.view = 'salao'; S.recap = []; S.fios = []; S.prov = null; S.draft = null;
+        S.creating = newCreating(defaultSov()); S.toast = 'Salvamento apagado. Uma nova história começa.';
+        render();
+      });
+      return;
     case 'newgame': setSpeed(0); S.creating = newCreating(w?.sovereign ?? defaultSov()); break;
   }
   render();
