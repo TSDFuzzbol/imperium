@@ -1,33 +1,31 @@
 # Relatório da última sessão
 
-**29/11/2026 · Thread "Dar gente com memória ao Imperium"** · branch `claude/project-thread-89npok`
+**29/11/2026 · Thread "Refazer a criação do soberano"** · branch `claude/project-thread-b0admv`
 
-O pedido do Tales tem 5 passos, e esta sessão está fazendo todos em sequência, com o OK dele de 29/11 para seguir sem parar. Os PRs são pequenos, cada um com merge quando o CI fica verde.
+## Pedido do Tales
+"Pode refazer tudo" (a criação do soberano), e depois: "quero jogar, deixe ele o mais polido e divertido possível". A criação antiga era um formulário de 6 passos em cards escuros, com retrato SVG que não combinava com o pixel isométrico.
 
-## PR 1 (#5, mergeado): elenco com memória
-12 pessoas com nome que lembram o que o soberano fez. Detalhes em `docs/systems/personagens.md` §1-6.
-
-## PR 2: triagem semanal
-- Toda semana chegam **3 pedidos** à sala do trono, e o soberano **recebe 2**. O resto espera na antessala.
-- Quem estava na sala e não foi recebido **fica de fora**. Essa pessoa lembra de quem foi recebido no lugar dela e volta em ~10 dias cobrando pelo nome ("Da última vez o senhor ficou do lado de Ulric Daskar").
-- Responder num cartão gasta um lugar. Dispensar e adiar não gastam.
-- O Salão mostra quantas pessoas ainda dá para receber, quando a semana vira e quantas esperam na antessala. Os botões travam com o motivo.
-- A casa ausente agora tem rosto: o pedido da Casa Rhovar fala pelo Duque Vhalmar.
-- O tutorial do Salão foi reescrito. Ele dizia que adiar "não ofende ninguém", o que já não era verdade desde o PR 1.
-- Save versão 3, com migração.
-- Calibração (PROPOSTA): ficar de fora vale −7 se outra pessoa foi recebida e −6 se ninguém foi. Dispensar continua menos ofensivo que ficar de fora, como o tutorial já dizia.
+## O que foi feito
+- **Criação em cena** (`src/ui/creation.ts`, `src/ui/creation.css`): o jogo abre no quarto de Teodoro III à noite (maquete nova `assets/cenas/leito.png`, mesmo pipeline e paleta das salas). Cada escolha é uma resposta ao rei: quem você era, por que ele gostava de você, de onde você veio, o que sabe fazer. Teodoro responde a cada escolha com uma fala própria. Ele morre antes do amanhecer (cena escurecida); de manhã vem o espelho (aparência e nome), o arauto no gabinete (12 brasões) e a coroação na sala do trono.
+- **Retrato pixel do soberano** (`src/ui/pixelPortrait.ts`): busto 40×48 desenhado por regras, com pele, cabelo, corte (5 para rei, 4 para rainha: solto, trança, coque, curto), barba, rosto, cicatriz, idade (rugas e grisalho), coroa e manto real com arminho.
+- **Brasão**: `sovereign.brasao` (save v4, migração 3 → 4 com 'trigo'). O brasão aparece na crônica da coroação.
+- Mecânica mantida: ofícios, laços, origem, 6 pontos de habilidade sobre a base, traços.
+- `tools/audit.cjs` e `tools/playtest.cjs` passam pela criação nova (o macaco também aperta Voltar e digita nomes estranhos).
 
 ## Testes
-- `tests/triagem.test.ts` cobre: no máximo 3 por semana, sem repetir pessoa; 2 recebidos; ficar de fora e voltar cobrando pelo nome; a ordem dos custos; a antessala andando; determinismo; migração v2→v3.
-- Efeito visível em 30 dias: 127 de 127 respostas. A medição pegou que pedir paciência à casa ausente não mudava nada. Isso foi corrigido dando a ela o rosto do duque.
-- Auditoria em 390 e 360: nenhum erro, transbordo ou contraste baixo nas telas tocadas. Os 2 avisos antigos da Mesa continuam.
-- Passada nas audiências (126 cliques) e teste do macaco: sem erros.
+- `npm test`: 37 passam, 1 todo. Novos: `tests/criacao.test.ts`.
+- Auditoria em 390×844 e 360×640: sem erro, sem transbordo, sem toque pequeno na criação.
+- Teste do macaco com as sementes 7, 21 e 99: sem erros.
 
-## O que ficou fraco
-- A ordem de entrada na sala é fixa. O jogador não escolhe quem entra, só quem recebe.
-- Adiar e depois deixar de fora custa caro. Isso é coerente, mas pode surpreender.
+## O que ainda não está bom
+- Cabeçalho e retrato do trono ainda usam o retrato SVG antigo; a thread de arte vai trocar pelo `pixelPortrait` no visual novo.
+- O retrato pixel é feito por regras: as rainhas de cabelo claro ficam um pouco chapadas.
+- O CSS antigo da criação (`.creation`, `.cr-*`) continua em `style.css`, sem uso; a thread de arte está mexendo nesse arquivo, então não apaguei.
+- Os textos novos são PROPOSTA (P9).
 
-## Próximos PRs desta sequência
-3. Duques com voz e pedidos próprios, e mais falas por humor.
-4. "Enquanto você estava fora".
-5. A carta do rei antigo em doses.
+## Próximo passo
+Tales jogar a criação no celular e dizer o que trocar.
+
+---
+
+_Na mesma data, a thread "Dar gente com memória" entrou com a triagem semanal (PR #9, save v3). Por isso o brasão ficou no save v4._

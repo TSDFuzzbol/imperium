@@ -225,6 +225,7 @@ export interface Sovereign {
   traits: string[];
   look: { skin: number; hair: number; hairStyle: number; beard: number; scar: boolean; build: number };
   skills?: Record<SkillId, number>; // 1..6; saves antigos não têm, e caem na base do ofício
+  brasao?: string; // id em src/data/brasoes.ts; save v4+. Sem valor = 'trigo'
 }
 
 export const PEOPLE = ['ulric', 'isaura', 'teseu', 'lisandro', 'clemencia', 'otaviano', 'brasia', 'pardal', 'rosalva', 'bento', 'vhalmar', 'ysolene'] as const;
@@ -248,10 +249,10 @@ export interface Person {
   known: string[]; // segredos que esta pessoa já contou ao soberano
 }
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface World {
-  version: 3;
+  version: typeof SAVE_VERSION;
   seed: number;
   rng: RngState;
   day: number; // dias desde o início da campanha

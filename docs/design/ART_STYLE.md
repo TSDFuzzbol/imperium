@@ -55,6 +55,12 @@ Modelo de texto: "Isometric pixel art diorama, original, same series as a cozy-d
 - Os escudos encostados no chão da sala de guerra e os panos vinho da tesouraria não trocam de brasão (os panos vinho ficaram lisos).
 - A arte nasce de gerador de imagem e só depois vira grade de pixels. Alguns detalhes finos (rostos, letras do livro) viram ruído e pedem retoque à mão.
 
+### Retrato do soberano em pixel (PROPOSTA, 29/11/2026)
+- Busto numa grade real de 40×48, desenhado por regras em `src/ui/pixelPortrait.ts` (não por gerador de imagem), porque o jogador escolhe pele, cabelo, corte, barba, rosto, cicatriz e idade.
+- Luz quente da esquerda (vela), sombra à direita, contorno escuro de 1 pixel, fundo azul-noite. Na tela, sempre escala inteira (×1 a ×4).
+- Os tons de pele e de cabelo saem da paleta das salas, porque precisam de variedade; o resto (manto, arminho, ouro, fundo) usa as cores dela.
+- Cena da criação: `assets/cenas/leito.png` (quarto de Teodoro III), gerada no Figma e reduzida como as salas.
+
 ## 0. Retratos: pintura expressionista de pincel seco (v2, 27/11/2026)
 O Tales reprovou o primeiro retrato (vetor liso, "graphic novel") e mandou uma nova referência de estilo para os rostos. **Para retratos, esta seção manda sobre as seções 4, 5 e 5.3.** Estilo nosso, sem copiar personagem nenhum.
 

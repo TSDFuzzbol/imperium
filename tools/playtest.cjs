@@ -16,12 +16,18 @@ const SKIP = ['newgame', 'import', 'doimport', 'export'];
   const html = fs.readFileSync('dist/imperium.html', 'utf8');
   await p.setContent('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body style="margin:0">' + html + '</body></html>');
   await p.waitForTimeout(600);
-  for (let step = 0; step < 8 && !(await p.$('[data-a=crstart]')); step++) {
-    const opts = await p.$$('[data-a=cr],[data-a=crlook],[data-a=crtrait],[data-a=crscar],[data-a=skill]:not([disabled])');
-    for (let i = 0; i < 8 && opts.length; i++) await opts[Math.floor(rnd() * opts.length)].click().catch(() => {});
-    await p.click('[data-a=crnext]');
+  // criação em cena: toques aleatórios (inclusive Voltar) até a coroação
+  for (let i = 0; i < 160; i++) {
+    if (i > 40 && (await p.$('[data-a=crstart]'))) break;
+    if ((await p.$('#cx-name')) && rnd() < 0.15) await p.fill('#cx-name', ['Teste ' + seed, '  ', 'Ñame com acento ', 'X'.repeat(30)][Math.floor(rnd() * 4)]);
+    const opts = await p.$$('[data-a^=cx]:not([disabled])');
+    const fwd = await p.$('[data-a=cxok],[data-a=cxnext]');
+    const pick = rnd() < 0.55 && opts.length ? opts[Math.floor(rnd() * opts.length)] : fwd;
+    if (pick) await pick.click().catch((e) => issues.add('criação: ' + String(e.message).slice(0, 80)));
+    const sw = await p.evaluate(() => document.documentElement.scrollWidth);
+    if (sw > 390) issues.add('criação: rolagem lateral');
   }
-  await p.fill('#cr-name', 'Teste ' + seed).catch(() => {});
+  for (let i = 0; i < 20 && !(await p.$('[data-a=crstart]')); i++) await p.click('[data-a=cxok],[data-a=cxnext]');
   await p.click('[data-a=crstart]');
   await p.waitForTimeout(200);
   const counts = {};

@@ -17,3 +17,6 @@ Opção 2. `src/engine/save.ts` tem `migrate(raw)`: aplica migrações em ordem 
 ## Consequências
 - Toda mudança de formato ganha uma migração e um teste com um save real da versão anterior (`tests/fixtures/save-v1.json`, gerado pela `main` de 28/11/2026).
 - O resto do módulo E1 (vários espaços, orçamento dos Fios) continua pendente.
+
+## Histórico
+- **v4 (29/11/2026):** `sovereign.brasao` (id de `src/data/brasoes.ts`). Migração `3 → 4` põe `'trigo'` (coroa e trigo) nas partidas antigas. Teste em `tests/criacao.test.ts`.

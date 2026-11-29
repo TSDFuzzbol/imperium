@@ -7,6 +7,7 @@ import { issue } from '../src/engine/decrees';
 import { migrate } from '../src/engine/save';
 import { antessala, PER_WEEK, SLOTS, WEEK_DAYS, weekDispatches } from '../src/engine/systems/triagem';
 import { PEOPLE_DATA } from '../src/data/elenco';
+import { SAVE_VERSION } from '../src/engine/types';
 import type { Dispatch, World } from '../src/engine/types';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
@@ -108,7 +109,7 @@ test('save da versão 2 ganha a semana ao carregar, com no máximo três na sala
   v2.version = 2;
   for (const d of v2.dispatches as Dispatch[]) delete d.week;
   const m = migrate(v2)!;
-  assert.ok(m && m.version === 3);
+  assert.ok(m && m.version === SAVE_VERSION);
   assert.deepEqual(m.week.received, []);
   assert.ok(weekDispatches(m).length <= PER_WEEK + 1 && weekDispatches(m).length > 0);
   stepDays(m, 60);
