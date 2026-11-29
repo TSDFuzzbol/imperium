@@ -13,7 +13,7 @@ O Tales achou o jogo "meio sem propósito". Os jogos que prendem dão ao jogador
 | Ambição | Etapa 1 | Etapa 2 | Etapa 3 | Quem gosta |
 |---|---|---|---|---|
 | Pão em todas as mesas | 25.000 sacas no celeiro | 6 meses seguidos sem grão a 1,35 ou mais em nenhuma província | 12 meses seguidos sem fome (camponeses < 5%) | Bento, Isaura, Tia Brásia |
-| A coroa sem dívida | dívida ≤ 900 mil | ≤ 500 mil | zero | Otaviano, Lisandro |
+| A coroa sem dívida | dívida 15% menor que no dia da escolha | metade da do dia da escolha | zero | Otaviano, Lisandro |
 | Ser aceito pelas casas | unção da Ordem | as 8 casas com aceitação ≥ 10 | as 8 casas ≥ 25 por 3 meses | Dama Ysolène, Duque Vhalmar |
 | Amado pelo povo | humor médio ≥ 20 | nenhuma província abaixo de 15 | humor médio ≥ 35 por 6 meses | Pardal, Muda, Tia Brásia |
 
