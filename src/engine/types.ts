@@ -217,8 +217,11 @@ export interface Sovereign {
   skills?: Record<SkillId, number>; // 1..6; saves antigos não têm, e caem na base do ofício
 }
 
+/** Versão do formato do mundo salvo. Sobe quando o formato muda; a migração de N para N+1 mora em src/persistence/migrate.ts (ADR-0010). */
+export const WORLD_VERSION = 1;
+
 export interface World {
-  version: 1;
+  version: number;
   seed: number;
   rng: RngState;
   day: number; // dias desde o início da campanha

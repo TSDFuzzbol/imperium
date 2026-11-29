@@ -17,6 +17,8 @@ import { ATTR_NAMES, baseSkills, dispatchChecks, FREE_POINTS, SKILL_DATA, SKILL_
 import { SKILLS } from '../engine/types';
 import type { SkillId } from '../engine/types';
 import type { Face } from './portrait';
+import { exportSave, importSave, SaveError } from '../persistence/migrate';
+import { loadWorld, saveWorld } from '../persistence/store';
 
 type View = 'salao' | 'reino' | 'cronica' | 'mesa';
 interface Draft { verb: Decree['verb']; prov: ProvId | 'reino'; rate: number; months: number; qty: number; share: number; from: ProvId; to: ProvId; amount: number; house: HouseId; accept: boolean; text: string }
@@ -38,34 +40,9 @@ const S = {
 };
 
 // ---------------- salvamento ----------------
-const DB = 'imperium', STORE = 'saves';
-function idb(): Promise<IDBDatabase> {
-  return new Promise((res, rej) => {
-    try {
-      const r = indexedDB.open(DB, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    } catch (e) { rej(e); }
-  });
-}
-async function save() {
-  if (!S.w) return;
-  try {
-    const db = await idb();
-    const tx = db.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put(JSON.stringify(S.w), 'atual');
-  } catch { /* sem armazenamento: o jogo continua */ }
-}
-async function load(): Promise<World | null> {
-  try {
-    const db = await idb();
-    return await new Promise((res) => {
-      const r = db.transaction(STORE).objectStore(STORE).get('atual');
-      r.onsuccess = () => { try { res(r.result ? JSON.parse(r.result) : null); } catch { res(null); } };
-      r.onerror = () => res(null);
-    });
-  } catch { return null; }
+async function save(): Promise<boolean> {
+  if (!S.w) return false;
+  return saveWorld(S.w);
 }
 
 // ---------------- relógio ----------------
@@ -549,6 +526,7 @@ function render() {
     nav.innerHTML = '';
     over.innerHTML = '';
     main.innerHTML = renderCreation();
+    syncToast(); // avisos também na criação (ex.: salvamento que não abriu)
     return;
   }
   const w = S.w!;
@@ -663,9 +641,9 @@ function onClick(e: Event) {
       save();
       break;
     }
-    case 'save': save(); S.toast = 'Partida salva neste aparelho.'; break;
+    case 'save': void save().then((ok) => { S.toast = ok ? 'Partida salva neste aparelho.' : 'Este aparelho não deixou salvar. Use "Copiar salvamento".'; render(); }); break;
     case 'export': {
-      const txt = JSON.stringify(w);
+      const txt = exportSave(w!);
       navigator.clipboard?.writeText(txt).then(() => { S.toast = 'Salvamento copiado.'; render(); }, () => { S.toast = 'Não consegui copiar neste aparelho.'; render(); });
       break;
     }
@@ -673,10 +651,9 @@ function onClick(e: Event) {
     case 'doimport': {
       try {
         const t = (document.getElementById('imp') as HTMLTextAreaElement).value;
-        const nw = JSON.parse(t) as World;
-        if (!nw.provinces || !nw.rng) throw new Error();
-        S.w = nw; S.importing = false; S.toast = 'Partida carregada.'; save();
-      } catch { S.toast = 'Esse texto não é um salvamento do Imperium.'; }
+        const nw = importSave(t);
+        S.w = nw; S.importing = false; S.toast = 'Partida carregada.'; void save();
+      } catch (e) { S.toast = e instanceof SaveError ? e.message : 'Esse texto não é um salvamento do Imperium.'; }
       break;
     }
     case 'newgame': setSpeed(0); S.creating = { step: 0, s: JSON.parse(JSON.stringify(w?.sovereign ?? defaultSov())) }; break;
@@ -797,9 +774,16 @@ export async function boot() {
   window.claude?.hot?.snapshot?.(() => ({ w: S.w, view: S.view }));
   const start = async (data: unknown) => {
     const hot = data as { w?: World; view?: View } | undefined;
-    const saved = hot?.w ?? (await load());
-    if (saved && saved.version === 1) { S.w = saved; S.view = hot?.view ?? 'salao'; render(); }
-    else { S.creating = { step: 0, s: defaultSov() }; render(); }
+    if (hot?.w) { S.w = hot.w; S.view = hot.view ?? 'salao'; render(); return; }
+    const r = await loadWorld();
+    if (r.kind === 'ok') {
+      S.w = r.world; S.view = 'salao';
+      if (r.migrado) S.toast = 'Seu salvamento foi atualizado para esta versão. Uma cópia do original ficou guardada.';
+      render();
+    } else {
+      if (r.kind === 'erro') S.toast = `${r.erro.message} O salvamento antigo ficou guardado à parte e não foi apagado.`;
+      S.creating = { step: 0, s: defaultSov() }; render();
+    }
   };
   if (window.claude?.hot?.ready) window.claude.hot.ready((d) => { void start(d); });
   else await start(window.claude?.hot?.data);
