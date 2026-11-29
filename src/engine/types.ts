@@ -286,7 +286,7 @@ export interface World {
   karsk: { troops: number; aggression: number; lastRaidMonth: number; estimate: number };
   groups: Record<string, Group>;
   anointed: boolean;
-  ambition?: { id: string; stage: number; streak: number; day: number; done?: string[] }; // ambição do reinado (campo opcional: saves antigos não têm)
+  ambition?: { id: string; stage: number; streak: number; day: number; base?: number; done?: string[] }; // ambição do reinado (campo opcional: saves antigos não têm)
   pretender: number; // 0..1 quanto se fala de um pretendente
   orders: Order[];
   facts: Record<string, Fact>;

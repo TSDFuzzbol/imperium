@@ -77,3 +77,15 @@ test('depois da terceira etapa, o escrivão volta com as ambições que faltam',
   assert.ok(!d.options.some((o) => o.decree.verb === 'gesto' && o.decree.gesture === 'ambicao:divida'), 'ofereceu de novo a que já cumpriu');
   assert.match(d.title, /o que vem agora/);
 });
+
+// bug achado ao revisar: com meta fixa de 900 mil, quem recusava o crédito da Liga (780 mil) cumpria a etapa 1 sem fazer nada
+test('a meta da dívida é relativa à dívida do dia da escolha', () => {
+  const w = fresh(4);
+  w.treasury.debt = 780000;
+  choose(w, escrivao(w), 'divida');
+  ambicaoMensal(w);
+  assert.equal(w.ambition!.stage, 0, 'cumpriu sem pagar nada');
+  w.treasury.debt = 660000;
+  ambicaoMensal(w);
+  assert.equal(w.ambition!.stage, 1);
+});

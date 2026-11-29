@@ -30,7 +30,8 @@ interface Ambicao {
 const PRECO_CARO = 1.35; // preço do grão que conta como pão caro
 const FOME = 0.05; // fração de fome que já conta como gente sem pão
 const CELEIRO = 25000; // sacas no celeiro real (o normal fica entre 0 e 22 mil)
-const DIVIDA_1 = 900000, DIVIDA_2 = 500000; // a coroa começa devendo 980 mil
+const DIVIDA_1 = 0.85, DIVIDA_2 = 0.5; // fração da dívida do dia da escolha (a coroa começa com 780 mil, ou 980 mil com o crédito da Liga)
+const metaDivida = (w: World, f: number) => Math.floor(((w.ambition?.base ?? w.treasury.debt) * f) / 10000) * 10000;
 const HUMOR_1 = 20, HUMOR_2 = 15, HUMOR_3 = 35; // humor do povo (o normal no segundo ano fica entre 15 e 30)
 const casas = (w: World) => Object.values(w.groups).filter((g) => g.id.startsWith('casa:'));
 const humores = (w: World) => PROVS.map((p) => lowerHumor(w.provinces[p]));
@@ -55,10 +56,10 @@ export const AMBICOES: Record<AmbicaoId, Ambicao> = {
     id: 'divida', name: 'A coroa sem dívida', pick: 'Herdei uma coroa que deve a todo mundo. Vou devolver uma coroa que não deve a ninguém.',
     fans: ['otaviano', 'lisandro'],
     etapas: [
-      { goal: 'Baixar a dívida para 900 mil coroas', now: (w) => `${fmt(w.treasury.debt)} coroas`, ok: (w) => w.treasury.debt <= DIVIDA_1, months: 1,
-        chron: 'A dívida da coroa caiu abaixo de 900 mil coroas. Na Liga, já não riem quando o tesoureiro entra.' },
-      { goal: 'Baixar a dívida para 500 mil coroas', now: (w) => `${fmt(w.treasury.debt)} coroas`, ok: (w) => w.treasury.debt <= DIVIDA_2, months: 1,
-        chron: 'A coroa deve menos da metade do que devia quando Teodoro morreu.' },
+      { goal: 'Baixar a dívida em 15%', now: (w) => `${fmt(w.treasury.debt)} coroas (meta: ${fmt(metaDivida(w, DIVIDA_1))})`, ok: (w) => w.treasury.debt <= metaDivida(w, DIVIDA_1), months: 1,
+        chron: 'A dívida da coroa caiu 15% desde que o soberano jurou pagá-la. Na Liga, já não riem quando o tesoureiro entra.' },
+      { goal: 'Baixar a dívida pela metade', now: (w) => `${fmt(w.treasury.debt)} coroas (meta: ${fmt(metaDivida(w, DIVIDA_2))})`, ok: (w) => w.treasury.debt <= metaDivida(w, DIVIDA_2), months: 1,
+        chron: 'A coroa deve menos da metade do que devia quando o soberano jurou pagar.' },
       { goal: 'Pagar a dívida inteira', now: (w) => `${fmt(w.treasury.debt)} coroas`, ok: (w) => w.treasury.debt <= 0, months: 1,
         chron: 'A coroa de Eldoria não deve uma moeda a ninguém. A Liga mandou flores. Ninguém sabe se é elogio ou luto.' },
     ],
@@ -123,7 +124,7 @@ for (const id of AMBICAO_IDS) {
     cost: 0,
     apply: (w) => {
       const A = AMBICOES[id];
-      w.ambition = { id, stage: 0, streak: 0, day: w.day, done: w.ambition?.done };
+      w.ambition = { id, stage: 0, streak: 0, day: w.day, base: w.treasury.debt, done: w.ambition?.done };
       const f = fact(w, `ambicao:${id}`, `A ambição do reinado: ${A.name}`, [{ label: `"${A.pick}"` }], { source: 'o soberano' });
       chron(w, { kind: 'reinado', weight: 3, fact: f, title: `A ambição do reinado: ${A.name}`, text: `Diante do escrivão, o soberano disse: "${A.pick}" A Crônica vai cobrar.` });
       for (const p of A.fans) lembrar(w, p, { id: 'ambicao', label: `Você escolheu: ${A.name.toLowerCase()}`, weight: 2 }, false);
