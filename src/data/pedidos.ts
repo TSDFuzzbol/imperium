@@ -16,6 +16,7 @@ export interface PedidoOption {
   grain?: number; // sacas que entram no celeiro real
   grievance?: [ProvId, string, number]; // lembrança do povo da província (entra no humor)
   chron?: { title: string; text: string };
+  leaves?: true; // a pessoa vai embora da corte e não volta a pedir
 }
 
 export interface Pedido {
@@ -309,7 +310,7 @@ export const PEDIDOS: Pedido[] = [
     text: '"Servi a dois reis. Este não me ouve. Peço licença para voltar a Rhovan como homem comum. Os meus homens vão entender o recado."',
     options: [
       { label: 'Pedir que fique, com aumento (2.000)', cost: 2000, mem: { label: 'Você pediu que ele ficasse e pagou para isso', weight: 7 } },
-      { label: 'Aceitar a dispensa', mem: { label: 'Você aceitou que ele fosse embora', weight: -6, grave: true }, morale: ['rhovan', -0.08], groups: [['exercito', 'O soberano deixou o Meia-Orelha ir', -4]] },
+      { label: 'Aceitar a dispensa', leaves: true, mem: { label: 'Você aceitou que ele fosse embora', weight: -6, grave: true }, morale: ['rhovan', -0.08], groups: [['exercito', 'O soberano deixou o Meia-Orelha ir', -4]] },
     ],
     wait: { label: 'Você fingiu não ouvir o pedido de dispensa', weight: -3 },
   },
@@ -319,7 +320,7 @@ export const PEDIDOS: Pedido[] = [
     text: '"Mando números e o senhor manda silêncio. Se a coroa não precisa de intendente em Veyra, a Liga paga bem quem sabe contar."',
     options: [
       { label: 'Dar a ela a palavra no Conselho', mem: { label: 'Você deu voz a ela no Conselho', weight: 7 }, groups: [['povo:veyra', 'Veyra tem voz na corte', 2]] },
-      { label: 'Deixar que vá', mem: { label: 'Você deixou que ela fosse', weight: -6, grave: true }, grievance: ['veyra', 'A intendente foi embora brigada com o rei', -4] },
+      { label: 'Deixar que vá', leaves: true, mem: { label: 'Você deixou que ela fosse', weight: -6, grave: true }, grievance: ['veyra', 'A intendente foi embora brigada com o rei', -4] },
     ],
     wait: { label: 'Você deixou a ameaça dela sem resposta', weight: -3 },
   },
@@ -329,7 +330,7 @@ export const PEDIDOS: Pedido[] = [
     text: '"Arrumei minha trouxa. Trinta anos nesta cozinha e agora não reconheço quem senta no trono. Vim só me despedir."',
     options: [
       { label: 'Pedir desculpas e pedir que fique', mem: { label: 'Você pediu desculpas e pediu que ela ficasse', weight: 8 } },
-      { label: 'Deixar que vá', mem: { label: 'Você deixou a Tia Brásia ir embora', weight: -6, grave: true }, groups: [['povo:valtheris', 'Nem a cozinheira aguentou o rei novo', -4]], people: [['pardal', 'O rei deixou a Tia Brásia ir embora', -4], ['rosalva', 'O rei deixou a Tia Brásia ir embora', -3]] },
+      { label: 'Deixar que vá', leaves: true, mem: { label: 'Você deixou a Tia Brásia ir embora', weight: -6, grave: true }, groups: [['povo:valtheris', 'Nem a cozinheira aguentou o rei novo', -4]], people: [['pardal', 'O rei deixou a Tia Brásia ir embora', -4], ['rosalva', 'O rei deixou a Tia Brásia ir embora', -3]] },
     ],
     wait: { label: 'Você nem saiu para se despedir', weight: -4 },
   },

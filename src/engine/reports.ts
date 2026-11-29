@@ -10,10 +10,11 @@ import { harvestFactor, fmt } from './systems/economy';
 import { lowerHumor, lowerHunger, totalPop } from './systems/people';
 import { groupName } from './systems/politics';
 import { attachVoices } from './skills';
-import { DEFAULT_MEM, SECRET_OTAVIANO, disposition, knows, onAnswer, opener } from './systems/elenco';
+import { DEFAULT_MEM, SECRET_OTAVIANO, disposition, gone, knows, memoLine, onAnswer, opener } from './systems/elenco';
 import { PASSED_REST, PER_WEEK } from './systems/triagem';
 import { PEDIDOS, type Pedido } from '../data/pedidos';
 import { proximaCarta } from './systems/cartas';
+import { mundoSpecs } from './systems/mundo';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -64,7 +65,7 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 120, carta: 14 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 120, carta: 14, mundo: 60 };
 /** Pedido pessoal atendido: só volta se for coisa que se repete (festa, baile). */
 const NEVER = 100000;
 function grantedRest(topic: string) {
@@ -87,13 +88,23 @@ export function makeDispatches(w: World) {
   restTopics(w);
   const add = (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => {
     if (hasOpen(w, topic) || topicResting(w, topic)) return;
+    if (d.person && gone(w, d.person)) {
+      // quem foi embora não pede mais nada pessoal; o assunto do reino continua, trazido por outra pessoa sem nome
+      if (topic.startsWith('pedido:') || topic === d.person || topic.startsWith(`${d.person}:`)) return;
+      d = { ...d, person: undefined };
+    }
     const ok = d.options.filter((o) => o.decree.verb === 'esperar' || cost(w, o.decree) <= w.treasury.coin);
     if (!ok.length) return;
     const id = `d:${topic}:${w.day}`;
     for (const o of ok) if (o.decree.verb === 'esperar') o.decree = { verb: 'esperar', dispatch: id };
     for (const o of ok) if (o.decree.verb === 'gesto') o.decree = { ...o.decree, dispatch: id };
     const disp: Dispatch = { ...d, options: ok, id, topic, day: w.day, expires: w.day + 25, answered: false };
-    if (d.person && !d.letter) disp.opener = opener(w, d.person);
+    if (d.person && !d.letter) {
+      const o = opener(w, d.person);
+      if (o) disp.opener = o;
+      const m = memoLine(w, d.person);
+      if (m) disp.memo = { label: m.label, day: m.day, weight: m.weight };
+    }
     attachVoices(w, disp);
     w.dispatches.push(disp);
     if (d.urgent) w.pauseRequest = d.title;
@@ -317,9 +328,11 @@ function redeDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 
 function cartaDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
   const c = proximaCarta(w);
   if (!c) return;
+  const away = gone(w, 'brasia'); // se a Brásia foi embora, deixou as cartas com a Muda
   add(`carta:${c.n}`, {
-    who: 'Cozinheira do castelo', person: 'brasia', face: 'campones', prov: 'valtheris', urgent: false,
-    title: c.title, text: c.hand,
+    who: away ? 'Lavadeira do castelo' : 'Cozinheira do castelo', person: away ? 'rosalva' : 'brasia', face: 'campones', prov: 'valtheris', urgent: false,
+    title: away ? c.title.replace('A Tia Brásia traz', 'A Muda traz') : c.title,
+    text: away ? `"A Tia Brásia deixou isto comigo antes de ir embora. Pediu que eu entregasse na hora certa."` : c.hand,
     options: [
       { label: 'Abrir a carta com ela ali', decree: { verb: 'gesto', dispatch: '', gesture: `carta:${c.n}` } },
       { label: 'Guardar para depois', decree: { verb: 'esperar', dispatch: '' }, mem: { label: 'Você guardou a carta do rei sem abrir', weight: -1 } },
@@ -337,9 +350,8 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
   const last = (id: PersonId) => Math.max(-1, ...w.people[id].memory.filter((m) => !m.id.startsWith('soube:')).map((m) => m.day));
   const order = PEDIDOS.filter((p) => (p.when?.(w) ?? true) && moodOk(w, p) && (!p.group?.startsWith('casa:') || w.groups[p.group].present))
     .sort((a, b) => Number(!!b.mood) - Number(!!a.mood) || last(a.person) - last(b.person) || PEDIDOS.indexOf(a) - PEDIDOS.indexOf(b)); // visita (reação ao que sente) passa na frente
-  for (const p of order) {
-    if (standing() >= FILL_TO) break;
-    if (busy.has(p.person)) continue;
+  const addPedido = (p: Pedido) => {
+    if (standing() >= FILL_TO || busy.has(p.person)) return;
     const n = w.dispatches.length;
     add(`pedido:${p.id}`, {
       who: p.who, person: p.person, face: PEOPLE_DATA[p.person].face, prov: p.prov, group: p.group, urgent: false,
@@ -350,7 +362,17 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
       ],
     });
     if (w.dispatches.length > n) busy.add(p.person);
+  };
+  // 1) visitas (reação ao que a pessoa sente); 2) o que o mundo pede agora, com os números do momento; 3) pedidos pessoais
+  for (const p of order.filter((x) => x.mood)) addPedido(p);
+  for (const { severity: _s, ...spec } of mundoSpecs(w)) {
+    if (standing() >= FILL_TO) break;
+    if (spec.person && busy.has(spec.person)) continue;
+    const n = w.dispatches.length;
+    add(spec.topic!, spec);
+    if (w.dispatches.length > n && spec.person) busy.add(spec.person);
   }
+  for (const p of order.filter((x) => !x.mood)) addPedido(p);
 }
 const WEEK_FIRST = 7; // a primeira semana é só da coroação
 const VISIT_GOOD = 6, VISIT_BAD = -5; // estima que faz a pessoa vir retribuir ou cobrar (PROPOSTA)

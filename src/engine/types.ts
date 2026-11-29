@@ -187,7 +187,10 @@ export interface Dispatch {
   passed?: boolean; // ficou de fora da semana sem ser recebido
   letter?: boolean; // a pessoa não veio: mandou carta (sem fala de abertura)
   granted?: boolean; // pedido pessoal atendido (primeira opção): muda quando ele volta
+  target?: string; // pedido do mundo: a província ou casa de que se fala
+  amount?: number; // pedido do mundo: o valor calculado quando o pedido nasceu
   opener?: string; // a primeira frase da pessoa, escolhida pela memória dela
+  memo?: { label: string; day: number; weight: number }; // a lembrança que ela trouxe ao chegar (combina com a primeira frase)
 }
 
 export interface Report {

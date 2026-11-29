@@ -76,7 +76,13 @@ export function cost(w: World, d: Decree): number {
     case 'importar_grao': return d.qty * w.port.world.grao * 1.12;
     case 'pagar_soldo': return w.provinces[d.prov].garrison.arrears * d.share;
     case 'doar_igreja': return d.amount;
-    case 'gesto': return GESTURES[d.gesture]?.cost ?? 0;
+    case 'gesto': {
+      const g = GESTURES[d.gesture];
+      if (!g) return 0;
+      if (typeof g.cost === 'number') return g.cost;
+      const disp = w.dispatches.find((x) => x.id === d.dispatch);
+      return disp ? g.cost(w, disp) : 0;
+    }
     default: return 0;
   }
 }
