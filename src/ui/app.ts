@@ -20,6 +20,7 @@ import { tutorialHtml } from './tutorial';
 import { creationClick, creationInput, newCreating, renderCreation } from './creation';
 import type { Creating } from './creation';
 import { cena } from './salas';
+import { pixelPortrait } from './pixelPortrait';
 import { icone } from './icones';
 import { ATTR_NAMES, dispatchChecks, SKILL_DATA, SKILL_MAX, skillOf } from '../engine/skills';
 import { SKILLS } from '../engine/types';
@@ -119,7 +120,7 @@ function renderHeader() {
   const d = dateOf(w.day);
   const reign = w.day + 1;
   h.innerHTML = `
-    <button class="hdr-who" data-a="view" data-v="quarto">${portrait(sovFace(w), 34, 'hp')}<span><b>${esc(title(w))}</b><small>dia ${reign} do reinado</small></span></button>
+    <button class="hdr-who" data-a="view" data-v="quarto">${pixelPortrait(sovFace(w), 1.5, 'cabeca', esc(title(w)))}<span><b>${esc(title(w))}</b><small>dia ${reign} do reinado</small></span></button>
     <div class="hdr-date"><span class="dd">${d.dom}</span><span class="mm">${fmtMonth(w.day)}</span><button class="help-b" data-a="help" aria-label="Como jogar">?</button></div>
     <div class="speed" role="group" aria-label="Velocidade">
       ${['❚❚', '▶', '▶▶', '▶▶▶'].map((t, i) => `<button class="${S.speed === i ? 'on' : ''}" data-a="speed" data-v="${i}" aria-label="${['Pausar', 'Normal', 'Rápido', 'Muito rápido'][i]}">${t}</button>`).join('')}
@@ -172,7 +173,7 @@ function dispatchCard(w: World, d: Dispatch) {
   const allOpts = [...opts, ...checks, wait].join('');
   const voices = (d.voices ?? []).map((v) => `<p class="voice ${v.skill === 'memoria' ? 'mem' : 'a-' + SKILL_DATA[v.skill].attr}"><b>${v.skill === 'memoria' ? 'Memória de Criado' : SKILL_DATA[v.skill].name}</b> ${esc(v.text)}</p>`).join('');
   return `<article class="disp ${d.urgent ? 'urgent' : ''}">
-    <div class="disp-face">${portrait(who.face, 64, 'd' + d.id.replace(/\W/g, ''))}</div>
+    <div class="disp-face">${pixelPortrait(who.face, 2, 'cabeca', 'Retrato')}</div>
     <div class="disp-body">
       <header>${who.head}<h3>${esc(d.title)}</h3></header>
       ${who.memo}
@@ -424,7 +425,7 @@ function renderQuarto(w: World) {
   const s = w.sovereign;
   return `${cena('quarto', w, 'Quarto · quem é o soberano')}
     <section class="throne">
-      <div class="throne-p">${portrait(sovFace(w), 96, 'tp')}</div>
+      <div class="throne-p">${pixelPortrait(sovFace(w), 2, 'busto', esc(title(w)))}</div>
       <div><p class="eyebrow">Castelo de Valtheris</p><h1>${esc(title(w))}</h1>
       <p class="lede">Até o mês passado, ${OFICIO_TEXT[s.oficio]}. Nasceu em ${PROV_DATA[s.origem].name}. ${s.age + Math.floor(w.day / 360)} anos.</p>
       <p class="traits">${s.traits.map((t) => `<span>${esc(t)}</span>`).join('')}</p></div>
