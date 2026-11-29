@@ -5,7 +5,7 @@ import { chron, fact, isMonthEnd, pruneFacts } from './core';
 import { processOrders } from './decrees';
 import { deliverReports, expireDispatches, makeDispatches, makeReports, nationalPovo } from './reports';
 import { climate, consumption, newCycle, prices, production, trade } from './systems/economy';
-import { karsk } from './systems/karsk';
+import { karsk, rivalOf } from './systems/karsk';
 import { demography, garrisons, lowerHumor, mood, totalPop, unrest } from './systems/people';
 import { legitimacy, rungEffects } from './systems/politics';
 import { ambicaoMensal } from './systems/ambicoes';
@@ -96,7 +96,7 @@ export function bootstrap(w: World) {
     fact(w, `producao:${id}`, `Produção de ${PROV_DATA[id].name}`, [{ label: 'Ainda não houve ciclo neste reinado' }], { ...base, value: 0, unit: 'coroas' });
   }
   fact(w, 'tesouro', 'Tesouro da Coroa', [{ label: 'Herdado de Teodoro III', amount: w.treasury.coin }], { value: w.treasury.coin, unit: 'coroas', source: 'tesoureiro' });
-  fact(w, 'karsk', 'Tropas de Karsk na fronteira', [{ label: 'Movimentos vistos desde a morte do rei antigo' }], { value: w.karsk.estimate, unit: 'soldados (estimativa)', source: 'comandante de Rhovan' });
+  fact(w, 'karsk', `Tropas de ${rivalOf(w).name} na fronteira`, [{ label: 'Movimentos vistos desde a morte do rei antigo' }], { value: w.karsk.estimate, unit: 'soldados (estimativa)', source: `comandante de ${PROV_DATA[rivalOf(w).border].name}` });
   for (const g of Object.values(w.groups)) fact(w, `grupo:${g.id}`, 'Aceitação inicial', [{ label: 'Reação à coroação de alguém sem sangue real', amount: g.acceptance }], { value: g.acceptance, unit: 'aceitação', source: 'conselheiros' });
   nationalPovo(w);
   introducePeople(w);
@@ -111,6 +111,9 @@ export function bootstrap(w: World) {
     title: `${w.sovereign.title === 'rainha' ? 'A rainha' : 'O rei'} ${w.sovereign.name}`,
     text: `Onze dias depois da morte de Teodoro III, ${w.sovereign.name}, que até o mês passado ${OFICIO_TEXT[w.sovereign.oficio]}, usa a coroa de Eldoria. A Ordem da Fé ainda não ungiu ${w.sovereign.title === 'rainha' ? 'a nova soberana' : 'o novo soberano'}, e a Casa Rhovar não mandou ninguém à coroação. No salão, pende o estandarte novo: ${brasaoDe(w.sovereign.brasao).nome.toLowerCase()}.`,
   });
+  // o rival desta partida, sorteado na criação
+  const rv = rivalOf(w);
+  chron(w, { kind: 'guerra', prov: rv.border, weight: 2, fact: w.factIndex.karsk, title: `Do outro lado de ${rv.linha}: ${rv.name}`, text: `${rv.jeito} Desde a morte de Teodoro, ${rv.povo} juntam homens perto de ${PROV_DATA[rv.border].name}.` });
 }
 
 export const OFICIO_TEXT: Record<string, string> = {

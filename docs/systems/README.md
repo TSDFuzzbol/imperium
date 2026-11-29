@@ -12,7 +12,7 @@ Antes de implementar ou mudar um sistema, a spec dele precisa ter as 10 partes p
 | População, humor e ordem | [populacao.md](populacao.md) | PROPOSTA | IMPLEMENTADO, parcialmente testado |
 | Tesouro e guarnições | [tesouro-e-guarnicoes.md](tesouro-e-guarnicoes.md) | PROPOSTA | IMPLEMENTADO, TESTADO |
 | Legitimidade | [legitimidade.md](legitimidade.md) | Direção CONFIRMADA (D9); números PROPOSTA | IMPLEMENTADO, parcialmente testado |
-| Karsk | [karsk.md](karsk.md) | PROPOSTA | IMPLEMENTADO, com problemas |
+| O rival (sorteado; antes Karsk) | [karsk.md](karsk.md) | sorteio CONFIRMADO, resto PROPOSTA | IMPLEMENTADO, com problemas |
 | Ambições do reinado | [ambicoes.md](ambicoes.md) | direção CONFIRMADA, números PROPOSTA | IMPLEMENTADO |
 | Decretos e ordens | [decretos.md](decretos.md) | Base CONFIRMADA (D3) | IMPLEMENTADO, TESTADO |
 | Informação: relatórios e audiências | [informacao.md](informacao.md) | PROPOSTA | IMPLEMENTADO |

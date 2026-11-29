@@ -16,6 +16,7 @@ import { PEDIDOS, type Pedido } from '../data/pedidos';
 import { proximaCarta } from './systems/cartas';
 import { mundoSpecs } from './systems/mundo';
 import { peticaoSpecs } from './systems/peticoes';
+import { rivalOf } from './systems/karsk';
 import { AMBICOES, AMBICAO_IDS } from './systems/ambicoes';
 
 export function makeReports(w: World) {
@@ -204,14 +205,16 @@ export function makeDispatches(w: World) {
     }
   }
 
+  const rv = rivalOf(w), bg = w.provinces[rv.border].garrison, bname = PROV_DATA[rv.border].name;
+  const ulric = rv.border === 'rhovan'; // em Rhovan quem fala é Ulric; nas outras fronteiras, um capitão sem nome
   if (mi % 2 === 0 || w.karsk.lastRaidMonth === mi) add('karsk', {
-    who: 'Capitão da guarnição de Rhovan', person: 'ulric', face: 'soldado', prov: 'rhovan', group: 'exercito', urgent: w.karsk.lastRaidMonth === mi, fact: latest(w, 'karsk'),
-    title: 'Notícias de Karsk',
-    text: `"Do Forte de Vhal contamos fogueiras. Diria que Karsk tem entre ${fmt(w.karsk.estimate * 0.85)} e ${fmt(w.karsk.estimate * 1.15)} homens do outro lado do Dorn. Eu tenho ${fmt(rg.soldiers)}, e metade quer ir para casa."`,
+    who: `Capitão da guarnição de ${bname}`, ...(ulric ? { person: 'ulric' as const } : {}), face: 'soldado', prov: rv.border, group: 'exercito', urgent: w.karsk.lastRaidMonth === mi, fact: latest(w, 'karsk'),
+    title: `Notícias de ${rv.name}`,
+    text: `"De ${rv.forte} contamos fogueiras. Diria que ${rv.name} tem entre ${fmt(w.karsk.estimate * 0.85)} e ${fmt(w.karsk.estimate * 1.15)} homens do outro lado de ${rv.linha}. Eu tenho ${fmt(bg.soldiers)}, e metade quer ir para casa."`,
     options: [
-      ...(w.provinces.valtheris.garrison.soldiers > 900 ? [{ label: 'Mandar 800 da guarda de Valtheris', decree: { verb: 'enviar_tropas' as const, from: 'valtheris' as ProvId, to: 'rhovan' as ProvId, qty: 800 }, mem: { label: 'Você mandou reforços para a fronteira', weight: 6 } }] : []),
-      ...(rg.arrears > 100 ? [{ label: 'Pagar o soldo atrasado', decree: { verb: 'pagar_soldo' as const, prov: 'rhovan' as ProvId, share: 1 }, mem: { label: 'Você pagou todo o soldo atrasado', weight: 8 } }] : []),
-      { ...wait, mem: { label: 'Você ouviu sobre Karsk e não mandou nada', weight: -2 } },
+      ...(w.provinces.valtheris.garrison.soldiers > 900 ? [{ label: 'Mandar 800 da guarda de Valtheris', decree: { verb: 'enviar_tropas' as const, from: 'valtheris' as ProvId, to: rv.border, qty: 800 }, mem: { label: 'Você mandou reforços para a fronteira', weight: 6 } }] : []),
+      ...(bg.arrears > 100 ? [{ label: 'Pagar o soldo atrasado', decree: { verb: 'pagar_soldo' as const, prov: rv.border, share: 1 }, mem: { label: 'Você pagou todo o soldo atrasado', weight: 8 } }] : []),
+      { ...wait, mem: { label: `Você ouviu sobre ${rv.name} e não mandou nada`, weight: -2 } },
     ],
   });
 

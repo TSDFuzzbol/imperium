@@ -58,7 +58,7 @@ const CATS: { id: string; title: string; body: string }[] = [
     <p>Ferramentas: você pode comprar grão para o celeiro real, distribuir grão onde falta, importar pelo porto de Altamar ou baixar pedágios para o grão andar mais barato.</p>` },
   { id: 'tesouro', title: 'Tesouro e dívida', body: `
     <p>O tesouro recebe impostos, tarifas do porto e pedágios. Paga, nesta ordem: juros da dívida, administração, soldos e a corte.</p>
-    <p>Se faltar dinheiro, o soldo atrasa. Soldado sem soldo perde a moral, e guarnição desmoralizada não segura motim nem Karsk.</p>
+    <p>Se faltar dinheiro, o soldo atrasa. Soldado sem soldo perde a moral, e guarnição desmoralizada não segura motim nem o vizinho que espera na fronteira.</p>
     <p>Você herdou 780 mil coroas de dívida. A Liga Mercantil oferece crédito por pouco tempo.</p>` },
   { id: 'ordem', title: 'Ordem, motins e revolta', body: `
     <p>Cada província vai de <b>Calma</b> a <b>Tensão</b>, <b>Motins</b> e <b>Revolta</b>. Fome, impostos altos e ressentimentos empurram para cima.</p>

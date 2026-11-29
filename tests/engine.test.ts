@@ -88,6 +88,7 @@ test('o primeiro ano sem intervenção é tenso, mas não desaba', () => {
 test('cadeia: seca em Veyra → colheita menor → grão mais caro na capital', () => {
   const run = (rain: number) => {
     const w = fresh(9);
+    w.rival = 'karsk'; // o rival desta semente (Edria) faz fronteira com Veyra; a cadeia testada é só a do clima
     // força a primavera de Veyra
     for (let i = 0; i < 160; i++) {
       stepDay(w);

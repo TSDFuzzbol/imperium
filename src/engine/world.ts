@@ -1,3 +1,4 @@
+import { RIVAL_IDS } from '../data/rivais';
 import { GOOD_DATA, HOUSES, NEEDS, PROV_DATA, WAGE } from '../data/eldoria';
 import { fact, remember } from './core';
 import { seedRng, gauss } from './rng';
@@ -24,6 +25,12 @@ export function monthlyNeed(p: Province, g: GoodId) {
   if (g === 'grao') n += p.garrison.soldiers * 0.1;
   if (g === 'ferro') n += p.strata.camponeses.pop * 0.0018;
   return n;
+}
+
+/** O rival da partida sai da semente, sem gastar o sorteio do mundo (o clima não muda com o rival). */
+export function rivalForSeed(seed: number) {
+  let h = Math.imul((seed | 0) ^ 0x5bd1e995, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return RIVAL_IDS[(h >>> 0) % RIVAL_IDS.length];
 }
 
 export function createWorld(seed: number, sovereign: Sovereign = DEFAULT_SOVEREIGN): World {
@@ -86,6 +93,7 @@ export function createWorld(seed: number, sovereign: Sovereign = DEFAULT_SOVEREI
     liga: { offer: { amount: 200000, rate: 0.01, expires: 75 }, privilegeUntilMonth: -1 },
     granary: 6000,
     karsk: { troops: 9000, aggression: 0.35, lastRaidMonth: -99, estimate: 9000 },
+    rival: rivalForSeed(seed),
     groups, anointed: false, pretender: 0.05,
     orders: [], facts: {}, factIndex: {}, seq: 0,
     chronicle: [], dispatches: [], reports: {}, pendingReports: [], log: [], pauseRequest: null, flows: [],

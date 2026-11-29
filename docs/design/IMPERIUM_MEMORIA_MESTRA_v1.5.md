@@ -327,6 +327,7 @@ A lista de Estados e o conceito geral vêm do GDD fundador. Divisões territoria
 - Monarquia estabelecida, capital Valtheris.
 - População estimada: 2,4 milhões. Área: cerca de 110.000 km² (CONFIRMADO em 26/11/2026, D6; a v1.4 propunha 420.000 km²). Densidade de cerca de 22 habitantes por km².
 - Reino funcional com dívida administrável, aristocracia poderosa, exército parcialmente financiado, Igreja influente e tropas de Karsk se movendo na fronteira oriental.
+- **Atualização (CONFIRMADO pelo Tales em 29/11/2026):** o vizinho que ameaça não é sempre Karsk. Em cada partida, um dos cinco vizinhos com fronteira (Karsk, Mordane, Valedorn, Edria ou Theryn) é sorteado como rival e junta homens perto da província que encosta nele.
 - Campanha inicial: **"O Peso da Coroa"**, no Castelo de Valtheris.
 
 ### 8.3 As oito províncias (função CONFIRMADA; detalhes PROPOSTA)

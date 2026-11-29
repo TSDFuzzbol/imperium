@@ -1,6 +1,7 @@
 // Habilidades do soberano (CONFIRMADO pelo Tales em 27/11/2026: nomes, porcentagem na tela, 2d6 por baixo).
 // Vozes interiores: testes passivos feitos quando alguém pede audiência.
 // Testes ativos: opções "[Habilidade, 35%]" nas audiências, com efeito real na simulação.
+import { rivalOf } from './systems/karsk';
 import { HOUSES, PROV_DATA } from '../data/eldoria';
 import { chron, clamp, fact, remember } from './core';
 import { rand, talkRng } from './rng';
@@ -106,8 +107,8 @@ function checksFor(topic: string, param: string): CheckDef[] {
     }];
     case 'karsk': return [{
       id: 'karsk:mao', skill: 'mao', dc: 10, resolves: true, label: 'Mandar segurar a linha sem reforços',
-      ok: (w) => { morale(w, 'rhovan', 0.08); mem(w, 'exercito', 'firmeza', 'Firmeza diante de Karsk', 3); return 'Sua carta foi lida em voz alta no Forte de Vhal. Os homens decidiram que um soberano assim merece a fronteira segura.'; },
-      fail: (w) => { morale(w, 'rhovan', -0.08); return 'A carta saiu fria demais. Em Rhovan, leram abandono.'; },
+      ok: (w) => { const rv = rivalOf(w); morale(w, rv.border, 0.08); mem(w, 'exercito', 'firmeza', `Firmeza diante de ${rv.name}`, 3); return `Sua carta foi lida em voz alta em ${rv.forte}. Os homens decidiram que um soberano assim merece a fronteira segura.`; },
+      fail: (w) => { const rv = rivalOf(w); morale(w, rv.border, -0.08); return `A carta saiu fria demais. Em ${PROV_DATA[rv.border].name}, leram abandono.`; },
     }];
     case 'tesouro': return [{
       id: 'tesouro:tinta', skill: 'tinta', dc: 10, label: 'Revisar as contas você mesmo, à luz de vela',
@@ -201,8 +202,8 @@ const VOICES: Record<string, VoiceDef[]> = {
     { skill: 'teia', dc: 11, text: (w, d, p) => `Motim não nasce sozinho. Alguém em ${PROV_DATA[p as ProvId]?.name ?? 'lá'} está pagando a cerveja dos agitadores.` },
   ],
   karsk: [
-    { skill: 'faro', dc: 8, text: () => 'Fogueiras demais para um acampamento, de menos para um exército. Karsk quer ser visto.' },
-    { skill: 'aco', dc: 10, text: () => 'Rhovan tem rio na frente e forte nas costas. Com moral, metade daqueles homens segura o dobro.' },
+    { skill: 'faro', dc: 8, text: (w) => `Fogueiras demais para um acampamento, de menos para um exército. ${rivalOf(w).name} quer ser visto.` },
+    { skill: 'aco', dc: 10, text: (w) => `${PROV_DATA[rivalOf(w).border].name} tem ${rivalOf(w).linha} na frente e ${rivalOf(w).forte} nas costas. Com moral, metade daqueles homens segura o dobro.` },
   ],
   tesouro: [
     { skill: 'tinta', dc: 8, text: () => 'A coluna de "despesas da corte" é redonda demais. Números honestos nunca são redondos.' },
