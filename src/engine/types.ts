@@ -260,6 +260,8 @@ export interface World {
   rng: RngState;
   /** Sorteios só de apresentação (vozes, estimativas). Separado para que o que aparece na sala não mude o clima nem a colheita. Criado na primeira vez que é usado. */
   rngTalk?: RngState;
+  /** Como as pessoas estavam quando o jogador abriu o jogo da última vez (para "Enquanto você estava fora"). Opcional: save antigo começa do zero. */
+  recapMark?: { day: number; disp: Partial<Record<PersonId, number>> };
   day: number; // dias desde o início da campanha
   sovereign: Sovereign;
   provinces: Record<ProvId, Province>;

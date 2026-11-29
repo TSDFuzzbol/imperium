@@ -65,3 +65,11 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 - Atendido não volta (o farol consertado fica consertado), a não ser coisas que se repetem, como festa, baile, caçada, jantar e missa (200 a 300 dias). Recusado volta em 120 dias. Visita volta em 90 a 120 dias.
 - Cada resposta é um gesto com efeito real: dinheiro, grão, moral da guarnição, humor do povo da província, aceitação dos grupos, memória de outras pessoas e, às vezes, a Crônica.
 - Medição: jogando com 2 respostas por semana, as semanas vazias no primeiro semestre caíram de cerca de 2 em 3 para cerca de 1 em 6. **Ainda fraco:** do segundo semestre em diante, cerca de metade das semanas fica vazia, porque os pedidos escritos à mão acabam. A saída de verdade são pedidos que nascem do estado do mundo com números diferentes a cada vez.
+
+## 10. "Enquanto você estava fora" (29/11/2026, PROPOSTA) · `src/engine/systems/recap.ts`, `tests/recap.test.ts`
+- Quando você abre o jogo, aparece uma folha com até **3 pessoas** cujo sentimento mais mudou desde a última abertura. Cada uma vem com o rosto, uma frase neutra do que a corte conta e **a decisão que causou a mudança**, com o mês e o link para os Fios.
+- Só conta mudança de pelo menos 2 pontos de estima, e só se houver uma lembrança nova com o mesmo sinal. Se a estima mudou só porque o tempo apagou lembranças, não há decisão para mostrar, e a pessoa fica de fora.
+- Se passou menos de uma semana de jogo, não aparece nada.
+- Há variedade: primeiro o caso mais forte de cada tipo (gostou, não gostou, soube por outra pessoa, ficou na antessala), e só depois o resto.
+- O mundo **não anda** com o app fechado. A folha só lê o mundo. O único campo que muda é `recapMark`, a marca de quando o jogo foi aberto. É opcional e não exige migração: um save antigo conta desde a coroação.
+- A pergunta de o mundo andar ou não com o app fechado está com o Tales. A recomendação foi não andar.
