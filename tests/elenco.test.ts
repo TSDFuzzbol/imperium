@@ -9,12 +9,14 @@ import { makeDispatches } from '../src/engine/reports';
 import { migrate } from '../src/engine/save';
 import { disposition, forSovereign, knows, memoLine, moodOf, SECRET_OTAVIANO } from '../src/engine/systems/elenco';
 import { PEOPLE_DATA } from '../src/data/elenco';
+import { inWeek, weekDispatches } from '../src/engine/systems/triagem';
 import { PEOPLE, PROVS } from '../src/engine/types';
 import type { Decree, Dispatch, World } from '../src/engine/types';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
 const clone = (w: World) => JSON.parse(JSON.stringify(w)) as World;
-const open = (w: World, topic: string) => w.dispatches.find((d) => !d.answered && d.topic === topic);
+// só o que está na sala do trono desta semana pode ser respondido (triagem semanal)
+const open = (w: World, topic: string) => w.dispatches.find((d) => inWeek(w, d) && d.topic === topic);
 function until(w: World, topic: string, max = 400) {
   for (let i = 0; i < max && !open(w, topic); i++) stepDay(w);
   return open(w, topic);
@@ -48,15 +50,15 @@ test('Ulric lembra de ter recebido metade, depois de ter sido ignorado, e volta 
   const d2 = until(w, 'soldo')!;
   assert.ok(d2 && d2.id !== d1.id, 'o soldo volta a ser pedido');
   assert.ok(memoLine(w, 'ulric'), 'o cartão tem uma lembrança para mostrar');
-  stepDays(w, 26); // deixa vencer sem resposta
+  stepDays(w, 26); // deixa vencer sem resposta: fica de fora quando a semana vira
   assert.ok(d2.answered);
-  assert.ok(w.people.ulric.memory.some((m) => m.label === 'Você deixou sem resposta: "Rhovan pede o soldo"'));
+  assert.ok(w.people.ulric.memory.some((m) => m.label.includes('"Rhovan pede o soldo"') && m.weight < 0), JSON.stringify(w.people.ulric.memory));
   assert.ok(disposition(w, 'ulric') < -1, `disposição ${disposition(w, 'ulric')}`);
   assert.equal(moodOf(w, 'ulric'), 'bad');
 
   const d3 = until(w, 'soldo') ?? until(w, 'karsk');
   assert.ok(d3?.opener, 'volta com uma primeira frase');
-  assert.ok(PEOPLE_DATA.ulric.lines.bad.includes(d3!.opener!), `abriu com: ${d3!.opener}`);
+  assert.ok(PEOPLE_DATA.ulric.lines.bad.includes(d3!.opener!) || d3!.opener!.startsWith('Da última vez o senhor ficou do lado'), `abriu com: ${d3!.opener}`);
 });
 
 test('o que Ulric diz de você entra na aceitação do Exército, com causa nos Fios', () => {
@@ -121,7 +123,8 @@ test('a rede dos de baixo aparece com pedidos e o segredo da Muda vira uma opç�
   w.treasury.lastExpense = 100000; w.treasury.coin = 20000;
   w.topicRest = { ...w.topicRest, tesouro: -1 };
   makeDispatches(w);
-  const t = open(w, 'tesouro')!;
+  const t = w.dispatches.find((d) => !d.answered && d.topic === 'tesouro')!;
+  t.week = w.week.index; w.week.received = []; // o tesoureiro entra na sala do trono numa semana livre
   const cobrar = t.options.find((o) => o.decree.verb === 'gesto')!;
   assert.ok(cobrar, 'opção de cobrar o tesoureiro');
   const coin = w.treasury.coin;
@@ -151,7 +154,7 @@ function visible(w: World) {
     prov: PROVS.map((id) => [w.provinces[id].taxRate, w.provinces[id].garrison.soldiers, Math.round(w.provinces[id].garrison.morale * 100), w.provinces[id].unrest]),
     people: PEOPLE.map((id) => Math.round(disposition(w, id))),
     anointed: w.anointed,
-    salao: w.dispatches.filter((d) => !d.answered && !((d.hiddenUntil ?? 0) > w.day)).map((d) => d.topic),
+    salao: weekDispatches(w).map((d) => d.topic),
   });
 }
 function options(d: Dispatch): Decree[] {
@@ -170,10 +173,11 @@ test('toda resposta de audiência tem efeito visível em até 30 dias (medido)',
       stepDays(w, day - w.day);
       const ignore = clone(w); stepDays(ignore, 30);
       const base = visible(ignore);
-      for (const d of w.dispatches.filter((x) => !x.answered && !((x.hiddenUntil ?? 0) > w.day))) {
+      for (const d of weekDispatches(w)) {
         for (const dec of options(d)) {
           const t = clone(w);
-          if (issue(t, { decree: dec, publico: true })) continue; // sem dinheiro: o botão aparece desativado
+          t.week.received = []; // cada resposta medida como se fosse a primeira da semana
+          if (issue(t, { decree: dec, publico: true, dispatch: d.id })) continue; // sem dinheiro: o botão aparece desativado
           stepDays(t, 30);
           total++;
           if (visible(t) !== base) visibleCount++;
@@ -196,7 +200,7 @@ test('salvamento da versão 1 (main de 28/11/2026) carrega, ganha o elenco e seg
   const raw = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
   assert.equal(raw.version, 1);
   const a = migrate(structuredClone(raw))!, b = migrate(structuredClone(raw))!;
-  assert.ok(a && a.version === 2 && a.people.ulric, 'migrou');
+  assert.ok(a && a.version === 3 && a.people.ulric, 'migrou');
   assert.equal(a.seed, raw.seed); assert.equal(a.day, raw.day);
   stepDays(a, 90); stepDays(b, 90);
   assert.equal(JSON.stringify(a), JSON.stringify(b));

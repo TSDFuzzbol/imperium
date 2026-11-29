@@ -147,11 +147,12 @@ export interface Command {
   day: number;
   decree: Decree;
   publico: boolean;
+  dispatch?: string; // resposta dada num cartão de audiência (gasta um lugar da semana)
   text?: string;
 }
 
 /** O que a pessoa que pediu a audiência guarda da resposta (PROPOSTA). */
-export interface OptionMemory { label: string; weight: number; grave?: boolean }
+export interface OptionMemory { label: string; weight: number; grave?: boolean; other?: PersonId }
 
 export interface DispatchOption {
   label: string;
@@ -182,6 +183,8 @@ export interface Dispatch {
   postponed?: boolean; // só se adia uma vez
   rested?: boolean; // já marcou o descanso do tópico depois de encerrada
   person?: PersonId; // quem pede, com nome (elenco)
+  week?: number; // semana em que chegou à sala do trono (sem: ainda na antessala)
+  passed?: boolean; // ficou de fora da semana sem ser recebido
   opener?: string; // a primeira frase da pessoa, escolhida pela memória dela
 }
 
@@ -235,6 +238,7 @@ export interface PersonMemory {
   weight: number; // + gratidão, - ressentimento
   grave?: boolean; // esquece muito devagar
   fact?: string;
+  other?: PersonId; // quem o soberano recebeu no lugar dela
 }
 
 export interface Person {
@@ -244,10 +248,10 @@ export interface Person {
   known: string[]; // segredos que esta pessoa já contou ao soberano
 }
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface World {
-  version: 2;
+  version: 3;
   seed: number;
   rng: RngState;
   day: number; // dias desde o início da campanha
@@ -286,4 +290,6 @@ export interface World {
   flows: { a: ProvId | 'mar'; b: ProvId | 'mar'; g: GoodId; qty: number }[];
   /** O elenco: gente com nome que lembra o que o soberano fez (versão 2 do save). */
   people: Record<PersonId, Person>;
+  /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
+  week: { index: number; received: string[] };
 }

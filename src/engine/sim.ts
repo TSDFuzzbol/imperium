@@ -9,6 +9,7 @@ import { demography, garrisons, lowerHumor, mood, totalPop, unrest } from './sys
 import { legitimacy, rungEffects } from './systems/politics';
 import { treasury } from './systems/treasury';
 import { forget, introducePeople } from './systems/elenco';
+import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
 import type { ProvId, World } from './types';
 
@@ -64,9 +65,10 @@ function monthSummary(w: World) {
 export function stepDay(w: World): boolean {
   processOrders(w);
   deliverReports(w);
+  if (isWeekStart(w.day) && w.day > 0) { closeWeek(w); makeDispatches(w); openWeek(w); }
   expireDispatches(w);
   let cycled = false;
-  if (isMonthEnd(w.day)) { monthly(w); cycled = true; }
+  if (isMonthEnd(w.day)) { monthly(w); cycled = true; fillWeek(w); }
   w.day += 1;
   return cycled;
 }
@@ -99,6 +101,7 @@ export function bootstrap(w: World) {
   for (const r of w.pendingReports) r.arrives = 0;
   deliverReports(w);
   makeDispatches(w);
+  openWeek(w);
   w.pauseRequest = null;
   chron(w, {
     kind: 'reinado', weight: 3,
