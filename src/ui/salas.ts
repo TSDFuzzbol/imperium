@@ -11,6 +11,9 @@ import tesouraria from '../../assets/salas/tesouraria.png';
 import biblioteca from '../../assets/salas/biblioteca.png';
 import quarto from '../../assets/salas/quarto.png';
 import berco from '../../assets/salas/quarto-berco.png';
+import vazio1 from '../../assets/salas/tesouraria-vazio-1.png';
+import vazio2 from '../../assets/salas/tesouraria-vazio-2.png';
+import vazio3 from '../../assets/salas/tesouraria-vazio-3.png';
 import { escudo } from './escudos';
 
 export type Sala = 'trono' | 'gabinete' | 'guerra' | 'tesouraria' | 'biblioteca' | 'quarto';
@@ -61,6 +64,14 @@ export function cena(sala: Sala, w: World | null, legenda = ''): string {
   LUZES[sala].forEach(([x, y, r], i) => {
     camadas.push(`<i class="luz" style="left:${pc(x - r, W)};top:${pc(y - r, H)};width:${pc(2 * r, W)};height:${pc(2 * r, H)};animation-delay:-${(i * 0.37) % 1.3}s;animation-duration:${1.1 + (i % 3) * 0.35}s"></i>`);
   });
+  // o ouro dos baús acompanha o cofre (limites PROPOSTA): abaixo de 120 mil somem os sacos e as pilhas da mesa,
+  // abaixo de 60 mil dois baús, abaixo de 20 mil o baú grande
+  if (sala === 'tesouraria' && w) {
+    const c = w.treasury.coin;
+    ([[120000, vazio1], [60000, vazio2], [20000, vazio3]] as [number, string][]).forEach(([lim, img]) => {
+      if (c < lim) camadas.unshift(`<img class="cena-l cena-full" alt="" src="${img}">`);
+    });
+  }
   if (sala === 'quarto' && temBebe(w)) camadas.push(`<img class="cena-l" alt="" src="${berco}" style="left:${pc(100, W)};top:${pc(188, H)};width:${pc(60, W)};height:${pc(48, H)}">`);
   return `<figure class="cena" style="aspect-ratio:${W}/${h}" aria-label="${NOME_SALA[sala]}">
     <div class="cena-in" style="top:${pc(-y0, h)};height:${pc(H, h)}"><img class="cena-base" alt="" src="${IMG[sala]}">${camadas.join('')}</div>

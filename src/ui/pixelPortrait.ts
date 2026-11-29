@@ -251,6 +251,48 @@ export function portraitPixels(f: Face): Grid {
     set(19, by, C.gemR); set(20, by, C.gemR); set(x0 + 3, by, C.gem); set(x1 - 3, by, C.gem);
   }
 
+  // ---------- chapéus e elmos de quem pede audiência (arte da direção de arte, 29/11/2026) ----------
+  const topo = Math.round(cy - ry); // primeira linha da cabeça
+  const larg = (y: number) => { let n = 0; for (let x = 0; x < PW; x++) if (inHead(x, y)) n++; return n; };
+  const linha = (y: number, x0: number, x1: number, cor: (x: number) => string) => { for (let x = x0; x <= x1; x++) set(x, y, cor(x)); };
+  const metade = (x: number, luz: string, base: string, sombra: string) => (x < 16 ? luz : x > 23 ? sombra : base);
+  if (f.wear === 'elmo') {
+    const aco = ['#c9ccd2', '#8d939c', '#5b6069'];
+    for (let y = topo - 1; y <= topo + 8; y++) {
+      const w2 = Math.max(larg(Math.max(y, topo)), 8) / 2 + 1;
+      linha(y, Math.round(cx - w2), Math.round(cx + w2 - 1), (x) => metade(x, aco[0], aco[1], aco[2]));
+    }
+    linha(topo + 8, Math.round(cx - rx - 1), Math.round(cx + rx), () => aco[2]); // aba
+    for (let y = topo + 9; y <= topo + 13; y++) { set(19, y, aco[1]); set(20, y, aco[2]); } // proteção do nariz
+    set(19, topo + 2, aco[0]); set(18, topo + 3, aco[0]);
+  } else if (f.wear === 'capuz') {
+    const pano = ['#5f6b4e', '#47513a', '#2f3626']; // lã verde-cinza: não se confunde com cabelo
+    for (let y = topo - 1; y <= cy + 9; y++) {
+      const w2 = (y <= topo + 7 ? Math.max(larg(Math.max(y, topo)), 8) / 2 + 1 : rx + 2);
+      for (let x = Math.round(cx - w2); x <= Math.round(cx + w2 - 1); x++) {
+        const dentro = y > topo + 6 && Math.abs(x + 0.5 - cx) < rx - 1.5; // o rosto aparece no meio
+        if (!dentro) set(x, y, metade(x, pano[0], pano[1], pano[2]));
+      }
+    }
+  } else if (f.wear === 'chapeu') {
+    const feltro = ['#5a4a3a', '#3d3128', '#271f19'];
+    for (let y = topo - 4; y <= topo + 2; y++) linha(y, Math.round(cx - 5), Math.round(cx + 4), (x) => metade(x, feltro[0], feltro[1], feltro[2]));
+    linha(topo + 1, Math.round(cx - 5), Math.round(cx + 4), () => '#7a3a26'); // fita
+    linha(topo + 3, Math.round(cx - rx - 3), Math.round(cx + rx + 2), (x) => metade(x, feltro[1], feltro[1], feltro[2]));
+    linha(topo + 4, Math.round(cx - rx - 2), Math.round(cx + rx + 1), () => feltro[2]);
+  } else if (f.wear === 'gorro') {
+    const pano = ['#8e3a3f', '#6b2a30', '#4a1c21'];
+    for (let y = topo - 2; y <= topo + 3; y++) {
+      const w2 = Math.max(larg(Math.max(y, topo)), 9) / 2 + 0.5;
+      linha(y, Math.round(cx - w2), Math.round(cx + w2 - 1), (x) => metade(x, pano[0], pano[1], pano[2]));
+    }
+  } else if (f.wear === 'diadema') {
+    linha(topo + 4, Math.round(cx - rx + 1), Math.round(cx + rx - 2), (x) => (x > 23 ? C.goldD : C.gold));
+    set(19, topo + 3, C.goldL); set(20, topo + 3, C.gold); set(19, topo + 4, C.gem);
+  } else if (f.wear === 'tonsura') {
+    for (let y = topo; y <= topo + 3; y++) { const w2 = larg(y) / 2 - 0.5; linha(y, Math.round(cx - w2), Math.round(cx + w2 - 1), (x) => (x > 22 ? sk[2] : sk[1])); }
+  }
+
   // ---------- contorno ----------
   const filled = g.map((r) => r.map((c) => c !== null));
   for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
