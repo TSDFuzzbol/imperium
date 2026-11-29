@@ -13,11 +13,13 @@ const CATS: { id: string; title: string; body: string }[] = [
     <p>Economia, população e política fecham uma vez por mês, no último dia. É quando chegam colheitas, impostos e soldos.</p>
     <p>Na Mesa, a opção "Pausar quando algo exigir o soberano" decide se o jogo para sozinho em cada novidade importante.</p>` },
   { id: 'salao', title: 'Salão e audiências', body: `
-    <p>Cada pessoa no Salão pede algo porque algo aconteceu no reino: soldo atrasado, fome, uma tarifa, uma casa ausente.</p>
-    <p>As respostas já são decretos prontos, com custo. Escolher <b>Pedir paciência</b> não custa nada agora, mas quem pediu lembra.</p>
-    <p>Sem tempo agora? <b>Adiar 10 dias</b> tira o pedido do Salão e dá mais prazo, sem ofender ninguém. Cada audiência só pode ser adiada uma vez.</p>
-    <p><b>Dispensar</b> encerra na hora. Quem pediu fica um pouco ofendido, menos do que se fosse ignorado.</p>
-    <p>Quem fica sem resposta até a data no pé do cartão se sente ignorado. Depois de encerrado, o mesmo assunto demora a voltar: a colheita, por exemplo, só pede audiência uma vez por estação.</p>` },
+    <p>Cada pessoa no Salão pede algo porque algo aconteceu no reino: soldo atrasado, fome, uma tarifa, uma casa ausente. Elas têm nome e <b>lembram</b> do que você fez com elas da última vez.</p>
+    <p>Toda semana, <b>três pedidos</b> chegam à sala do trono, e você só consegue <b>receber duas pessoas</b>. Os outros esperam na antessala e entram nas semanas seguintes.</p>
+    <p>Quem estava na sala e não foi recebido até a semana virar <b>fica de fora</b>. Essa pessoa lembra de quem você recebeu no lugar dela e volta dias depois cobrando.</p>
+    <p>As respostas já são decretos prontos, com custo. <b>Pedir paciência</b> não custa dinheiro, mas gasta um lugar da semana, e quem pediu lembra.</p>
+    <p><b>Adiar 10 dias</b> tira o pedido da sala e dá mais prazo, sem gastar lugar. Quem pediu nota a demora. Cada audiência só pode ser adiada uma vez.</p>
+    <p><b>Dispensar</b> encerra na hora e abre espaço para o próximo da antessala. Quem pediu fica ofendido, mas menos do que se ficasse de fora.</p>
+    <p>Depois de encerrado, o mesmo assunto demora a voltar: a colheita, por exemplo, só pede audiência uma vez por estação.</p>` },
   { id: 'habilidades', title: 'Habilidades e vozes interiores', body: `
     <p>Você tem 12 habilidades em quatro atributos: <b>Voz</b>, <b>Olho</b>, <b>Alma</b> e <b>Sangue</b>. Os pontos vêm do seu ofício, do laço com Teodoro e do que você escolheu na criação.</p>
     <p>Nas audiências, as habilidades <b>falam com você</b>. Uma voz só aparece se você for bom o bastante naquilo. Ela pode trazer o que ninguém disse em voz alta.</p>

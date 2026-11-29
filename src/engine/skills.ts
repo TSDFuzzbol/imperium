@@ -127,9 +127,9 @@ function checksFor(topic: string, param: string): CheckDef[] {
       }];
     }
     case 'igreja': return [{
-      id: 'igreja:vela', skill: 'vela', dc: 11, label: 'Rezar com o arcediago, sem testemunhas',
-      ok: (w) => { mem(w, 'igreja', 'oracao', 'Rezou com o arcediago', 8); return 'O arcediago saiu da capela diferente. Na Ordem, já se fala de você como alguém de fé.'; },
-      fail: (w) => { mem(w, 'igreja', 'fe-ocasiao', 'Fé de ocasião', -4); return 'Você errou a ordem das orações. O arcediago não disse nada, e isso disse tudo.'; },
+      id: 'igreja:vela', skill: 'vela', dc: 11, label: 'Rezar com a Madre Clemência, sem testemunhas',
+      ok: (w) => { mem(w, 'igreja', 'oracao', 'Rezou com a Madre Clemência', 8); return 'A madre saiu da capela diferente. Na Ordem, já se fala de você como alguém de fé.'; },
+      fail: (w) => { mem(w, 'igreja', 'fe-ocasiao', 'Fé de ocasião', -4); return 'Você errou a ordem das orações. A madre não disse nada, e isso disse tudo.'; },
     }];
     default: return [];
   }
@@ -214,7 +214,7 @@ const VOICES: Record<string, VoiceDef[]> = {
   ],
   igreja: [
     { skill: 'vela', dc: 8, text: () => 'Ele não duvida de você. Ele duvida do preço. A Ordem quer uma cadeira no conselho.' },
-    { skill: 'rostos', dc: 10, text: () => 'O arcediago evitou dizer "rei". Disse "Majestade" três vezes, como quem conta moedas.' },
+    { skill: 'rostos', dc: 10, text: () => 'A madre evitou dizer "rei". Disse "Majestade" três vezes, como quem conta moedas.' },
   ],
 };
 const MEMORIA: Record<Oficio, string[]> = {

@@ -7,6 +7,7 @@ import { groupName } from './systems/politics';
 import { fmt } from './systems/economy';
 import { runCheck } from './skills';
 import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from './systems/elenco';
+import { canReceive, fillWeek, receive } from './systems/triagem';
 
 const dist: Record<string, number> = {};
 function shortest(a: ProvId, b: ProvId): number {
@@ -103,6 +104,20 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
   const d = cmd.decree;
   const err = validate(w, d);
   if (err) return err;
+  // triagem: responder num cartão é receber a pessoa, e a semana só tem dois lugares
+  const card = cmd.dispatch ?? (d.verb === 'esperar' || d.verb === 'gesto' || d.verb === 'persuadir' ? d.dispatch : undefined);
+  const cardDisp = card ? w.dispatches.find((x) => x.id === card && !x.answered) : undefined;
+  if (cardDisp) {
+    const busy = canReceive(w, cardDisp);
+    if (busy) return busy;
+  }
+  const r = issueInner(w, cmd);
+  if (!r && cardDisp) receive(w, cardDisp);
+  return r;
+}
+
+function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
+  const d = cmd.decree;
   w.log.push({ ...cmd, day: w.day });
   if (d.verb === 'persuadir') {
     w.log.pop();
@@ -122,11 +137,14 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
       disp.postponed = true;
       disp.hiddenUntil = w.day + POSTPONE_DAYS;
       disp.expires = Math.max(disp.expires, w.day) + POSTPONE_DAYS;
+      disp.week = undefined; // sai da sala do trono e volta à antessala depois
       onAnswer(w, disp, DEFAULT_MEM.adiar, 'adiar');
+      fillWeek(w);
       return null;
     }
     disp.answered = true;
     onAnswer(w, disp, DEFAULT_MEM.dispensar, 'dispensar');
+    fillWeek(w);
     if (disp.group) remember(w.groups[disp.group].memory, { id: 'dispensado', label: 'O soberano nos dispensou', weight: -2, decay: 0.15, strata: [] });
     else if (disp.prov) remember(w.provinces[disp.prov].grievances, { id: 'dispensado', label: 'O rei dispensou quem falava por nós', weight: -2, decay: 0.15, strata: ['camponeses', 'artesaos'] });
     return null;

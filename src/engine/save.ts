@@ -1,5 +1,6 @@
 // Versões do salvamento. Nunca renomear campo: cada versão nova ganha uma migração testada.
 import { createPeople, introducePeople } from './systems/elenco';
+import { openWeek } from './systems/triagem';
 import { SAVE_VERSION } from './types';
 import type { World } from './types';
 
@@ -12,7 +13,14 @@ function v1to2(w: Raw): Raw {
   return out;
 }
 
-const MIGRATIONS: Record<number, (w: Raw) => Raw> = { 1: v1to2 };
+/** v2 → v3: a triagem semanal. Os pedidos abertos entram na sala do trono da semana atual, até o limite. */
+function v2to3(w: Raw): Raw {
+  const out = { ...w, version: 3 } as unknown as World;
+  openWeek(out);
+  return out as unknown as Raw;
+}
+
+const MIGRATIONS: Record<number, (w: Raw) => Raw> = { 1: v1to2, 2: v2to3 };
 
 /** Lê um salvamento de qualquer versão conhecida. Retorna null se não for um mundo do Imperium. */
 export function migrate(raw: unknown): World | null {
