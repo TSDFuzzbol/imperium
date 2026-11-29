@@ -104,13 +104,14 @@ test('quem fica de fora cobra com frases diferentes, e a rede dos de baixo fala 
   const w = fresh(4);
   const said = new Set<string>();
   for (const id of ['ulric', 'teseu', 'lisandro'] as const) {
-    w.people[id].memory = [{ id: 'preterido:x', day: 0, label: 'x', weight: -7, other: 'ysolene' }];
+    w.people[id].memory = [{ id: 'preterido:x', day: 0, label: 'x', weight: -14, other: 'ysolene' }];
     w.people[id].met = 0; // mesma posição de partida: só a rotação muda
-    for (let k = 0; k < 3; k++) { w.people[id].memory.push({ ...w.people[id].memory[0], id: `preterido:${k}` }); said.add(opener(w, id)); }
+    for (let k = 0; k < 3; k++) { w.people[id].memory.push({ ...w.people[id].memory[0], id: `preterido:${k}` }); delete w.people[id].cobrou; said.add(opener(w, id)); }
   }
   assert.ok(said.size >= 3, JSON.stringify([...said]));
   for (const s of said) assert.match(s, /Dama Ysolène Vaelmont/);
-  w.people.brasia.memory = [{ id: 'preterido:brasia', day: 0, label: 'x', weight: -7, other: 'vhalmar' }];
+  w.people.brasia.memory = [{ id: 'preterido:brasia', day: 0, label: 'x', weight: -14, other: 'vhalmar' }];
+  w.people.brasia.met = 3; // começa a rotação pela frase própria dela
   assert.equal(opener(w, 'brasia'), 'Você recebeu o Duque Vhalmar Rhovar e eu fiquei na porta com o caldo esfriando.');
 });
 
@@ -120,7 +121,7 @@ test('quem abre cobrando a semana de fora tem no cartão a mesma lembrança', ()
   w.people.brasia.memory = [
     { id: 'preterido:brasia', day: 10, label: 'Você recebeu o Pardal e deixou "A Tia Brásia quer ver você" de fora', weight: -14, other: 'pardal' },
     { id: 'soube:pardal:x', day: 20, label: 'Soube pelo Pardal: algo', weight: -2 },
-    { id: 'preterido:carta', day: 30, label: 'Você recebeu o Duque Vhalmar Rhovar e deixou "A segunda carta" de fora', weight: -7, other: 'vhalmar' },
+    { id: 'preterido:carta', day: 30, label: 'Você recebeu o Duque Vhalmar Rhovar e deixou "A segunda carta" de fora', weight: -14, other: 'vhalmar' },
   ];
   const o = opener(w, 'brasia');
   assert.match(o, /Duque Vhalmar Rhovar/);
@@ -131,11 +132,27 @@ test('quem abre cobrando a semana de fora tem no cartão a mesma lembrança', ()
 // e quem já tinha se apresentado repetia a apresentação
 test('a cobrança da semana de fora só vale por 3 semanas, e ninguém se apresenta duas vezes', () => {
   const w = fresh(4);
-  w.people.teseu.memory = [{ id: 'preterido:tarifa', day: w.day, label: 'x', weight: -7, other: 'ulric' }];
+  w.people.teseu.memory = [{ id: 'preterido:tarifa', day: w.day, label: 'x', weight: -14, other: 'ulric' }];
   assert.match(opener(w, 'teseu'), /Ulric Daskar/);
   w.day += 30;
-  w.people.teseu.said = [];
+  w.people.teseu.said = []; delete w.people.teseu.cobrou;
   assert.doesNotMatch(opener(w, 'teseu'), /Ulric Daskar/, 'cobrou uma semana de um mês atrás');
   w.people.isaura.memory = []; w.people.isaura.met = 2; w.people.isaura.said = [];
   assert.equal(opener(w, 'isaura'), '', 'repetiu a apresentação');
+});
+
+// pedido do Tales: cerca de 40% das falas de abertura eram cobrança de quem ficou de fora
+test('ficar de fora uma vez não vira cobrança pelo nome; a segunda vez vira, e quem cobrou dá um tempo', () => {
+  const w = fresh(4);
+  const P = w.people.teseu;
+  P.memory = [{ id: 'preterido:tarifa', day: w.day, label: 'x', weight: -7, other: 'ulric' }]; P.said = []; P.met = 2;
+  assert.doesNotMatch(opener(w, 'teseu'), /Ulric Daskar/, 'cobrou pelo nome na primeira semana de fora');
+  assert.ok(memoLine(w, 'teseu')!.other === 'ulric', 'o "Lembra" do cartão esqueceu a semana de fora');
+  P.memory[0].weight = -14; P.said = [];
+  assert.match(opener(w, 'teseu'), /Ulric Daskar/, 'não cobrou na segunda vez no mesmo assunto');
+  assert.equal(P.cobrou, w.day);
+  w.day += 7; P.memory[0].day = w.day; P.said = [];
+  assert.doesNotMatch(opener(w, 'teseu'), /Ulric Daskar/, 'cobrou de novo uma semana depois');
+  w.day += 42; P.memory[0].day = w.day; P.said = [];
+  assert.match(opener(w, 'teseu'), /Ulric Daskar/, 'a pausa não acabou');
 });

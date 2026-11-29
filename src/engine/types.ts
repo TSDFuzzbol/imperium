@@ -252,6 +252,7 @@ export interface Person {
   memory: PersonMemory[];
   met: number; // quantas vezes esteve diante do soberano
   known: string[]; // segredos que esta pessoa já contou ao soberano
+  cobrou?: number; // dia da última cobrança pelo nome de outro (campo opcional: saves antigos não têm)
   said?: string[]; // últimas falas de abertura, para não repetir (campo opcional: saves antigos não têm)
 }
 

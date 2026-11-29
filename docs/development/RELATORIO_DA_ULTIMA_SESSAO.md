@@ -65,7 +65,7 @@ Consertos achados jogando um ano de novo:
 - Quem vai embora (Ulric aceita a dispensa, Isaura ou a Tia Brásia saem) agora vai mesmo: não pede mais nada pessoal, os assuntos do reino chegam por alguém sem nome, e as cartas de Teodoro passam a vir pela Muda.
 
 ## O que está fraco agora
-- Cerca de 40% das falas de abertura ainda são cobrança de quem ficou de fora. É a consequência direta de 3 pedidos e 2 lugares por semana.
+- ~~Cerca de 40% das falas de abertura eram cobrança~~ Resolvido no PR seguinte: a cobrança pelo nome agora exige a segunda vez de fora (ou mágoa anterior) e tem pausa de 42 dias. Caiu para ~15% (sementes 3, 4, 7 e 11). Na primeira vez, a mágoa aparece no "Lembra" e às vezes numa frase neutra de volta.
 - Com gente indo embora, as semanas vazias no segundo ano sobem para cerca de 20% a 25%.
 - Em Dornhelm e Caldris, quem traz o pedido é um mensageiro sem nome.
 - Um pedido que fica de fora volta toda semana até ser recebido ("A estrada de Veyra atola" apareceu 4 vezes). É a regra, mas cansa.
