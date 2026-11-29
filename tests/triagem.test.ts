@@ -64,7 +64,9 @@ test('quem fica de fora lembra de quem foi recebido no lugar e volta cobrando pe
     if (!back) continue;
     found = true;
     assert.ok(back.day - left.day <= 30, `voltou ${back.day - left.day} dias depois`);
-    assert.ok((back.opener ?? '').includes(PEOPLE_DATA[taken.person!].name), `cobra pelo nome: ${back.opener}`);
+    // na primeira vez a cobrança pelo nome fica no "Lembra" do cartão; a fala só acusa se acontecer de novo
+    const nome = PEOPLE_DATA[taken.person!].name;
+    assert.ok((back.opener ?? '').includes(nome) || (back.memo?.label ?? '').includes(nome), `lembra pelo nome: ${back.opener} / ${back.memo?.label}`);
     break;
   }
   assert.ok(found, 'nenhuma semente mostrou alguém voltando depois de ficar de fora');

@@ -81,9 +81,29 @@ export function quem(id: PersonId) {
 }
 /** Ficar de fora só vira cobrança na fala se foi há pouco (PROPOSTA): depois disso, a mágoa fica no humor. */
 const COBRA_DIAS = 21;
-function cobraSemana(w: World, m: PersonMemory | undefined): m is PersonMemory & { other: PersonId } {
+/** Uma semana de fora não basta para cobrar pelo nome: precisa ser a segunda vez no mesmo assunto ou a pessoa já estar magoada (PROPOSTA). */
+const COBRA_PESO = -10;
+/** Quem cobrou não cobra de novo tão cedo (PROPOSTA): a mágoa continua no humor e no "Lembra". */
+const COBRA_PAUSA = 42;
+const MOOD_BAD_BEFORE = 6; // mágoa anterior que já basta para cobrar na primeira vez (PROPOSTA)
+function recentPass(w: World, m: PersonMemory | undefined): m is PersonMemory & { other: PersonId } {
   return !!m && m.id.startsWith('preterido') && !!m.other && m.weight < 0 && w.day - m.day <= COBRA_DIAS;
 }
+function cobraSemana(w: World, id: PersonId, m: PersonMemory | undefined): m is PersonMemory & { other: PersonId } {
+  if (!recentPass(w, m)) return false;
+  const P = w.people[id];
+  if (P.cobrou !== undefined && w.day - P.cobrou < COBRA_PAUSA) return false;
+  // magoada já antes desta semana de fora (sem contar a própria espera)
+  return m.weight <= COBRA_PESO || disposition(w, id) - m.weight <= -MOOD_BAD_BEFORE;
+}
+/** Quem ficou de fora uma vez e volta sem acusar ninguém (PROPOSTA). */
+const BACK_LINES = [
+  'Voltei, Majestade. O assunto não mudou.',
+  'Semana passada não deu. Hoje eu trouxe o mesmo pedido.',
+  'Esperei a minha vez, Majestade. Ainda bem que ela chegou.',
+  'Não vim reclamar da espera. Vim porque o problema continua.',
+  'Disseram que o senhor estava ocupado. Eu também estou, então serei breve.',
+];
 /** Quem ficou de fora e cobra, nas pessoas sem frase própria (PROPOSTA). */
 const PASSED_LINES = [
   'Da última vez o senhor ficou do lado {de}. Eu esperei na antessala.',
@@ -147,12 +167,14 @@ export function opener(w: World, id: PersonId): string {
   const own = w.people[id].memory.filter((m) => !m.id.startsWith('soube:'));
   const last = own[own.length - 1];
   const mood = moodOf(w, id);
-  const cobra = cobraSemana(w, last);
+  const cobra = cobraSemana(w, id, last);
+  // ficou de fora uma vez só: volta sem acusar ninguém, uma visita sim e outra não (para não virar bordão)
+  const back = !cobra && recentPass(w, last) && (w.people[id].met + w.people[id].memory.length) % 2 === 0;
   // quem já se apresentou e não tem sentimento forte não repete a apresentação: entra direto no assunto
-  if (!cobra && mood === 'first' && w.people[id].met > 0) return '';
+  if (!cobra && !back && mood === 'first' && w.people[id].met > 0) return '';
   const L = cobra
-    ? (PEOPLE_DATA[id].passed ? [PEOPLE_DATA[id].passed!] : PASSED_LINES).map((t) => t.replace('{de}', de(last.other!)).replace('{quem}', quem(last.other!)).replace(/^./, (c) => c.toUpperCase()))
-    : PEOPLE_DATA[id].lines[mood];
+    ? [...(PEOPLE_DATA[id].passed ? [PEOPLE_DATA[id].passed!] : []), ...PASSED_LINES].map((t) => t.replace('{de}', de(last.other!)).replace('{quem}', quem(last.other!)).replace(/^./, (c) => c.toUpperCase()))
+    : back ? BACK_LINES : PEOPLE_DATA[id].lines[mood];
   // gira pelas falas do humor e não repete as últimas que a pessoa já disse
   const said = (w.people[id].said ??= []);
   const start = (w.people[id].met + w.people[id].memory.length) % L.length;
@@ -160,6 +182,7 @@ export function opener(w: World, id: PersonId): string {
   for (let k = 0; k < L.length; k++) { const c = L[(start + k) % L.length]; if (!said.includes(c)) { pick = c; break; } }
   if (!pick) return ''; // já disse tudo o que tinha para este humor: melhor calar do que repetir
   said.push(pick);
+  if (cobra) w.people[id].cobrou = w.day;
   if (said.length > SAID_KEEP) said.splice(0, said.length - SAID_KEEP);
   return forSovereign(w, pick);
 }
@@ -170,7 +193,7 @@ export function memoLine(w: World, id: PersonId): PersonMemory | null {
   if (!own.length) return null;
   // se a pessoa abre cobrando a semana em que ficou de fora, o cartão lembra a mesma coisa
   const lastOwn = own.filter((m) => !m.id.startsWith('soube:')).pop();
-  if (lastOwn && cobraSemana(w, lastOwn)) return lastOwn;
+  if (lastOwn && recentPass(w, lastOwn) && w.people[id].cobrou === w.day) return lastOwn;
   let best = own[own.length - 1];
   for (const m of own) if (Math.abs(m.weight) > Math.abs(best.weight) + 1) best = m;
   return best;
