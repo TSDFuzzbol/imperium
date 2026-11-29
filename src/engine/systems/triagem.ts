@@ -3,10 +3,9 @@
 // Quem fica de fora lembra de quem foi recebido no lugar dele e volta dias depois cobrando.
 // O resto espera na antessala e entra nas semanas seguintes, se não desistir antes.
 // Só regras: a tela lê `w.week` e `canReceive`.
-import { PEOPLE_DATA } from '../../data/elenco';
 import { remember } from '../core';
 import type { Dispatch, World } from '../types';
-import { lembrar } from './elenco';
+import { lembrar, quem } from './elenco';
 
 // ---------- calibração (todas PROPOSTA) ----------
 export const WEEK_DAYS = 7;
@@ -46,7 +45,7 @@ export function receive(w: World, d: Dispatch) {
 }
 
 /** Quem passa na frente na antessala, quando nada mais desempata (PROPOSTA). */
-const RANK: Record<string, number> = { fome: 0, ordem: 1, soldo: 2, colheita: 3, karsk: 4, tesouro: 5, liga: 6, tarifa: 7, igreja: 8, bento: 9, rosalva: 10, pardal: 11, brasia: 12, casa: 13 };
+const RANK: Record<string, number> = { fome: 0, ordem: 1, soldo: 2, colheita: 3, karsk: 4, tesouro: 5, liga: 6, tarifa: 7, igreja: 8, bento: 9, rosalva: 10, pardal: 11, brasia: 12, vhalmar: 6, ysolene: 7, casa: 13 };
 const rank = (d: Dispatch) => RANK[(d.topic ?? '').split(':')[0]] ?? 50;
 
 function priority(a: Dispatch, b: Dispatch) {
@@ -71,16 +70,16 @@ export function fillWeek(w: World) {
 /** Fecha a semana: quem estava na sala e não foi recebido fica de fora e lembra disso. */
 export function closeWeek(w: World) {
   const received = w.dispatches.filter((d) => w.week.received.includes(d.id));
-  const names = received.map((d) => (d.person ? PEOPLE_DATA[d.person].name : d.who.toLowerCase()));
+  const names = received.map((d) => (d.person ? quem(d.person) : d.letter ? 'uma carta' : d.who.toLowerCase()));
   for (const d of w.dispatches) {
     if (d.answered || d.week !== w.week.index || (d.hiddenUntil ?? 0) > w.day) continue;
     d.answered = true;
     d.passed = true;
     if (d.group) remember(w.groups[d.group].memory, { id: `preterido:${(d.topic ?? '').split(':')[0]}`, label: 'O soberano preferiu ouvir outros', weight: -3, decay: 0.1, strata: [] });
     if (!d.person) continue;
-    const other = received.find((r) => r.person && r.person !== d.person);
+    const other = received.find((r) => r.person && r.person !== d.person && !r.letter); // carta não ocupa a antessala
     lembrar(w, d.person, other
-      ? { id: `preterido:${(d.topic ?? '').split(':')[0]}`, label: `Você recebeu ${PEOPLE_DATA[other.person!].name} e deixou "${d.title}" de fora`, weight: PASSED_WEIGHT, other: other.person }
+      ? { id: `preterido:${(d.topic ?? '').split(':')[0]}`, label: `Você recebeu ${quem(other.person!)} e deixou "${d.title}" de fora`, weight: PASSED_WEIGHT, other: other.person }
       : { id: `preterido:${(d.topic ?? '').split(':')[0]}`, label: names.length ? `Você recebeu ${names.join(' e ')} e deixou "${d.title}" de fora` : `Você não recebeu ninguém e deixou "${d.title}" de fora`, weight: names.length ? PASSED_WEIGHT : NOBODY_WEIGHT });
   }
 }

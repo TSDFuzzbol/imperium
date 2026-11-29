@@ -3,7 +3,7 @@
 // Testes ativos: opções "[Habilidade, 35%]" nas audiências, com efeito real na simulação.
 import { HOUSES, PROV_DATA } from '../data/eldoria';
 import { chron, clamp, fact, remember } from './core';
-import { rand } from './rng';
+import { rand, talkRng } from './rng';
 import { checkMod } from './systems/elenco';
 import { SKILLS } from './types';
 import type { CheckResult, Dispatch, GroupId, HouseId, Laco, Oficio, ProvId, SkillId, Voice, World } from './types';
@@ -55,7 +55,7 @@ export function chanceOf(skill: number, mod: number, dc: number) {
   for (let r = 2; r <= 12; r++) if (r === 12 || (r !== 2 && r + skill + mod >= dc)) ok += TWO_D6[r];
   return clamp(ok / 36, 0.03, 0.97);
 }
-function roll2d6(w: World) { return 1 + Math.floor(rand(w.rng) * 6) + 1 + Math.floor(rand(w.rng) * 6); }
+function roll2d6(w: World, st = w.rng) { return 1 + Math.floor(rand(st) * 6) + 1 + Math.floor(rand(st) * 6); }
 
 // ---------- testes ativos ----------
 interface CheckDef {
@@ -232,12 +232,12 @@ export function attachVoices(w: World, d: Dispatch) {
   const { topic, param } = splitTopic(d);
   const out: Voice[] = [];
   for (const v of VOICES[topic] ?? []) {
-    if (roll2d6(w) + skillOf(w, v.skill) >= v.dc && out.length < 2) out.push({ skill: v.skill, text: v.text(w, d, param) });
+    if (roll2d6(w, talkRng(w)) + skillOf(w, v.skill) >= v.dc && out.length < 2) out.push({ skill: v.skill, text: v.text(w, d, param) });
   }
   // a memória de criado cala com o tempo de trono
-  if (rand(w.rng) < clamp(0.6 - w.day / 900, 0.08, 0.6)) {
+  if (rand(talkRng(w)) < clamp(0.6 - w.day / 900, 0.08, 0.6)) {
     const lines = MEMORIA[w.sovereign.oficio];
-    out.push({ skill: 'memoria', text: lines[Math.floor(rand(w.rng) * lines.length)] });
+    out.push({ skill: 'memoria', text: lines[Math.floor(rand(talkRng(w)) * lines.length)] });
   }
   d.voices = out;
 }
