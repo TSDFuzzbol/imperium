@@ -19,4 +19,4 @@ Opção 2. `src/engine/save.ts` tem `migrate(raw)`: aplica migrações em ordem 
 - O resto do módulo E1 (vários espaços, orçamento dos Fios) continua pendente.
 
 ## Histórico
-- **v3 (29/11/2026):** `sovereign.brasao` (id de `src/data/brasoes.ts`). Migração `2 → 3` põe `'trigo'` (coroa e trigo) nas partidas antigas. Teste em `tests/criacao.test.ts`.
+- **v4 (29/11/2026):** `sovereign.brasao` (id de `src/data/brasoes.ts`). Migração `3 → 4` põe `'trigo'` (coroa e trigo) nas partidas antigas. Teste em `tests/criacao.test.ts`.

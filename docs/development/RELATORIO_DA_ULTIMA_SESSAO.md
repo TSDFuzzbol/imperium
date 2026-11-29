@@ -8,7 +8,7 @@
 ## O que foi feito
 - **Criação em cena** (`src/ui/creation.ts`, `src/ui/creation.css`): o jogo abre no quarto de Teodoro III à noite (maquete nova `assets/cenas/leito.png`, mesmo pipeline e paleta das salas). Cada escolha é uma resposta ao rei: quem você era, por que ele gostava de você, de onde você veio, o que sabe fazer. Teodoro responde a cada escolha com uma fala própria. Ele morre antes do amanhecer (cena escurecida); de manhã vem o espelho (aparência e nome), o arauto no gabinete (12 brasões) e a coroação na sala do trono.
 - **Retrato pixel do soberano** (`src/ui/pixelPortrait.ts`): busto 40×48 desenhado por regras, com pele, cabelo, corte (5 para rei, 4 para rainha: solto, trança, coque, curto), barba, rosto, cicatriz, idade (rugas e grisalho), coroa e manto real com arminho.
-- **Brasão**: `sovereign.brasao` (save v3, migração 2 → 3 com 'trigo'). O brasão aparece na crônica da coroação.
+- **Brasão**: `sovereign.brasao` (save v4, migração 3 → 4 com 'trigo'). O brasão aparece na crônica da coroação.
 - Mecânica mantida: ofícios, laços, origem, 6 pontos de habilidade sobre a base, traços.
 - `tools/audit.cjs` e `tools/playtest.cjs` passam pela criação nova (o macaco também aperta Voltar e digita nomes estranhos).
 
@@ -25,3 +25,7 @@
 
 ## Próximo passo
 Tales jogar a criação no celular e dizer o que trocar.
+
+---
+
+_Na mesma data, a thread "Dar gente com memória" entrou com a triagem semanal (PR #9, save v3). Por isso o brasão ficou no save v4._

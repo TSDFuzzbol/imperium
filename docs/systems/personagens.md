@@ -38,3 +38,12 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 - Os chefes de casa quase não têm cena própria.
 - Isaura e Otaviano não têm grupo, então a memória deles não entra na aceitação.
 - Faltam ~28 pessoas da fatia vertical, o Conselho completo e a regra de execução de ordens (P2).
+
+## 7. Triagem semanal (29/11/2026, PROPOSTA) · `src/engine/systems/triagem.ts`, `tests/triagem.test.ts`
+- Os pedidos nascem na **antessala**. A cada 7 dias abre uma semana, e até **3 pedidos** entram na sala do trono. Um urgente pode entrar como quarto. A mesma pessoa não entra duas vezes na mesma semana.
+- Ordem de entrada: urgentes, depois os adiados, depois quem vence antes, depois uma ordem de assuntos (fome, motins, soldo, colheita, Karsk…).
+- O soberano **recebe no máximo 2 pessoas por semana**. Responder num cartão (qualquer opção, pedir paciência, gesto ou teste) gasta um lugar. Dispensar e adiar não gastam: dispensar abre espaço para o próximo da antessala, e adiar devolve o pedido à antessala por 10 dias.
+- Quando a semana vira, quem estava na sala e não foi recebido **fica de fora**. A lembrança cita quem foi recebido no lugar (−7) ou que ninguém foi recebido (−6), e o grupo da pessoa também lembra (−3). O assunto volta em 10 dias, se o motivo ainda existir, e a pessoa abre a fala cobrando: "Da última vez o senhor ficou do lado de …".
+- A ordem dos custos segue a regra antiga do tutorial: pedir paciência ofende menos que dispensar, e dispensar ofende menos que ficar de fora.
+- Os pedidos também nascem toda semana, e não só no fim do mês. O descanso de cada assunto evita repetição.
+- Save versão 3 (`World.week`). A migração põe os pedidos abertos na semana atual.

@@ -1,5 +1,6 @@
 // Versões do salvamento. Nunca renomear campo: cada versão nova ganha uma migração testada.
 import { createPeople, introducePeople } from './systems/elenco';
+import { openWeek } from './systems/triagem';
 import { SAVE_VERSION } from './types';
 import type { World } from './types';
 
@@ -12,13 +13,20 @@ function v1to2(w: Raw): Raw {
   return out;
 }
 
-/** v2 → v3 (29/11/2026): o soberano ganha brasão. Partidas antigas ficam com o padrão, coroa e trigo. */
+/** v2 → v3: a triagem semanal. Os pedidos abertos entram na sala do trono da semana atual, até o limite. */
 function v2to3(w: Raw): Raw {
-  const sov = (w.sovereign ?? {}) as Record<string, unknown>;
-  return { ...w, version: 3, sovereign: { ...sov, brasao: typeof sov.brasao === 'string' ? sov.brasao : 'trigo' } };
+  const out = { ...w, version: 3 } as unknown as World;
+  openWeek(out);
+  return out as unknown as Raw;
 }
 
-const MIGRATIONS: Record<number, (w: Raw) => Raw> = { 1: v1to2, 2: v2to3 };
+/** v3 → v4 (29/11/2026): o soberano ganha brasão. Partidas antigas ficam com o padrão, coroa e trigo. */
+function v3to4(w: Raw): Raw {
+  const sov = (w.sovereign ?? {}) as Record<string, unknown>;
+  return { ...w, version: 4, sovereign: { ...sov, brasao: typeof sov.brasao === 'string' ? sov.brasao : 'trigo' } };
+}
+
+const MIGRATIONS: Record<number, (w: Raw) => Raw> = { 1: v1to2, 2: v2to3, 3: v3to4 };
 
 /** Lê um salvamento de qualquer versão conhecida. Retorna null se não for um mundo do Imperium. */
 export function migrate(raw: unknown): World | null {

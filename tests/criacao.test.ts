@@ -35,11 +35,11 @@ test('o brasão escolhido fica no mundo e aparece na crônica da coroação', ()
   assert.equal(BRASOES.length, 12);
 });
 
-test('save v2 (sem brasão) migra para v3 com coroa e trigo e segue determinístico', () => {
+test('save v3 (sem brasão) migra para v4 com coroa e trigo e segue determinístico', () => {
   const w = createWorld(8);
   bootstrap(w);
   const raw = JSON.parse(JSON.stringify(w));
-  raw.version = 2; delete raw.sovereign.brasao;
+  raw.version = 3; delete raw.sovereign.brasao;
   const a = migrate(structuredClone(raw))!, b = migrate(structuredClone(raw))!;
   assert.equal(a.version, SAVE_VERSION);
   assert.equal(a.sovereign.brasao, 'trigo');

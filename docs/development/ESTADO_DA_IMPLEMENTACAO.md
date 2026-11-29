@@ -16,7 +16,7 @@ Desde 29/11/2026 existe um **elenco mínimo de 12 pessoas com nome e memória** 
 |---|---|---|---|---|
 | Relógio (dias corridos, ciclo mensal) | `src/engine/sim.ts`, `core.ts` | CONFIRMADO (D4); calendário 12×30 e início em 12/03/1427 são PROPOSTA | IMPLEMENTADO | TESTADO |
 | RNG determinístico e sementes | `src/engine/rng.ts` | CONFIRMADO (princípio 11) | IMPLEMENTADO | TESTADO (2 e 10 anos) |
-| Estado do mundo serializável | `src/engine/types.ts`, `world.ts` | CONFIRMADO (motor separado da UI) | IMPLEMENTADO, `version: 2` com migração v1→v2 (`src/engine/save.ts`) | TESTADO (salvar e carregar no meio; save v1 real migra e segue determinístico) |
+| Estado do mundo serializável | `src/engine/types.ts`, `world.ts` | CONFIRMADO (motor separado da UI) | IMPLEMENTADO, `version: 4` com migrações v1→v2→v3→v4 (`src/engine/save.ts`) | TESTADO (salvar e carregar no meio; save v1 real migra e segue determinístico) |
 | Os Fios (log de causalidade) | `src/engine/core.ts` (`fact`, `pruneFacts`) | PROPOSTA (12.3) | IMPLEMENTADO | TESTADO (cadeias; integridade em 10 anos) |
 | Crônica | `core.ts` (`chron`), `sim.ts` | PROPOSTA | IMPLEMENTADO (guarda as últimas 400 entradas) | Parcial |
 | Clima e colheita | `systems/economy.ts` | PROPOSTA | IMPLEMENTADO | TESTADO (seca → colheita → preço) |
@@ -28,11 +28,11 @@ Desde 29/11/2026 existe um **elenco mínimo de 12 pessoas com nome e memória** 
 | Karsk (único vizinho ativo) | `systems/karsk.ts` | PROPOSTA | IMPLEMENTADO, com problema: tropas crescem sem limite (ver RESULTADOS) | Só integridade |
 | Decretos compostos (12 verbos) | `src/engine/decrees.ts` | Base CONFIRMADA (D3); verbos e efeitos PROPOSTA | IMPLEMENTADO; ordens viajam pelas estradas; executor não distorce nem sabota ainda | TESTADO (ordem só vale quando chega) |
 | Relatórios com atraso, fonte e certeza; despachos | `src/engine/reports.ts` | PROPOSTA (12.4) | IMPLEMENTADO | Parcial |
-| Elenco: 12 pessoas com memória (falas, testes, aceitação do grupo, segredo da rede) | `src/data/elenco.ts`, `src/engine/systems/elenco.ts` | PROPOSTA (nomes revistos pelo Tales em 29/11; regras ainda PROPOSTA) | IMPLEMENTADO; as pessoas reagem, mas não agem sozinhas | TESTADO (`tests/elenco.test.ts`, inclui efeito visível em 30 dias) |
+| Elenco: 12 pessoas com memória (falas, testes, aceitação do grupo, segredo da rede) | `src/data/elenco.ts`, `src/engine/systems/elenco.ts` | PROPOSTA (nomes revistos pelo Tales em 29/11; regras ainda PROPOSTA) | IMPLEMENTADO; as pessoas reagem, mas não agem sozinhas; triagem semanal (3 pedidos, 2 recebidos) desde 29/11 | TESTADO (`tests/elenco.test.ts`, inclui efeito visível em 30 dias) |
 | Habilidades do soberano, vozes e testes 2d6 em % | `src/engine/skills.ts` | Nomes, % e 2d6 CONFIRMADOS; efeitos PROPOSTA | IMPLEMENTADO | TESTADO |
 | Criação do soberano em cena (leito de Teodoro, ofício, laço, origem, habilidades, espelho, brasão, coroação) | `src/ui/creation.ts`, `creation.css`, `world.ts` | Refazer aprovado pelo Tales (29/11); fluxo, falas e efeitos PROPOSTA | IMPLEMENTADO | TESTADO (brasão e migração em `tests/criacao.test.ts`); auditoria e teste do macaco passam pela criação |
 | Retrato do soberano em pixel art (40×48, por regras) | `src/ui/pixelPortrait.ts` | PROPOSTA | IMPLEMENTADO na criação; cabeçalho e trono ainda usam o retrato SVG | TESTADO (determinístico, todas as combinações) |
-| Escolha do brasão (12 opções) | `src/data/brasoes.ts`, `src/ui/creation.ts` | Lista PROPOSTA | IMPLEMENTADO; fica em `sovereign.brasao` (save v3) e entra na crônica | TESTADO |
+| Escolha do brasão (12 opções) | `src/data/brasoes.ts`, `src/ui/creation.ts` | Lista PROPOSTA | IMPLEMENTADO; fica em `sovereign.brasao` (save v4) e entra na crônica | TESTADO |
 | Interface: Salão, Reino (mapa), Crônica, Mesa, Fios, tutorial | `src/ui/` | Estrutura de telas PROPOSTA (12.2) | IMPLEMENTADO (um arquivo `app.ts` de 765 linhas) | `tools/audit.cjs`, `tools/playtest.cjs` (manuais) |
 | Retratos pintados em SVG | `src/ui/portrait.ts` | Estilo PROPOSTA (`docs/design/ART_STYLE.md`) | IMPLEMENTADO | Visual, manual |
 | Arte dos cômodos em pixel art isométrica (6 salas, 180×320, paleta de 32 cores) | `assets/salas/` | Estilo CONFIRMADO (29/11); cômodos e funções PROPOSTA | Só as imagens; ainda não aparecem no jogo | Visual, manual |

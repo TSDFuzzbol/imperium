@@ -90,6 +90,7 @@ export function createWorld(seed: number, sovereign: Sovereign = DEFAULT_SOVEREI
     orders: [], facts: {}, factIndex: {}, seq: 0,
     chronicle: [], dispatches: [], reports: {}, pendingReports: [], log: [], pauseRequest: null, flows: [],
     people: createPeople(),
+    week: { index: 0, received: [] },
   };
 
   // A terra natal lembra do soberano como "um dos nossos"

@@ -55,9 +55,10 @@ export function lembrar(w: World, id: PersonId, m: OptionMemory & { id: string }
   if (same) {
     same.weight = clamp(same.weight + m.weight, -CAP, CAP);
     same.day = w.day; same.label = m.label; same.grave = same.grave || m.grave;
+    if (m.other) same.other = m.other;
     P.memory.splice(P.memory.indexOf(same), 1);
     P.memory.push(same);
-  } else P.memory.push({ id: m.id, day: w.day, label: m.label, weight: m.weight, grave: m.grave });
+  } else P.memory.push({ id: m.id, day: w.day, label: m.label, weight: m.weight, grave: m.grave, ...(m.other ? { other: m.other } : {}) });
   if (P.memory.length > KEEP) P.memory.splice(0, P.memory.length - KEEP);
   const f = personFact(w, id);
   P.memory[P.memory.length - 1].fact = f;
@@ -67,6 +68,13 @@ export function lembrar(w: World, id: PersonId, m: OptionMemory & { id: string }
   return f;
 }
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** "de Ulric Daskar", "da Tia Brásia", "do Pardal", conforme o nome. */
+function de(id: PersonId) {
+  const n = PEOPLE_DATA[id].name;
+  if (/^(Tia|Madre|Dama)\b/.test(n)) return `da ${n}`;
+  if (/^(Duque|Pardal)\b/.test(n)) return `do ${n}`;
+  return `de ${n}`;
+}
 
 function personFact(w: World, id: PersonId): string {
   const D = PEOPLE_DATA[id];
@@ -113,6 +121,10 @@ export function moodOf(w: World, id: PersonId): 'first' | 'good' | 'bad' {
 
 /** A primeira frase da pessoa, escolhida pela memória (sem sorteio, para não mexer no RNG). */
 export function opener(w: World, id: PersonId): string {
+  // quem ficou de fora da última vez cobra pelo nome de quem foi recebido no lugar
+  const own = w.people[id].memory.filter((m) => !m.id.startsWith('soube:'));
+  const last = own[own.length - 1];
+  if (last?.id.startsWith('preterido') && last.other && last.weight < 0) return forSovereign(w, `Da última vez o senhor ficou do lado ${de(last.other)}. Eu esperei na antessala.`);
   const L = PEOPLE_DATA[id].lines[moodOf(w, id)];
   return forSovereign(w, L[(w.people[id].met + w.people[id].memory.length) % L.length]);
 }

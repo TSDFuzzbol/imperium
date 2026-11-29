@@ -62,7 +62,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
     id: 'clemencia', name: 'Madre Clemência de Vey', short: 'a madre', role: 'Voz da Ordem da Fé na corte', prov: 'esteren', face: 'clerigo', female: true, age: 63,
     group: 'igreja', wants: 'A Ordem dentro do governo', fears: 'Um soberano sem unção fazendo leis', links: [],
     lines: {
-      first: ['Clemência, do Mosteiro de Vey. A Ordem reza pelo senhor. Ainda não sabe o que pedir.'],
+      first: ['Clemência, do Mosteiro de Vey. Venho em nome dos que rezam, e eles não têm pressa nenhuma.'],
       good: ['A Ordem lembra da sua generosidade nas orações da manhã.'],
       bad: ['A Ordem esperou, Majestade. A paciência também é um sacramento, mas tem fim.'],
     },

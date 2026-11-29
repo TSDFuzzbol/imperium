@@ -8,6 +8,7 @@ import { groupName, RUNG_NAMES } from '../engine/systems/politics';
 import { createWorld } from '../engine/world';
 import { migrate } from '../engine/save';
 import { disposition, memoLine } from '../engine/systems/elenco';
+import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
 import type { CheckResult, ChronEntry, Decree, Dispatch, HouseId, ProvId, Sovereign, World } from '../engine/types';
@@ -151,16 +152,17 @@ function quoteText(d: Dispatch) {
 function dispatchCard(w: World, d: Dispatch) {
   const mood = d.group ? w.groups[d.group]?.acceptance ?? 0 : -10;
   const who = speaker(w, d, mood);
+  const busy = canReceive(w, d); // a semana já não tem lugar para receber esta pessoa
   const opts = d.options.map((o) => {
     const c = o.decree.verb === 'esperar' ? 0 : cost(w, o.decree);
-    const dis = c > w.treasury.coin + 0.5;
-    return `<button class="opt ${o.decree.verb === 'esperar' ? 'wait' : ''}" ${dis ? 'disabled' : ''} data-a="decree" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}</button>`;
+    const dis = !!busy || c > w.treasury.coin + 0.5;
+    return `<button class="opt ${o.decree.verb === 'esperar' ? 'wait' : ''}" ${dis ? 'disabled' : ''} data-a="decree" data-d="${esc(d.id)}" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}</button>`;
   });
   // testes: só a chance em porcentagem; uma tentativa por audiência
   const checks = dispatchChecks(w, d).map((c) => {
     const p = Math.round(c.chance * 100);
     const tone = p >= 70 ? 'hi' : p >= 40 ? 'mid' : 'lo';
-    return `<button class="opt check ${tone}" data-a="decree" data-v='${esc(JSON.stringify({ verb: 'persuadir', dispatch: d.id, check: c.id }))}'>
+    return `<button class="opt check ${tone}" ${busy ? 'disabled' : ''} data-a="decree" data-d="${esc(d.id)}" data-v='${esc(JSON.stringify({ verb: 'persuadir', dispatch: d.id, check: c.id }))}'>
       <span class="ck-tag">${esc(SKILL_DATA[c.skill].name)} · <b>${p}%</b></span><span>${esc(c.label)}</span></button>`;
   });
   const wi = d.options.findIndex((o) => o.decree.verb === 'esperar');
@@ -174,6 +176,7 @@ function dispatchCard(w: World, d: Dispatch) {
       ${who.memo}
       <p class="quote">${esc(quoteText(d))}</p>
       ${voices ? `<div class="voices">${voices}</div>` : ''}
+      ${busy ? `<p class="lotado">${esc(busy)}</p>` : ''}
       <div class="opts">${allOpts}</div>
       <div class="disp-act">
         <button data-a="decree" data-v='${esc(JSON.stringify({ verb: 'adiar', dispatch: d.id }))}' ${d.postponed ? 'disabled' : ''}>${d.postponed ? 'Já adiada' : `Adiar ${POSTPONE_DAYS} dias`}</button>
@@ -211,7 +214,17 @@ function ordersBlock(w: World) {
 
 /** Audiências que aparecem no Salão: abertas e não adiadas. */
 function visibleDispatches(w: World) {
-  return w.dispatches.filter((d) => !d.answered && !((d.hiddenUntil ?? 0) > w.day));
+  return weekDispatches(w);
+}
+/** A linha da semana: quantos já foram recebidos, quem espera e quando a semana vira. */
+function weekLine(w: World) {
+  const got = w.week.received.length;
+  const wait = antessala(w).length;
+  const turn = fmtDate((w.week.index + 1) * WEEK_DAYS, false);
+  const head = got >= SLOTS
+    ? `Você já recebeu ${SLOTS} pessoas esta semana. Quem sobrou fica de fora em ${turn}, e vai lembrar disso.`
+    : `Esta semana você pode receber ${SLOTS - got === 1 ? 'mais uma pessoa' : `${SLOTS - got} pessoas`}. Quem não for recebido até ${turn} fica de fora e lembra.`;
+  return `<p class="semana">${head}${wait ? ` ${wait === 1 ? 'Mais uma pessoa espera' : `Mais ${wait} pessoas esperam`} na antessala.` : ''}</p>`;
 }
 
 function renderSalao(w: World) {
@@ -228,6 +241,7 @@ function renderSalao(w: World) {
       <div class="sk-grid">${(Object.keys(ATTR_NAMES) as (keyof typeof ATTR_NAMES)[]).map((a) => `<div><h4>${ATTR_NAMES[a]}</h4>${SKILLS.filter((k) => SKILL_DATA[k].attr === a).map((k) => `<p><span>${SKILL_DATA[k].name}</span>${pips(skillOf(w, k))}</p>`).join('')}</div>`).join('')}</div>
     </details>
     <section class="card"><h2>Pedem audiência <span class="count">${open.length}</span></h2>
+      ${weekLine(w)}
       ${open.length ? open.map((d) => dispatchCard(w, d)).join('') : '<p class="empty">Ninguém espera por você agora. Deixe o tempo correr.</p>'}
       ${later.length ? `<p class="later">${later.length === 1 ? `Uma audiência adiada volta em ${fmtDate(later[0].hiddenUntil!, false)}` : `${later.length} audiências adiadas. A primeira volta em ${fmtDate(Math.min(...later.map((d) => d.hiddenUntil!)), false)}`}.</p>` : ''}
     </section>
@@ -586,7 +600,7 @@ function onClick(e: Event) {
     case 'decree': {
       if (!w) return;
       const d = JSON.parse(v) as Decree;
-      const err = issue(w, { decree: d, publico: true });
+      const err = issue(w, { decree: d, publico: true, ...(el.dataset.d ? { dispatch: el.dataset.d } : {}) });
       if (d.verb === 'persuadir' && !err && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
       S.toast = err ?? (d.verb === 'esperar' ? 'Você pediu paciência.' : d.verb === 'adiar' ? `Audiência adiada por ${POSTPONE_DAYS} dias.` : d.verb === 'dispensar' ? 'Audiência dispensada. Quem pediu não gostou.' : `Assinado: ${describe(d)}.`);
       save();

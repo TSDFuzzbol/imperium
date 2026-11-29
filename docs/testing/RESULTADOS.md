@@ -41,3 +41,11 @@ Como reproduzir: `npx tsx --test tests/longrun.test.ts` e `npx tsx tools/semente
 | `tools/audit.cjs` 390×844 e 360×640 | Sem erros nem transbordo. Ficam 2 avisos antigos na Mesa |
 | `tools/playtest.cjs` sementes 7, 21, 99 | Sem erros |
 | Passada só nas audiências, sementes 3, 8, 13 | 117 cliques, sem erros nem texto quebrado |
+
+## 29/11/2026 — triagem semanal
+| Verificação | Resultado |
+|---|---|
+| `tests/triagem.test.ts` | 7 de 7 |
+| Efeito visível em 30 dias | 127 de 127 |
+| Auditoria 390×844 e 360×640 | Sem erros nem transbordo. Ficam os 2 avisos antigos da Mesa |
+| Passada nas audiências, sementes 3, 8, 13 | 126 cliques, sem erros |

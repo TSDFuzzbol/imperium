@@ -10,6 +10,7 @@ import { lowerHumor, lowerHunger, totalPop } from './systems/people';
 import { groupName } from './systems/politics';
 import { attachVoices } from './skills';
 import { DEFAULT_MEM, SECRET_OTAVIANO, knows, onAnswer, opener } from './systems/elenco';
+import { PASSED_REST } from './systems/triagem';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -68,7 +69,7 @@ function restTopics(w: World) {
   for (const d of w.dispatches) {
     if (!d.answered || d.rested || !d.topic) continue;
     d.rested = true;
-    (w.topicRest ??= {})[d.topic] = w.day + (REST[d.topic.split(':')[0]] ?? 60);
+    (w.topicRest ??= {})[d.topic] = w.day + (d.passed ? PASSED_REST : (REST[d.topic.split(':')[0]] ?? 60));
   }
 }
 
@@ -79,7 +80,7 @@ export function makeDispatches(w: World) {
     if (hasOpen(w, topic) || topicResting(w, topic)) return;
     const ok = d.options.filter((o) => o.decree.verb === 'esperar' || cost(w, o.decree) <= w.treasury.coin);
     if (!ok.length) return;
-    const id = `d:${topic}:${mi}`;
+    const id = `d:${topic}:${w.day}`;
     for (const o of ok) if (o.decree.verb === 'esperar') o.decree = { verb: 'esperar', dispatch: id };
     for (const o of ok) if (o.decree.verb === 'gesto') o.decree = { ...o.decree, dispatch: id };
     const disp: Dispatch = { ...d, options: ok, id, topic, day: w.day, expires: w.day + 25, answered: false };
@@ -208,10 +209,10 @@ export function makeDispatches(w: World) {
   for (const h of Object.values(HOUSES)) {
     const g = w.groups[`casa:${h.id}`];
     if (!g.present) add(`casa:${h.id}`, {
-      who: 'Mestre de cerimônias', face: 'nobre', prov: h.prov, group: g.id, urgent: false, fact: latest(w, `grupo:${g.id}`),
+      who: 'Mestre de cerimônias', ...(h.id === 'rhovar' ? { person: 'vhalmar' as const } : h.id === 'vaelmont' ? { person: 'ysolene' as const } : {}), face: 'nobre', prov: h.prov, group: g.id, urgent: false, fact: latest(w, `grupo:${g.id}`),
       title: `A ${h.name} não está na corte`,
       text: `"A ${h.name} não mandou ninguém para a homenagem. A corte repara nas cadeiras vazias, Majestade."`,
-      options: [{ label: `Convocar a ${h.name}`, decree: { verb: 'convocar_casa', house: h.id } }, wait],
+      options: [{ label: `Convocar a ${h.name}`, decree: { verb: 'convocar_casa', house: h.id }, mem: { label: 'Você mandou chamar a casa à corte', weight: 1 } }, { ...wait, mem: { label: 'Você deixou a ausência da casa sem resposta', weight: -2 } }],
     });
   }
 
