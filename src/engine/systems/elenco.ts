@@ -5,6 +5,7 @@
 //   3. a aceitação do grupo que a escuta (uma causa a mais, visível nos Fios).
 // Quem a conhece também fica sabendo, mais fraco.
 import { PEOPLE_DATA } from '../../data/elenco';
+import { PEDIDOS } from '../../data/pedidos';
 import { HOUSES } from '../../data/eldoria';
 import { chron, clamp, fact, fmtMonth, latest, remember, sum } from '../core';
 import { PEOPLE } from '../types';
@@ -291,3 +292,21 @@ export const GESTURES: Record<string, Gesture> = {
     },
   },
 };
+
+// pedidos pessoais do elenco viram gestos: o efeito de cada resposta vem dos dados (src/data/pedidos.ts)
+for (const p of PEDIDOS) p.options.forEach((o, i) => {
+  GESTURES[`pedido:${p.id}:${i}`] = {
+    cost: o.cost ?? 0,
+    apply: (w, d) => {
+      if (i === 0) d.granted = true;
+      const f = lembrar(w, p.person, { id: p.id, ...o.mem });
+      if (o.gain) w.treasury.coin += o.gain;
+      if (o.grain) w.granary += o.grain;
+      for (const [g, label, weight] of o.groups ?? []) groupMem(w, g, p.id, label, weight, f);
+      for (const [id, label, weight] of o.people ?? []) lembrar(w, id, { id: p.id, label, weight }, false);
+      if (o.morale) { const g = w.provinces[o.morale[0]].garrison; g.morale = clamp(g.morale + o.morale[1], 0, 1); }
+      if (o.grievance) remember(w.provinces[o.grievance[0]].grievances, { id: p.id, label: o.grievance[1], weight: o.grievance[2], decay: 0.1, strata: ['camponeses', 'artesaos'], fact: f });
+      if (o.chron) chron(w, { kind: 'reinado', weight: 1, fact: f, title: o.chron.title, text: forSovereign(w, o.chron.text) });
+    },
+  };
+});

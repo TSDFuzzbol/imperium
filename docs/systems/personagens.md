@@ -57,3 +57,11 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 - Nomes com título entram com artigo ("Você recebeu a Dama Ysolène Vaelmont"). "Soube por o Meia-Orelha" virou "Soube pelo Meia-Orelha". Carta não conta como "recebeu alguém no lugar".
 - Opções que já não valem (sem dinheiro, oferta da Liga já aceita) ficam apagadas no cartão.
 - O que só aparece na tela usa um sorteio à parte (ADR-0010).
+
+## 9. Pedidos pessoais e visitas (29/11/2026, PROPOSTA) · `src/data/pedidos.ts`, `tests/pedidos.test.ts`
+- Cada pessoa traz pedidos do mundo dela: as viúvas e as lanças de Ulric, a semente e a estrada de Isaura, o farol e as velas estranhas de Teseu, o jantar e a moeda cortada de Lisandro, o orfanato e a missa da Madre, os livros do tesoureiro, o sobrinho e a festa da Tia Brásia, as letras do Pardal, a filha da Muda, o moinho de Bento, a caçada do duque e o baile da Dama. São 18 pedidos.
+- **Visitas** nascem do que a pessoa sente. Com estima ≥ 6, ela vem retribuir: Ulric traz os homens para a revista, Isaura acha grão escondido, os armadores mandam uma bolsa, e assim por diante (8 pessoas). Com mágoa ≤ −5, ela vem cobrar: Ulric pede dispensa, Isaura ameaça largar o cargo, a Tia Brásia arruma a trouxa, a Madre ameaça os púlpitos (4 pessoas). Visita passa na frente dos pedidos comuns.
+- Entram só quando há menos de 4 pedidos de pé (sala + antessala), primeiro de quem faz mais tempo que não aparece, e nunca dois da mesma pessoa ao mesmo tempo. A primeira semana é só da coroação.
+- Atendido não volta (o farol consertado fica consertado), a não ser coisas que se repetem, como festa, baile, caçada, jantar e missa (200 a 300 dias). Recusado volta em 120 dias. Visita volta em 90 a 120 dias.
+- Cada resposta é um gesto com efeito real: dinheiro, grão, moral da guarnição, humor do povo da província, aceitação dos grupos, memória de outras pessoas e, às vezes, a Crônica.
+- Medição: jogando com 2 respostas por semana, as semanas vazias no primeiro semestre caíram de cerca de 2 em 3 para cerca de 1 em 6. **Ainda fraco:** do segundo semestre em diante, cerca de metade das semanas fica vazia, porque os pedidos escritos à mão acabam. A saída de verdade são pedidos que nascem do estado do mundo com números diferentes a cada vez.
