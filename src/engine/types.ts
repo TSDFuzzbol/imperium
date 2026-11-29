@@ -226,6 +226,7 @@ export interface Sovereign {
   traits: string[];
   look: { skin: number; hair: number; hairStyle: number; beard: number; scar: boolean; build: number };
   skills?: Record<SkillId, number>; // 1..6; saves antigos não têm, e caem na base do ofício
+  brasao?: string; // id em src/data/brasoes.ts; save v4+. Sem valor = 'trigo'
 }
 
 export const PEOPLE = ['ulric', 'isaura', 'teseu', 'lisandro', 'clemencia', 'otaviano', 'brasia', 'pardal', 'rosalva', 'bento', 'vhalmar', 'ysolene'] as const;
@@ -250,10 +251,10 @@ export interface Person {
   said?: string[]; // últimas falas de abertura, para não repetir (campo opcional: saves antigos não têm)
 }
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface World {
-  version: 3;
+  version: typeof SAVE_VERSION;
   seed: number;
   rng: RngState;
   /** Sorteios só de apresentação (vozes, estimativas). Separado para que o que aparece na sala não mude o clima nem a colheita. Criado na primeira vez que é usado. */

@@ -74,17 +74,29 @@ const CHECK = (W) => {
   };
   const click = (sel) => p.evaluate((s) => document.querySelector(s)?.dispatchEvent(new MouseEvent('click', { bubbles: true })), sel);
 
-  await shot('01-intro');
-  for (let i = 1; i <= 5; i++) { await click('[data-a=crnext]'); if (i === 4) { for (const k of ['lingua', 'lingua', 'peso', 'encanto', 'faro', 'vela']) await click(`[data-a=skill][data-v=${k}][data-d="+"]`); } await shot(`0${i + 1}-criacao-${i}`, 0); }
-  await shot('06b-criacao-baixo', 2000);
+  // criação em cena
+  const frameTo = (y) => p.evaluate((y) => { const f = document.querySelector('.cx-box .cx-frame'); if (f) f.scrollTop = y; }, y);
+  await shot('c01-abertura');
+  await click('[data-a=cxnext]'); await shot('c01b-abertura-2');
+  await click('[data-a=cxnext]'); await click('[data-a=cxnext]');
+  await click('[data-a=cxpick][data-k=oficio][data-v=cozinheiro]'); await shot('c02-oficio');
+  await click('[data-a=cxok]'); await shot('c02b-oficio-resposta');
+  await click('[data-a=cxnext]'); await shot('c03-laco');
+  await click('[data-a=cxok]'); await click('[data-a=cxnext]');
+  await click('[data-a=cxpick][data-k=origem][data-v=dornhelm]'); await shot('c04-origem');
+  await click('[data-a=cxok]'); await shot('c04b-origem-resposta'); await click('[data-a=cxnext]');
+  for (const k of ['lingua', 'lingua', 'peso', 'encanto', 'faro', 'vela']) await click(`[data-a=cxskill][data-v=${k}][data-d="+"]`);
+  await click('[data-a=cxskinfo][data-v=teia]'); await shot('c05-habilidades'); await frameTo(2000); await shot('c05b-habilidades-baixo');
+  await click('[data-a=cxok]'); await shot('c05c-morte');
+  await click('[data-a=cxnext]'); await shot('c06-espelho'); await frameTo(2000); await shot('c06b-espelho-baixo');
+  await click('[data-a=cxok]'); await click('[data-a=cxpick][data-k=brasao][data-v=vassoura]'); await shot('c07-brasao');
+  await click('[data-a=cxok]'); await shot('c08-coroacao');
   await click('[data-a=crstart]');
   await shot('07-tutorial');
   await click('summary'); await click('[data-a=closehelp]');
   await shot('08-salao', 0);
   await shot('09-salao-meio', 700);
   await shot('10-salao-fim', 5000);
-  await p.evaluate(() => document.querySelector('.sk-card summary')?.click());
-  await shot('10b-salao-habilidades', 0);
   await click('.opt.check'); await p.waitForTimeout(300); await shot('10c-teste-rolando');
   await p.waitForTimeout(1200); await shot('10d-teste-resultado');
   await click('[data-a=closecheck]');
@@ -98,14 +110,16 @@ const CHECK = (W) => {
   await click('[data-a=view][data-v=cronica]'); await shot('16-cronica', 0);
   await click('[data-a=view][data-v=mesa]'); await shot('17-mesa', 0);
   await click('[data-a=verb][data-v=enviar_tropas]'); await shot('18-mesa-tropas', 0);
-  await shot('19-mesa-tesouro', 900);
-  await shot('20-mesa-jogo', 5000);
+  await shot('18b-mesa-baixo', 5000);
+  await click('[data-a=view][data-v=tesouro]'); await shot('19-tesouro', 0);
+  await click('[data-a=view][data-v=quarto]'); await shot('20-quarto', 0);
+  await shot('20b-quarto-jogo', 5000);
   await click('[data-a=view][data-v=salao]'); await shot('21-salao-depois', 0);
 
   // resumo agrupado
   const agg = { small: {}, tap: {}, contrast: {}, overflow: {}, words: new Set(), pageW: new Set() };
   for (const [name, r] of Object.entries(report)) {
-    for (const k of ['small', 'tap', 'contrast', 'overflow']) for (const [sel, v] of Object.entries(r[k])) (agg[k][sel] ??= { ...v, telas: [] }).telas.push(name.slice(0, 2));
+    for (const k of ['small', 'tap', 'contrast', 'overflow']) for (const [sel, v] of Object.entries(r[k])) (agg[k][sel] ??= { ...v, telas: [] }).telas.push(name.slice(0, name.startsWith('c') ? 3 : 2));
     r.words.forEach((x) => agg.words.add(x));
     agg.pageW.add(r.pageW);
   }

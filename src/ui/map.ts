@@ -64,21 +64,23 @@ function roads(): string {
   }).join('');
 }
 
-let staticSvg = '';
-export function mapSvg(): string {
-  if (staticSvg) return staticSvg;
-  staticSvg = `<svg id="map" viewBox="0 0 ${M.W} ${M.H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa de Eldoria">
-  <defs>
-    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
-    <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="9"/><feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.12  0 0 0 0.18 0"/></filter>
-    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M0 5 H10" stroke="#3e5a5e" stroke-width="0.8" opacity="0.5"/></pattern>
-    <radialGradient id="vign" cx="50%" cy="45%" r="70%"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a1a0c" stop-opacity="0.55"/></radialGradient>
-  </defs>
-  <rect width="${M.W}" height="${M.H}" class="m-paper"/>
+// Terreno: a parte do mapa que vira pixel art. Vai duas vezes: invisível no SVG tocável (para os toques nas províncias)
+// e desenhada numa imagem pequena (PX_W pixels de largura), ampliada sem suavizar, como os cômodos.
+const PX_W = 160;
+const DEFS = `<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M0 5 H10" stroke="#3e5a5e" stroke-width="2" opacity="0.5"/></pattern>
+    <radialGradient id="vign" cx="50%" cy="45%" r="70%"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a1a0c" stop-opacity="0.55"/></radialGradient>`;
+// Estilos do terreno dentro da imagem (o CSS da página não chega numa imagem SVG).
+const TERRA_CSS = `.m-paper{fill:#d9c595}.m-foreign{fill:#bba77c}.m-sea{fill:#6f8f8c}.m-b-internal{fill:none;stroke:#5a4128;stroke-width:3;stroke-dasharray:10 6}
+.m-b-kingdom{fill:none;stroke:#3a2412;stroke-width:8}.m-b-coast{fill:none;stroke:#2f4a49;stroke-width:5}.m-b-foreign{fill:none;stroke:#8a7651;stroke-width:2;stroke-dasharray:4 6}
+.m-river{fill:none;stroke:#3f6f7a;stroke-width:6;stroke-linecap:round}.m-glyphs{fill:none;stroke:#5a4128;stroke-width:3;opacity:.8}.g-mtn{fill:#c7b083}.g-far{opacity:.6}
+.g-tree path{fill:#3a6236;stroke:#24452a}.g-wave{stroke:#3d5f5c;opacity:.8}.g-field{stroke:#7d6a3a}.m-road{fill:none;stroke:#6b4a28;stroke-dasharray:14 8;stroke-linecap:round;opacity:.85}`;
+function terra(fills?: Partial<Record<ProvId, string>>): string {
+  return `<rect width="${M.W}" height="${M.H}" class="m-paper"/>
   <g filter="url(#rough)">
     ${Object.entries(M.foreign).map(([k, d]) => `<path class="m-foreign" data-f="${k}" d="${d}"/>`).join('')}
     <path class="m-sea" d="${M.sea}"/><path d="${M.sea}" fill="url(#hatch)"/>
-    ${PROVS.map((id) => `<path id="pv-${id}" class="m-prov" data-a="prov" data-v="${id}" d="${M.provinces[id]}"/>`).join('')}
+    ${PROVS.map((id) => `<path id="${fills ? '' : `pv-${id}`}" class="m-prov" data-a="prov" data-v="${id}" d="${M.provinces[id]}"${fills?.[id] ? ` style="fill:${fills[id]}"` : ''}/>`).join('')}
     <path class="m-b-foreign" d="${M.borders.foreign}"/>
     <path class="m-b-internal" d="${M.borders.internal}"/>
     <path class="m-b-coast" d="${M.borders.coast}"/>
@@ -87,6 +89,39 @@ export function mapSvg(): string {
   </g>
   <g class="m-glyphs">${glyphs()}</g>
   <g class="m-roads">${roads()}</g>
+  <rect width="${M.W}" height="${M.H}" fill="url(#vign)"/>`;
+}
+
+let pxKey = '', pxSeq = 0;
+/** Redesenha a imagem em pixels do terreno quando as cores das províncias mudam. */
+function pintarPixels(fills: Record<ProvId, string>) {
+  const cv = document.getElementById('mapcv') as HTMLCanvasElement | null;
+  if (!cv) return;
+  const key = PROVS.map((id) => fills[id]).join('|');
+  if (key === pxKey && cv.dataset.ok) return;
+  pxKey = key;
+  const seq = ++pxSeq;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${M.W} ${M.H}" width="${M.W}" height="${M.H}"><style>${TERRA_CSS}</style><defs>${DEFS}</defs>${terra(fills)}</svg>`;
+  const img = new Image();
+  img.onload = () => {
+    if (seq !== pxSeq) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.dataset.ok = '1';
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+let staticSvg = '';
+export function mapSvg(): string {
+  if (staticSvg) return staticSvg;
+  staticSvg = `<canvas id="mapcv" class="map-px" width="${PX_W}" height="${Math.round((PX_W * M.H) / M.W)}" aria-hidden="true"></canvas><svg id="map" viewBox="0 0 ${M.W} ${M.H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa de Eldoria">
+  <defs>${DEFS}</defs>
+  <g class="m-terra">${terra()}</g>
+  <path id="msel" class="m-selpath" d=""/>
   <g id="flows"></g>
   <g class="m-settle">${settlements()}</g>
   ${M.rivers.map((r) => `<text class="m-rivername" x="${r.label[0]}" y="${r.label[1]}">${r.name}</text>`).join('')}
@@ -95,8 +130,6 @@ export function mapSvg(): string {
   <g id="provlabels">${PROVS.map((id) => { const [x, y] = PROV_DATA[id].center; return `<g data-a="prov" data-v="${id}"><text class="m-provname" x="${x}" y="${y - 12}">${PROV_DATA[id].name.toUpperCase()}</text><text class="m-val" id="mv-${id}" x="${x}" y="${y + 50}"></text></g>`; }).join('')}</g>
   <g class="m-rose" transform="translate(905 1085)"><circle r="34" class="m-rose-c"/><path d="M0 -44 L7 0 L0 44 L-7 0Z" class="m-rose-n"/><path d="M-44 0 L0 6 L44 0 L0 -6Z" class="m-rose-e"/><text y="-50" class="m-rose-t">N</text></g>
   <g class="m-scale" transform="translate(40 1150)"><path d="M0 0 H130 M0 -5 V5 M65 -4 V4 M130 -5 V5"/><text x="65" y="-10">50 km</text></g>
-  <rect width="${M.W}" height="${M.H}" fill="url(#vign)" pointer-events="none"/>
-  <rect width="${M.W}" height="${M.H}" filter="url(#paper)" pointer-events="none" opacity="0.9"/>
 </svg>`;
   return staticSvg;
 }
@@ -131,13 +164,18 @@ export function layerValue(w: World, id: ProvId, layer: Layer): { fill: string; 
 }
 
 export function paintMap(w: World, layer: Layer, selected: ProvId | null) {
+  const fills = {} as Record<ProvId, string>;
+  for (const id of PROVS) fills[id] = layerValue(w, id, layer).fill;
+  pintarPixels(fills);
   for (const id of PROVS) {
     const el = document.getElementById(`pv-${id}`);
     const v = layerValue(w, id, layer);
     if (el) { el.style.fill = v.fill; el.classList.toggle('sel', id === selected); }
+    if (id === selected) document.getElementById('msel')?.setAttribute('d', M.provinces[id]);
     const t = document.getElementById(`mv-${id}`);
     if (t) t.textContent = v.label;
   }
+  if (!selected) document.getElementById('msel')?.setAttribute('d', '');
   const g = document.getElementById('flows');
   if (!g) return;
   const C = (k: string): [number, number] => k === 'mar' ? [560, 1120] : PROV_DATA[k as ProvId].center;

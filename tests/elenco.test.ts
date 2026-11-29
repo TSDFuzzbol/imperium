@@ -10,7 +10,7 @@ import { migrate } from '../src/engine/save';
 import { disposition, forSovereign, knows, memoLine, moodOf, SECRET_OTAVIANO } from '../src/engine/systems/elenco';
 import { PEOPLE_DATA } from '../src/data/elenco';
 import { inWeek, weekDispatches } from '../src/engine/systems/triagem';
-import { PEOPLE, PROVS } from '../src/engine/types';
+import { PEOPLE, PROVS, SAVE_VERSION } from '../src/engine/types';
 import type { Decree, Dispatch, World } from '../src/engine/types';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
@@ -202,7 +202,8 @@ test('salvamento da versão 1 (main de 28/11/2026) carrega, ganha o elenco e seg
   const raw = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
   assert.equal(raw.version, 1);
   const a = migrate(structuredClone(raw))!, b = migrate(structuredClone(raw))!;
-  assert.ok(a && a.version === 3 && a.people.ulric, 'migrou');
+  assert.ok(a && a.version === SAVE_VERSION && a.people.ulric, 'migrou');
+  assert.equal(a.sovereign.brasao, 'trigo', 'v3→v4: brasão padrão');
   assert.equal(a.seed, raw.seed); assert.equal(a.day, raw.day);
   stepDays(a, 90); stepDays(b, 90);
   assert.equal(JSON.stringify(a), JSON.stringify(b));

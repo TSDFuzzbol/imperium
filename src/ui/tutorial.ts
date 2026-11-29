@@ -6,12 +6,13 @@ const CATS: { id: string; title: string; body: string }[] = [
     <li>Toque <b>▶</b> no alto para o tempo correr. O jogo pausa sozinho quando algo exige você.</li>
     <li>No <b>Reino</b>, olhe o mapa e toque numa província para ver como ela está.</li>
     <li>Na <b>Mesa</b>, monte decretos seus, além das respostas do Salão.</li>
+    <li>No <b>Tesouro</b>, veja o cofre e a dívida. No <b>Quarto</b>, veja quem você é e as opções do jogo.</li>
     <li>Quando não entender um número, toque nele. Os <b>Fios</b> mostram por que ele é assim.</li></ol>
     <p>Dica: o primeiro ano é apertado. Veyra começa em seca e a colheita chega em agosto e setembro.</p>` },
   { id: 'tempo', title: 'O tempo', body: `
     <p>O tempo corre em dias. <b>❚❚</b> pausa. <b>▶</b>, <b>▶▶</b> e <b>▶▶▶</b> são as três velocidades.</p>
     <p>Economia, população e política fecham uma vez por mês, no último dia. É quando chegam colheitas, impostos e soldos.</p>
-    <p>Na Mesa, a opção "Pausar quando algo exigir o soberano" decide se o jogo para sozinho em cada novidade importante.</p>` },
+    <p>No Quarto, a opção "Pausar quando algo exigir o soberano" decide se o jogo para sozinho em cada novidade importante.</p>` },
   { id: 'salao', title: 'Salão e audiências', body: `
     <p>Cada pessoa no Salão pede algo porque algo aconteceu no reino: soldo atrasado, fome, uma tarifa, uma casa ausente. Elas têm nome e <b>lembram</b> do que você fez com elas da última vez.</p>
     <p>Toda semana, <b>três pedidos</b> chegam à sala do trono, e você só consegue <b>receber duas pessoas</b>. Os outros esperam na antessala e entram nas semanas seguintes.</p>
@@ -65,7 +66,7 @@ const CATS: { id: string; title: string; body: string }[] = [
     <p>Mandar tropas acalma, mas o povo lembra dos mortos por muito tempo.</p>` },
   { id: 'salvar', title: 'Salvar e recomeçar', body: `
     <p>O jogo salva sozinho no seu aparelho a cada mês e quando você sai.</p>
-    <p>Na Mesa, "Copiar salvamento" gera um texto que você pode guardar e depois colar em "Colar salvamento".</p>
+    <p>No Quarto, "Copiar salvamento" gera um texto que você pode guardar e depois colar em "Colar salvamento".</p>
     <p>"Nova partida" volta para a criação do soberano.</p>` },
 ];
 
