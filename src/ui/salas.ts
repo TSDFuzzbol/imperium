@@ -25,6 +25,15 @@ const FAIXA: Record<Sala, [number, number]> = {
 export const NOME_SALA: Record<Sala, string> = {
   trono: 'Sala do trono', gabinete: 'Gabinete', guerra: 'Sala de guerra', tesouraria: 'Tesouraria', biblioteca: 'Biblioteca', quarto: 'Quarto',
 };
+// Chamas de cada cômodo (x, y, raio, na grade): ganham um brilho que tremula. Posições marcadas à mão.
+const LUZES: Record<Sala, [number, number, number][]> = {
+  trono: [[21, 113, 11], [74, 83, 11], [85, 108, 9], [158, 113, 11], [160, 153, 9]],
+  gabinete: [[73, 155, 10], [155, 163, 15], [153, 198, 8]],
+  guerra: [[61, 98, 12], [114, 98, 12]],
+  tesouraria: [[14, 116, 10], [58, 98, 11], [82, 152, 10], [117, 85, 9], [160, 110, 8]],
+  biblioteca: [[78, 72, 17], [20, 115, 8], [106, 130, 8], [106, 165, 8], [12, 182, 9], [69, 218, 10], [166, 190, 8]],
+  quarto: [[35, 157, 15], [25, 120, 8], [55, 110, 8], [67, 205, 10], [170, 143, 8]],
+};
 const TAM: Record<string, [number, number]> = { m: [22, 30], p: [14, 20], mini: [7, 10] };
 
 const pc = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
@@ -49,6 +58,9 @@ export function cena(sala: Sala, w: World | null, legenda = ''): string {
     const [bw, bh] = TAM[e.tam];
     camadas.push(`<img class="cena-l" alt="" src="${escudo(id, e.tam)}" style="left:${pc(e.x, W)};top:${pc(e.y, H)};width:${pc(bw, W)};height:${pc(bh, H)}">`);
   }
+  LUZES[sala].forEach(([x, y, r], i) => {
+    camadas.push(`<i class="luz" style="left:${pc(x - r, W)};top:${pc(y - r, H)};width:${pc(2 * r, W)};height:${pc(2 * r, H)};animation-delay:-${(i * 0.37) % 1.3}s;animation-duration:${1.1 + (i % 3) * 0.35}s"></i>`);
+  });
   if (sala === 'quarto' && temBebe(w)) camadas.push(`<img class="cena-l" alt="" src="${berco}" style="left:${pc(100, W)};top:${pc(188, H)};width:${pc(60, W)};height:${pc(48, H)}">`);
   return `<figure class="cena" style="aspect-ratio:${W}/${h}" aria-label="${NOME_SALA[sala]}">
     <div class="cena-in" style="top:${pc(-y0, h)};height:${pc(H, h)}"><img class="cena-base" alt="" src="${IMG[sala]}">${camadas.join('')}</div>

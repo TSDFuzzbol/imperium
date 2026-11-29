@@ -48,6 +48,12 @@ def apagar(a, c):
     # tudo o que fica no miolo vira pano liso (some até o contorno escuro do emblema antigo);
     # a borda e a ponta de baixo do estandarte ficam como estão
     a[y0 + 2:y0 + int(h * 0.74), x0 + 2:x0 + w - 2] = pano
+    # na ponta de baixo, apaga só o dourado do miolo (restos do emblema), sem tocar no friso diagonal
+    cx = x0 + (w - 1) / 2; yb = y0 + int(h * 0.74); alt = max(1, y0 + h - yb)
+    for y in range(yb, y0 + h):
+        meia = (w / 2 - 2) * (1 - (y - yb) / alt) - 1.5
+        for x in range(x0 + 2, x0 + w - 2):
+            if abs(x - cx) < meia and tuple(int(v) for v in a[y, x]) not in AZUIS: a[y, x] = pano
 
 def tamanho(c):
     """Escolhe o tamanho do escudo e onde ele fica dentro do estandarte."""

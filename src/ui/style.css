@@ -254,38 +254,6 @@ input[type=range] { width: 100%; accent-color: var(--gold); height: 28px; }
 .tog { display: flex; gap: 8px; align-items: center; font-size: .92rem; }
 .tog input { width: 20px; height: 20px; accent-color: var(--gold); }
 
-/* criação */
-.creation { display: flex; flex-direction: column; gap: 16px; min-height: 100%; position: relative; }
-.creation h2 { font-size: 2rem; padding-right: 60px; }
-.cr-mini { position: absolute; top: 0; right: 0; }
-.cr-mini svg, .cr-face svg { border-radius: 50%; border: 2px solid var(--gold-d); }
-.cr-intro { display: flex; flex-direction: column; gap: 16px; padding-top: 12vh; }
-.cr-intro h1 { font-size: 3.4rem; color: var(--gold); letter-spacing: .01em; }
-.cr-intro .big { font-family: var(--f-disp); font-size: 1.5rem; line-height: 1.25; }
-.cr-intro p:not(.big):not(.eyebrow):not(.note) { color: var(--dim); }
-.cr-list { display: flex; flex-direction: column; gap: 8px; }
-.cr-list.grid { display: grid; grid-template-columns: 1fr 1fr; }
-.cr-opt { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); font-size: .95rem; line-height: 1.4; color: var(--dim); }
-.cr-opt b { font-family: var(--f-disp); font-size: 1.25rem; color: var(--ink); }
-.cr-opt em { color: var(--gold); font-style: normal; margin-top: 4px; }
-.cr-opt.on { border-color: var(--gold); background: var(--panel2); box-shadow: inset 3px 0 0 var(--gold); }
-.cr-face { display: flex; justify-content: center; }
-.cr-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.cr-row > span { width: 72px; font-size: .85rem; color: var(--dim); }
-.cr-row button { min-width: 36px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; }
-.cr-row button.sw { width: 36px; min-width: 36px; padding: 0; border-radius: 50%; background: var(--sw); border: 2px solid var(--line); }
-.cr-row button.sw.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold); background: var(--sw); }
-.cr-row button.on { border-color: var(--gold); color: var(--gold); background: rgba(208, 168, 79, .12); }
-.cr-traits { display: flex; flex-direction: column; gap: 6px; }
-.cr-traits > div { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--faint); }
-.cr-traits button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: .88rem; color: var(--ink); }
-.cr-traits button.on { border-color: var(--gold); color: var(--gold); }
-.cr-nav { position: sticky; bottom: -24px; margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0 14px; background: linear-gradient(transparent, var(--bg) 30%); }
-.cr-nav .pri { background: var(--gold); color: var(--bg); border-color: var(--gold); font-weight: 700; padding: 10px 22px; }
-.cr-dots { display: flex; gap: 6px; }
-.cr-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
-.cr-dots i.on { background: var(--gold); } .cr-dots i.done { background: var(--gold-d); }
-
 @media (prefers-reduced-motion: reduce) { .m-flow { animation: none; } .sheet { animation: none; } #toast { transition: none; } }
 
 /* tutorial */
@@ -538,3 +506,16 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .bad { color: var(--wine-t) !important; }
 .kv span { font-size: 13px; }
 .badge { font-size: 13px; line-height: 17px; }
+/* chamas que tremulam nos cômodos (passos secos, como animação de pixel art) */
+.luz { position: absolute; display: block; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 196, 110, .55), rgba(255, 150, 60, .22) 55%, rgba(255, 140, 50, 0) 100%); animation: chama 1.3s steps(4, jump-none) infinite alternate; }
+@keyframes chama { 0% { opacity: .55; transform: scale(.94); } 40% { opacity: .9; transform: scale(1.04); } 70% { opacity: .65; transform: scale(.98); } 100% { opacity: .85; transform: scale(1.02); } }
+.cena { animation: cena-entra .28s steps(4, jump-none); }
+@keyframes cena-entra { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .luz, .cena { animation: none; } }
+/* a lista de audiências não ganha moldura própria: cada pedido já é um painel */
+.card:has(> .disp) { border: 0 !important; border-image: none; background: none; box-shadow: none; padding: 0; }
+.card:has(> .disp) > h2 { padding-bottom: 8px; }
+.disp-face svg { border: 3px solid var(--gold-d); box-shadow: 0 3px 0 var(--sombra); background: var(--bg2); }
+/* caixa de marcar em pixel, com área de toque de 40 px */
+.tog input { -webkit-appearance: none; appearance: none; width: 40px; height: 40px; flex: none; margin: 0; border: 2px solid var(--sombra); background: var(--bg2); box-shadow: inset 0 0 0 3px var(--gold-d), 0 3px 0 var(--sombra); display: grid; place-items: center; cursor: pointer; }
+.tog input:checked::after { content: ""; width: 16px; height: 16px; background: var(--gold); box-shadow: 0 0 0 2px var(--sombra); }
