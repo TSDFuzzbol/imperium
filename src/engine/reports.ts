@@ -1,5 +1,6 @@
 // Relatórios (o que o soberano sabe, com atraso e erro) e despachos (quem pede audiência).
 import { HOUSES, PROV_DATA } from '../data/eldoria';
+import { PEOPLE_DATA } from '../data/elenco';
 import { clamp, dateOf, fact, latest, monthIndex, remember } from './core';
 import { gauss, talkRng } from './rng';
 import { PROVS } from './types';
@@ -9,8 +10,9 @@ import { harvestFactor, fmt } from './systems/economy';
 import { lowerHumor, lowerHunger, totalPop } from './systems/people';
 import { groupName } from './systems/politics';
 import { attachVoices } from './skills';
-import { DEFAULT_MEM, SECRET_OTAVIANO, knows, onAnswer, opener } from './systems/elenco';
-import { PASSED_REST } from './systems/triagem';
+import { DEFAULT_MEM, SECRET_OTAVIANO, disposition, knows, onAnswer, opener } from './systems/elenco';
+import { PASSED_REST, PER_WEEK } from './systems/triagem';
+import { PEDIDOS, type Pedido } from '../data/pedidos';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -61,7 +63,13 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 120 };
+/** Pedido pessoal atendido: só volta se for coisa que se repete (festa, baile). */
+const NEVER = 100000;
+function grantedRest(topic: string) {
+  const p = PEDIDOS.find((x) => `pedido:${x.id}` === topic);
+  return p?.again ?? NEVER;
+}
 export function topicResting(w: World, topic: string) {
   return (w.topicRest?.[topic] ?? -1) > w.day;
 }
@@ -69,7 +77,7 @@ function restTopics(w: World) {
   for (const d of w.dispatches) {
     if (!d.answered || d.rested || !d.topic) continue;
     d.rested = true;
-    (w.topicRest ??= {})[d.topic] = w.day + (d.passed ? PASSED_REST : (REST[d.topic.split(':')[0]] ?? 60));
+    (w.topicRest ??= {})[d.topic] = w.day + (d.passed ? PASSED_REST : d.granted ? grantedRest(d.topic) : (REST[d.topic.split(':')[0]] ?? 60));
   }
 }
 
@@ -219,6 +227,7 @@ export function makeDispatches(w: World) {
   }
 
   redeDispatches(w, add);
+  pedidosDispatches(w, add);
 
   const ig = w.groups.igreja;
   if (!w.anointed && ig.acceptance < 12) add('igreja', {
@@ -300,6 +309,39 @@ function redeDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 
       { label: 'Pedir paciência', decree: { verb: 'esperar', dispatch: '' }, mem: { label: 'Você mandou a aldeia pagar e esperar', weight: -5, grave: true } },
     ],
   });
+}
+
+/** Quantos pedidos de pé (sala + antessala) os pedidos pessoais tentam manter (PROPOSTA). */
+const FILL_TO = PER_WEEK + 1;
+/** Pedidos pessoais do elenco: entram quando há pouca gente esperando, primeiro quem faz mais tempo que não aparece. */
+function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
+  if (w.day < WEEK_FIRST) return;
+  const standing = () => w.dispatches.filter((d) => !d.answered && !((d.hiddenUntil ?? 0) > w.day)).length;
+  const busy = new Set(w.dispatches.filter((d) => !d.answered && d.person).map((d) => d.person));
+  const last = (id: PersonId) => Math.max(-1, ...w.people[id].memory.filter((m) => !m.id.startsWith('soube:')).map((m) => m.day));
+  const order = PEDIDOS.filter((p) => (p.when?.(w) ?? true) && moodOk(w, p) && (!p.group?.startsWith('casa:') || w.groups[p.group].present))
+    .sort((a, b) => Number(!!b.mood) - Number(!!a.mood) || last(a.person) - last(b.person) || PEDIDOS.indexOf(a) - PEDIDOS.indexOf(b)); // visita (reação ao que sente) passa na frente
+  for (const p of order) {
+    if (standing() >= FILL_TO) break;
+    if (busy.has(p.person)) continue;
+    const n = w.dispatches.length;
+    add(`pedido:${p.id}`, {
+      who: p.who, person: p.person, face: PEOPLE_DATA[p.person].face, prov: p.prov, group: p.group, urgent: false,
+      title: p.title, text: p.text,
+      options: [
+        ...p.options.map((o, i) => ({ label: o.label, decree: { verb: 'gesto' as const, dispatch: '', gesture: `pedido:${p.id}:${i}` } })),
+        { label: 'Mandar dizer que não pode agora', decree: { verb: 'esperar' as const, dispatch: '' }, mem: { label: p.wait.label, weight: p.wait.weight } },
+      ],
+    });
+    if (w.dispatches.length > n) busy.add(p.person);
+  }
+}
+const WEEK_FIRST = 7; // a primeira semana é só da coroação
+const VISIT_GOOD = 6, VISIT_BAD = -5; // estima que faz a pessoa vir retribuir ou cobrar (PROPOSTA)
+function moodOk(w: World, p: Pedido) {
+  if (!p.mood) return true;
+  const d = disposition(w, p.person);
+  return p.mood === 'good' ? d >= VISIT_GOOD : d <= VISIT_BAD;
 }
 
 /** Despachos que vencem sem resposta ofendem quem pediu. */

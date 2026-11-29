@@ -186,6 +186,7 @@ export interface Dispatch {
   week?: number; // semana em que chegou à sala do trono (sem: ainda na antessala)
   passed?: boolean; // ficou de fora da semana sem ser recebido
   letter?: boolean; // a pessoa não veio: mandou carta (sem fala de abertura)
+  granted?: boolean; // pedido pessoal atendido (primeira opção): muda quando ele volta
   opener?: string; // a primeira frase da pessoa, escolhida pela memória dela
 }
 

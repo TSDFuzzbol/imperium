@@ -60,10 +60,13 @@ Detalhes em `docs/systems/personagens.md` §8.
 - Sorteio à parte para vozes e previsão (ADR-0010): mudar os cartões não muda mais o clima.
 - Testes: `tests/duques.test.ts` (6). Dois testes antigos foram ajustados sem mudar regra: um esperava a audiência fora da semana, e o do Pardal media valor absoluto da Dama, que agora pode já ter mágoa de semanas em que ficou de fora; ele passou a medir o efeito da escolha.
 
-## O que está fraco agora (achado jogando um ano)
-- **A sala do trono fica vazia em 2 de cada 3 semanas** quando o jogador responde tudo. Há pedidos de menos para a regra de 3 por semana. Próximo PR: pedidos pessoais do elenco.
+## PR 3b: pedidos pessoais e visitas do elenco
+Jogando um ano e respondendo tudo, a sala do trono ficava vazia em 2 de cada 3 semanas. Agora há 18 pedidos pessoais e 12 visitas, que nascem da estima ou da mágoa. Detalhes em `docs/systems/personagens.md` §9. Testes: `tests/pedidos.test.ts` (5).
+
+## O que está fraco agora
+- Do segundo semestre em diante, cerca de metade das semanas ainda fica vazia. Faltam pedidos que nasçam do estado do mundo, com números diferentes a cada vez.
+- Um pedido que fica de fora volta toda semana até ser recebido ("A estrada de Veyra atola" apareceu 4 vezes). É a regra, mas cansa.
 
 ## Próximos PRs desta sequência
-3b. Pedidos pessoais do elenco, para a sala não ficar vazia.
 4. "Enquanto você estava fora".
 5. A carta do rei antigo em doses.
