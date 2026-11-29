@@ -53,8 +53,10 @@ Ver `docs/testing/RESULTADOS.md` para os detalhes e como reproduzir.
 7. Textos do motor usam `toLocaleString('pt-BR')`, que depende da instalação de idioma do ambiente.
 8. Sem nenhuma ordem por 10 anos, 30 de 30 sementes chegam a humor −100 em alguma província, 6 perdem de 25% a 70% da população, e a Ordem nunca unge o soberano. Depende de P3 e P4.
 
-## O mundo anda com o app fechado? (29/11/2026, PENDENTE)
+## O mundo anda com o app fechado? (29/11/2026, CONFIRMADO)
 Pergunta feita ao Tales num card da thread "gente com memória". Recomendação de Claude: **não**. Ao abrir, só um resumo com 3 consequências ("Enquanto você estava fora"), porque perder coisas por ter fechado o app frustra no celular. Implementado assim até ele responder.
+
+**Resposta do Tales (29/11/2026): CONFIRMADO, não anda.** Ao abrir, só o resumo "Enquanto você estava fora".
 
 ## Por que Teodoro escolheu o plebeu? (29/11/2026, PENDENTE)
 Pergunta feita ao Tales num card. Opções: (1) ele sabia que estava sendo envenenado (recomendada e implementada como PROPOSTA nas 4 cartas), (2) um plano contra as casas, (3) uma dívida antiga com o soberano. Trocar é só reescrever `src/data/cartas.ts` e o efeito da carta 3/4.
