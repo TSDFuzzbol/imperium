@@ -1,6 +1,6 @@
 // Clima, produção, renda, comércio, consumo e preços. Fórmulas: PROPOSTA (ver ESPEC_FUNDACAO.md).
 import {
-  CROWN_LANDS, GOOD_DATA, GROW_MONTHS, HARVEST_MONTHS, NEEDS, PROV_DATA, RENT, ROADS, SECTOR_OUTPUT,
+  CROWN_LANDS, GOOD_DATA, GROW_MONTHS, HARVEST_MONTHS, MONTHS, NEEDS, PROV_DATA, RENT, ROADS, SECTOR_OUTPUT,
   SOLDIER_NEEDS, TITHE, WEAVE_RATE,
 } from '../../data/eldoria';
 import { clamp, dateOf, fact, latest, monthIndex, remember, sum } from '../core';
@@ -99,7 +99,7 @@ export function production(w: World, c: Cycle) {
       const q = C * (d.sectors.agri ?? 0) * d.grainYield * hShare * hf * mult;
       out.grao += q;
       const rainRefs: FactFactor[] = GROW_MONTHS.map((m, i) => ({
-        label: `Chuva em ${['', '', '', 'março', 'abril', 'maio', 'junho', 'julho'][m]}`,
+        label: `Chuva em ${MONTHS[m - 1]}`,
         amount: p.growRain[i] !== undefined ? 0.55 * p.growRain[i] / Math.max(1, p.growRain.length) : undefined,
         ref: latest(w, `chuva:${id}:${m}`),
       }));
@@ -413,8 +413,7 @@ export function consumption(w: World, c: Cycle) {
 
 // ---------------- Preços ----------------
 export function monthsToHarvest(month: number) {
-  // meses inteiros até o fim de setembro (grosso da colheita)
-  // meses até o fim de agosto, quando a colheita começa a entrar
+  // meses até o fim do mês 8 (Ceifa), quando a colheita começa a entrar
   return ((8 - month + 12) % 12) || 12;
 }
 

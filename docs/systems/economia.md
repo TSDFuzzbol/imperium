@@ -7,7 +7,7 @@
 ## 1. Objetivo
 Um mercado por província em que produção, comércio, preços e consumo reagem ao clima, aos decretos e à ordem pública, e afetam fome, renda e tesouro.
 ## 2. Escopo
-Dentro: clima mensal e colheita (agosto a outubro), produção por setor, tecelagem (lã → tecido), ferramentas (ferro), renda por estrato, comércio por estradas com pedágio e custo por km, porto de Altamar com tarifa, comércio pequeno com vizinhos, consumo por prioridade de estrato, preços por cobertura de estoque, perdas de armazenamento. Fora: crédito e bancos, salários explícitos, comércio entre Estados detalhado (fase 4).
+Dentro: clima mensal e colheita (Ceifa a Fartura, meses 8 a 10), produção por setor, tecelagem (lã → tecido), ferramentas (ferro), renda por estrato, comércio por estradas com pedágio e custo por km, porto de Altamar com tarifa, comércio pequeno com vizinhos, consumo por prioridade de estrato, preços por cobertura de estoque, perdas de armazenamento. Fora: crédito e bancos, salários explícitos, comércio entre Estados detalhado (fase 4).
 ## 3. Dependências
 Clima (dentro do próprio sistema), decretos (imposto, tarifa, pedágio, grão), inquietação (corta produção e comércio), guarnições (requisição de grão quando sem soldo).
 ## 4. Estados e dados

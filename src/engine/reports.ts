@@ -104,13 +104,13 @@ export function makeDispatches(w: World) {
   if (month >= 3 && month <= 7) {
     const est = clamp(harvestFactor(V) + (w.sovereign.oficio === 'jardineiro' ? 0 : 0.08 * gauss(w.rng)), 0.3, 1.3);
     const ff = fact(w, 'previsao:veyra', `Previsão da colheita de Veyra: ${Math.round(est * 100)}%`, [
-      { label: 'Chuva desde março', ref: latest(w, 'chuva:veyra') },
+      { label: 'Chuva desde a Semeadura', ref: latest(w, 'chuva:veyra') },
       { label: w.sovereign.oficio === 'jardineiro' ? 'Você mesmo leu os campos (você foi jardineiro)' : 'Estimativa do intendente, que pode errar' },
     ], { value: est, unit: 'fração', source: 'intendente de Veyra' });
     if (est < 0.92) add('colheita', {
       who: 'Intendente de Veyra', face: 'intendente', prov: 'veyra', urgent: false, fact: ff,
       title: 'Veyra teme pela colheita',
-      text: `"O inverno foi seco e a primavera não ajuda. Pelo que vejo nos campos, a colheita vem em ${Math.round(est * 100)}% do normal. Se o grão faltar em agosto, faltará em todo o reino."`,
+      text: `"O inverno foi seco e a primavera não ajuda. Pelo que vejo nos campos, a colheita vem em ${Math.round(est * 100)}% do normal. Se o grão faltar na Ceifa, faltará em todo o reino."`,
       options: [
         { label: 'Comprar 15 mil sacas em Veyra agora', decree: { verb: 'comprar_grao', prov: 'veyra', qty: 15000 } },
         { label: 'Importar 10 mil sacas pelo porto', decree: { verb: 'importar_grao', qty: 10000 } },

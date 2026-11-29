@@ -477,11 +477,10 @@ function renderCreation() {
   const nav = `<div class="cr-nav">${c.step > 0 ? '<button data-a="crback">Voltar</button>' : '<span></span>'}<span class="cr-dots">${steps.map((_, i) => `<i class="${i === c.step ? 'on' : i < c.step ? 'done' : ''}"></i>`).join('')}</span>${c.step < 5 ? '<button class="pri" data-a="crnext">Seguir</button>' : '<button class="pri" data-a="crstart">Coroar</button>'}</div>`;
   let body = '';
   if (c.step === 0) {
-    body = `<div class="cr-intro"><p class="eyebrow">Castelo de Valtheris · Março de 1427</p>
+    body = `<div class="cr-intro"><p class="eyebrow">Castelo de Valtheris · Semeadura de 1427</p>
       <h1>O Peso da Coroa</h1>
       <p class="big">Ontem você limpava os corredores deste castelo. Hoje todos se curvam para você, e metade deles quer você morto.</p>
       <p>Teodoro III reinou trinta e um anos e morreu sem filhos. No leito, mandou chamar alguém que ninguém esperava. Antes de saber quem você é agora, lembre quem você era.</p>
-      <p class="note">PROPOSTA de criação em 4 passos. Cada escolha muda a partida.</p>
       <button class="link-b" data-a="help">Como jogar</button></div>`;
   } else if (c.step === 1) {
     body = `<h2>Quem você era</h2><div class="cr-list">${OFICIOS.map((o) => `<button class="cr-opt ${s.oficio === o.id ? 'on' : ''}" data-a="cr" data-k="oficio" data-v="${o.id}"><b>${o.name}</b><span>Forte: ${o.forte}</span><span>Fraco: ${o.fraco}</span><span>Sua rede: ${o.rede}</span><em>${o.efeito}</em></button>`).join('')}</div>`;
