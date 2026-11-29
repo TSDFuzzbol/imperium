@@ -521,3 +521,18 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .ck-card { background-color: var(--panel2); }
 .ck-card.ok { border-image-source: var(--px-ouro); } .ck-card.fail { border-image-source: var(--px-vinho); }
 .ck-verdict { font-family: var(--f-disp); }
+.mapwrap { position: relative; }
+.map-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
+.m-flow { stroke: #f3c65c; filter: none; }
+.m-prov.sel { stroke: #1b1008; stroke-width: 8; }
+/* mapa: terreno em pixels (canvas) por baixo; nomes, rotas de grão e toques no SVG por cima */
+.mapwrap { position: relative; background: #d9c595; }
+.map-px { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.mapwrap #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.m-terra { opacity: 0; }
+.m-selpath { fill: none; stroke: #f3d27a; stroke-width: 7; stroke-dasharray: 14 8; pointer-events: none; }
+.m-flow { stroke: #f3c65c; filter: none; }
+.m-town { font-family: var(--f-disp); font-weight: 500; }
+.bad { color: var(--wine-t) !important; }
+.kv span { font-size: 13px; }
+.badge { font-size: 13px; line-height: 17px; }
