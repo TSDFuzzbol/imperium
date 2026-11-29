@@ -1,7 +1,7 @@
 // Interface: só lê o mundo e emite decretos. Toda regra está no motor (src/engine).
 import { GOOD_DATA, HOUSES, PROV_DATA, STRATUM_NAMES } from '../data/eldoria';
 import { clamp, dateOf, fmtDate, fmtMonth, monthIndex } from '../engine/core';
-import { cost, describe, issue, travelDays, target, POSTPONE_DAYS } from '../engine/decrees';
+import { cost, describe, issue, travelDays, target, validate, POSTPONE_DAYS } from '../engine/decrees';
 import { bootstrap, OFICIO_TEXT, stepDay } from '../engine/sim';
 import { lowerHumor, totalPop } from '../engine/systems/people';
 import { groupName, RUNG_NAMES } from '../engine/systems/politics';
@@ -138,7 +138,7 @@ function speaker(w: World, d: Dispatch, mood: number) {
   const m = memoLine(w, d.person);
   const memo = m ? `<p class="lembra ${m.weight >= 0 ? 'boa' : 'ma'}"><b>Lembra:</b> ${esc(lowerFirst(m.label))} <small>(${esc(fmtMonth(m.day))})</small></p>` : '';
   const head = `<button class="quem" data-a="fios" data-v="${w.factIndex[`pessoa:${d.person}`] ?? ''}" ${w.factIndex[`pessoa:${d.person}`] ? '' : 'disabled'}><b>${esc(P.name)}</b>, ${esc(P.short)}</button>
-    <small>${esc(P.role)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`;
+    <small>${d.letter ? 'Por carta · ' : ''}${esc(P.role)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`;
   return { face, head, memo };
 }
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -153,8 +153,8 @@ function dispatchCard(w: World, d: Dispatch) {
   const who = speaker(w, d, mood);
   const busy = canReceive(w, d); // a semana já não tem lugar para receber esta pessoa
   const opts = d.options.map((o) => {
-    const c = o.decree.verb === 'esperar' ? 0 : cost(w, o.decree);
-    const dis = !!busy || c > w.treasury.coin + 0.5;
+    // fica apagada se o decreto não vale mais (sem dinheiro, oferta da Liga já aceita etc.)
+    const dis = !!busy || (o.decree.verb !== 'esperar' && !!validate(w, o.decree));
     return `<button class="opt ${o.decree.verb === 'esperar' ? 'wait' : ''}" ${dis ? 'disabled' : ''} data-a="decree" data-d="${esc(d.id)}" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}</button>`;
   });
   // testes: só a chance em porcentagem; uma tentativa por audiência

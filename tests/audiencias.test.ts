@@ -4,13 +4,15 @@ import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDay, stepDays } from '../src/engine/sim';
 import { issue, POSTPONE_DAYS } from '../src/engine/decrees';
 import type { World } from '../src/engine/types';
+import { inWeek } from '../src/engine/systems/triagem';
 
 const open = (w: World, topic: string) => w.dispatches.filter((d) => !d.answered && d.topic === topic);
 
 /** Avança até aparecer uma audiência do tópico (ou desiste). */
 function until(w: World, topic: string, max = 200) {
-  for (let i = 0; i < max && !open(w, topic).length; i++) stepDay(w);
-  return open(w, topic)[0];
+  const here = () => open(w, topic).find((d) => inWeek(w, d)); // só dá para responder quem está na sala do trono desta semana
+  for (let i = 0; i < max && !here(); i++) stepDay(w);
+  return here();
 }
 
 test('Veyra não volta a pedir audiência pela colheita depois de respondida', () => {

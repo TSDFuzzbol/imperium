@@ -45,7 +45,7 @@ test('Ulric lembra de ter recebido metade, depois de ter sido ignorado, e volta 
   assert.ok(w.people.ulric.memory.some((m) => m.label === 'Você pagou só metade do soldo'));
   assert.equal(w.people.ulric.met, 1);
   // quem conhece Ulric também fica sabendo, mais fraco
-  assert.ok(w.people.vhalmar.memory.some((m) => m.label.startsWith('Soube por o Meia-Orelha')));
+  assert.ok(w.people.vhalmar.memory.some((m) => m.label.startsWith('Soube pelo Meia-Orelha')));
 
   const d2 = until(w, 'soldo')!;
   assert.ok(d2 && d2.id !== d1.id, 'o soldo volta a ser pedido');
@@ -58,7 +58,7 @@ test('Ulric lembra de ter recebido metade, depois de ter sido ignorado, e volta 
 
   const d3 = until(w, 'soldo') ?? until(w, 'karsk');
   assert.ok(d3?.opener, 'volta com uma primeira frase');
-  assert.ok(PEOPLE_DATA.ulric.lines.bad.includes(d3!.opener!) || d3!.opener!.startsWith('Da última vez o senhor ficou do lado'), `abriu com: ${d3!.opener}`);
+  assert.ok(PEOPLE_DATA.ulric.lines.bad.includes(d3!.opener!) || /antessala|portas|antes de mim/.test(d3!.opener!), `abriu com: ${d3!.opener}`);
 });
 
 test('o que Ulric diz de você entra na aceitação do Exército, com causa nos Fios', () => {
@@ -139,9 +139,11 @@ test('o Pardal: defender o menino custa a Dama Vaelmont, e o contrário também 
   const d = until(w, 'pardal', 120)!;
   assert.ok(d);
   const a = clone(w), b = clone(w);
+  // a Dama pode já guardar mágoas de semanas em que ficou de fora; o que se mede é o efeito desta escolha
+  const before = { pardal: disposition(w, 'pardal'), ysolene: disposition(w, 'ysolene') };
   act(a, d.options[0].decree); act(b, d.options[1].decree);
-  assert.ok(disposition(a, 'pardal') > 0 && disposition(a, 'ysolene') < 0);
-  assert.ok(disposition(b, 'pardal') < 0 && disposition(b, 'ysolene') > 0);
+  assert.ok(disposition(a, 'pardal') > before.pardal && disposition(a, 'ysolene') < before.ysolene, 'defender o menino');
+  assert.ok(disposition(b, 'pardal') < before.pardal && disposition(b, 'ysolene') > before.ysolene, 'entregar o menino');
   stepDays(a, 30); stepDays(b, 30);
   assert.ok(a.groups['casa:vaelmont'].acceptance < b.groups['casa:vaelmont'].acceptance);
 });

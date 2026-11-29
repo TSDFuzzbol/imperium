@@ -35,7 +35,7 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 
 ## 6. Lacunas
 - As pessoas reagem, mas não agem sozinhas: não conspiram, não mudam de cargo, não morrem.
-- Os chefes de casa quase não têm cena própria.
+- Os chefes de casa têm cena própria desde o PR 3, mas só um pedido cada. Os outros chefes de casa ainda falam pelo mestre de cerimônias.
 - Isaura e Otaviano não têm grupo, então a memória deles não entra na aceitação.
 - Faltam ~28 pessoas da fatia vertical, o Conselho completo e a regra de execução de ordens (P2).
 
@@ -47,3 +47,13 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 - A ordem dos custos segue a regra antiga do tutorial: pedir paciência ofende menos que dispensar, e dispensar ofende menos que ficar de fora.
 - Os pedidos também nascem toda semana, e não só no fim do mês. O descanso de cada assunto evita repetição.
 - Save versão 3 (`World.week`). A migração põe os pedidos abertos na semana atual.
+
+## 8. Duques com voz e falas que variam (29/11/2026, PROPOSTA) · `tests/duques.test.ts`
+- **Duque Vhalmar Rhovar**, ausente, manda **carta** em vez do mestre de cerimônias (o cartão diz "Por carta"). Depois que a Casa Rhovar vem à corte, ele pede o **comando da guarnição de Rhovan**. Dar: ele +10, Casa Rhovar +8, moral de Rhovan +6 pontos, Exército −4 e Ulric −6 (perde o posto). Recusar: ele −8, Casa Rhovar −6, Exército +4 e Ulric +4.
+- **Dama Ysolène Vaelmont** pede um lugar no **Conselho para o sobrinho Aldric** (o mesmo que bateu no Pardal). Dar: ela +10, Casa Vaelmont +6, as outras casas −2 cada, povo de Valtheris −2, e o Pardal −5 se o soberano já tinha se metido no caso dele. Recusar: ela −6, Casa −4, povo +1.
+- As duas cenas entram na Crônica.
+- Cada pessoa tem pelo menos **4 falas boas e 4 ruins**. A fala gira e não repete as 4 últimas que a pessoa disse (`Person.said`).
+- Quem ficou de fora cobra com uma de **3 frases formais**, e a rede dos de baixo tem frase própria ("Você recebeu o Duque Vhalmar Rhovar e eu fiquei na porta com o caldo esfriando").
+- Nomes com título entram com artigo ("Você recebeu a Dama Ysolène Vaelmont"). "Soube por o Meia-Orelha" virou "Soube pelo Meia-Orelha". Carta não conta como "recebeu alguém no lugar".
+- Opções que já não valem (sem dinheiro, oferta da Liga já aceita) ficam apagadas no cartão.
+- O que só aparece na tela usa um sorteio à parte (ADR-0010).

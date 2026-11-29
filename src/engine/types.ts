@@ -185,6 +185,7 @@ export interface Dispatch {
   person?: PersonId; // quem pede, com nome (elenco)
   week?: number; // semana em que chegou à sala do trono (sem: ainda na antessala)
   passed?: boolean; // ficou de fora da semana sem ser recebido
+  letter?: boolean; // a pessoa não veio: mandou carta (sem fala de abertura)
   opener?: string; // a primeira frase da pessoa, escolhida pela memória dela
 }
 
@@ -246,6 +247,7 @@ export interface Person {
   memory: PersonMemory[];
   met: number; // quantas vezes esteve diante do soberano
   known: string[]; // segredos que esta pessoa já contou ao soberano
+  said?: string[]; // últimas falas de abertura, para não repetir (campo opcional: saves antigos não têm)
 }
 
 export const SAVE_VERSION = 3;
@@ -254,6 +256,8 @@ export interface World {
   version: 3;
   seed: number;
   rng: RngState;
+  /** Sorteios só de apresentação (vozes, estimativas). Separado para que o que aparece na sala não mude o clima nem a colheita. Criado na primeira vez que é usado. */
+  rngTalk?: RngState;
   day: number; // dias desde o início da campanha
   sovereign: Sovereign;
   provinces: Record<ProvId, Province>;

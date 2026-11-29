@@ -63,7 +63,7 @@ test('quem fica de fora lembra de quem foi recebido no lugar e volta cobrando pe
     if (!back) continue;
     found = true;
     assert.ok(back.day - left.day <= 30, `voltou ${back.day - left.day} dias depois`);
-    assert.match(back.opener ?? '', new RegExp(`ficou do lado (de|da|do) ${PEOPLE_DATA[taken.person!].name}`), back.opener);
+    assert.ok((back.opener ?? '').includes(PEOPLE_DATA[taken.person!].name), `cobra pelo nome: ${back.opener}`);
     break;
   }
   assert.ok(found, 'nenhuma semente mostrou alguém voltando depois de ficar de fora');

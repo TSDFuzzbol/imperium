@@ -1,9 +1,9 @@
 // Relatórios (o que o soberano sabe, com atraso e erro) e despachos (quem pede audiência).
 import { HOUSES, PROV_DATA } from '../data/eldoria';
 import { clamp, dateOf, fact, latest, monthIndex, remember } from './core';
-import { gauss } from './rng';
+import { gauss, talkRng } from './rng';
 import { PROVS } from './types';
-import type { Dispatch, ProvId, Report, World } from './types';
+import type { Dispatch, PersonId, ProvId, Report, World } from './types';
 import { travelDays, cost } from './decrees';
 import { harvestFactor, fmt } from './systems/economy';
 import { lowerHumor, lowerHunger, totalPop } from './systems/people';
@@ -61,7 +61,7 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180 };
 export function topicResting(w: World, topic: string) {
   return (w.topicRest?.[topic] ?? -1) > w.day;
 }
@@ -84,7 +84,7 @@ export function makeDispatches(w: World) {
     for (const o of ok) if (o.decree.verb === 'esperar') o.decree = { verb: 'esperar', dispatch: id };
     for (const o of ok) if (o.decree.verb === 'gesto') o.decree = { ...o.decree, dispatch: id };
     const disp: Dispatch = { ...d, options: ok, id, topic, day: w.day, expires: w.day + 25, answered: false };
-    if (d.person) disp.opener = opener(w, d.person);
+    if (d.person && !d.letter) disp.opener = opener(w, d.person);
     attachVoices(w, disp);
     w.dispatches.push(disp);
     if (d.urgent) w.pauseRequest = d.title;
@@ -106,7 +106,7 @@ export function makeDispatches(w: World) {
   const { month } = dateOf(w.day);
   const V = w.provinces.veyra;
   if (month >= 3 && month <= 7) {
-    const est = clamp(harvestFactor(V) + (w.sovereign.oficio === 'jardineiro' ? 0 : 0.08 * gauss(w.rng)), 0.3, 1.3);
+    const est = clamp(harvestFactor(V) + (w.sovereign.oficio === 'jardineiro' ? 0 : 0.08 * gauss(talkRng(w))), 0.3, 1.3);
     const ff = fact(w, 'previsao:veyra', `Previsão da colheita de Veyra: ${Math.round(est * 100)}%`, [
       { label: 'Chuva desde março', ref: latest(w, 'chuva:veyra') },
       { label: w.sovereign.oficio === 'jardineiro' ? 'Você mesmo leu os campos (você foi jardineiro)' : 'Estimativa do intendente, que pode errar' },
@@ -209,9 +209,11 @@ export function makeDispatches(w: World) {
   for (const h of Object.values(HOUSES)) {
     const g = w.groups[`casa:${h.id}`];
     if (!g.present) add(`casa:${h.id}`, {
-      who: 'Mestre de cerimônias', ...(h.id === 'rhovar' ? { person: 'vhalmar' as const } : h.id === 'vaelmont' ? { person: 'ysolene' as const } : {}), face: 'nobre', prov: h.prov, group: g.id, urgent: false, fact: latest(w, `grupo:${g.id}`),
+      ...(HEAD[h.id] ? { who: 'Carta', person: HEAD[h.id], letter: true } : { who: 'Mestre de cerimônias' }), face: 'nobre', prov: h.prov, group: g.id, urgent: false, fact: latest(w, `grupo:${g.id}`),
       title: `A ${h.name} não está na corte`,
-      text: `"A ${h.name} não mandou ninguém para a homenagem. A corte repara nas cadeiras vazias, Majestade."`,
+      text: HEAD[h.id]
+        ? `Uma carta curta, lacrada com o brasão da ${h.name}: "Rhovan não pode ficar sem quem a defende. Quando a coroa pagar o que deve aos meus soldados, penso em viajar." O mestre de cerimônias aponta as cadeiras vazias.`
+        : `"A ${h.name} não mandou ninguém para a homenagem. A corte repara nas cadeiras vazias, Majestade."`,
       options: [{ label: `Convocar a ${h.name}`, decree: { verb: 'convocar_casa', house: h.id }, mem: { label: 'Você mandou chamar a casa à corte', weight: 1 } }, { ...wait, mem: { label: 'Você deixou a ausência da casa sem resposta', weight: -2 } }],
     });
   }
@@ -230,6 +232,9 @@ export function makeDispatches(w: World) {
     ],
   });
 }
+
+/** Chefes de casa com nome no elenco. */
+const HEAD: Partial<Record<string, PersonId>> = { rhovar: 'vhalmar' };
 
 /** A rede dos de baixo: gente do castelo e do campo que não pede favor de Estado (PROPOSTA). */
 function redeDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
@@ -259,6 +264,28 @@ function redeDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 
     title: 'A Muda quer falar baixo',
     text: '"Ouvi uma coisa atrás da porta da lavanderia. Sobre o tesoureiro e a Liga. Conto se você me ajudar: minha filha tem febre há duas semanas, e o remédio custa 300 coroas."',
     options: [{ label: 'Pagar o remédio (300 coroas) e ouvir', decree: g('rosalva:ajudar') }, waitM('Você mandou que ela voltasse ao trabalho', -3)],
+  });
+
+  // os chefes de casa do elenco vêm pessoalmente quando têm o que pedir
+  if (w.groups['casa:rhovar'].present && months >= 1) add('vhalmar', {
+    who: 'Duque de Rhovan', person: 'vhalmar', face: 'nobre', prov: 'rhovan', group: 'casa:rhovar', urgent: false,
+    title: 'O duque quer o comando de Rhovan',
+    text: '"Os soldados de Rhovan são filhos de Rhovan. Deixe que eu os comande, e a coroa não gasta mais um dia de sono com a fronteira."',
+    options: [
+      { label: 'Dar ao duque o comando da guarnição', decree: g('vhalmar:comando') },
+      { label: 'Dizer que os soldados são da coroa', decree: g('vhalmar:recusar') },
+      waitM('Você deixou o duque sem resposta sobre o comando', -4),
+    ],
+  });
+  if (months >= 1) add('ysolene', {
+    who: 'Chefe da Casa Vaelmont', person: 'ysolene', face: 'nobre', prov: 'valtheris', group: 'casa:vaelmont', urgent: false,
+    title: 'A Dama Vaelmont quer o sobrinho no Conselho',
+    text: '"Meu sobrinho Aldric tem boa cabeça e melhor sobrenome. Um lugar no Conselho para ele, e a Casa Vaelmont fala pelo senhor em todos os salões de Valtheris."',
+    options: [
+      { label: 'Dar um lugar no Conselho ao sobrinho', decree: g('ysolene:sobrinho') },
+      { label: 'Recusar com cortesia', decree: g('ysolene:recusar') },
+      waitM('Você fingiu não entender o pedido da Dama', -3),
+    ],
   });
 
   const V = w.provinces.veyra;
