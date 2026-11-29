@@ -13,6 +13,7 @@ import { attachVoices } from './skills';
 import { DEFAULT_MEM, SECRET_OTAVIANO, disposition, knows, onAnswer, opener } from './systems/elenco';
 import { PASSED_REST, PER_WEEK } from './systems/triagem';
 import { PEDIDOS, type Pedido } from '../data/pedidos';
+import { proximaCarta } from './systems/cartas';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -63,7 +64,7 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 120 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 120, carta: 14 };
 /** Pedido pessoal atendido: só volta se for coisa que se repete (festa, baile). */
 const NEVER = 100000;
 function grantedRest(topic: string) {
@@ -227,6 +228,7 @@ export function makeDispatches(w: World) {
   }
 
   redeDispatches(w, add);
+  cartaDispatch(w, add);
   pedidosDispatches(w, add);
 
   const ig = w.groups.igreja;
@@ -307,6 +309,20 @@ function redeDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 
       { label: 'Isentar Veyra por 3 meses', decree: { verb: 'isentar', prov: 'veyra', months: 3 }, mem: { label: 'Você isentou Veyra quando ele pediu', weight: 7 } },
       ...(w.granary >= 3000 ? [{ label: 'Mandar 3 mil sacas do celeiro', decree: { verb: 'distribuir_grao' as const, prov: 'veyra' as ProvId, qty: 3000 }, mem: { label: 'Você mandou grão para a aldeia dele', weight: 8 } }] : []),
       { label: 'Pedir paciência', decree: { verb: 'esperar', dispatch: '' }, mem: { label: 'Você mandou a aldeia pagar e esperar', weight: -5, grave: true } },
+    ],
+  });
+}
+
+/** A Tia Brásia traz a próxima carta de Teodoro, quando chega a hora. */
+function cartaDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
+  const c = proximaCarta(w);
+  if (!c) return;
+  add(`carta:${c.n}`, {
+    who: 'Cozinheira do castelo', person: 'brasia', face: 'campones', prov: 'valtheris', urgent: false,
+    title: c.title, text: c.hand,
+    options: [
+      { label: 'Abrir a carta com ela ali', decree: { verb: 'gesto', dispatch: '', gesture: `carta:${c.n}` } },
+      { label: 'Guardar para depois', decree: { verb: 'esperar', dispatch: '' }, mem: { label: 'Você guardou a carta do rei sem abrir', weight: -1 } },
     ],
   });
 }

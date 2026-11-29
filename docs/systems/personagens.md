@@ -73,3 +73,10 @@ As regras do elenco não sorteiam nada. A fala de abertura é escolhida pelo nú
 - Há variedade: primeiro o caso mais forte de cada tipo (gostou, não gostou, soube por outra pessoa, ficou na antessala), e só depois o resto.
 - O mundo **não anda** com o app fechado. A folha só lê o mundo. O único campo que muda é `recapMark`, a marca de quando o jogo foi aberto. É opcional e não exige migração: um save antigo conta desde a coroação.
 - A pergunta de o mundo andar ou não com o app fechado está com o Tales. A recomendação foi não andar.
+
+## 11. As cartas do rei antigo em doses (29/11/2026, PROPOSTA) · `src/data/cartas.ts`, `src/engine/systems/cartas.ts`, `tests/cartas.test.ts`
+- Teodoro III deixou **4 cartas** com a Tia Brásia, para entregar "quando a coroa começar a pesar". Ela traz uma por vez, como pedido de audiência. A próxima só vem depois que a anterior foi aberta e depois de um tempo mínimo de reinado (dias 30, 100, 170 e 250).
+- Abrir a carta é receber a Brásia (gasta um lugar da semana). A carta entra na Crônica e nos Fios. "Guardar para depois" faz a carta voltar em 14 dias.
+- **Motivo da escolha (PROPOSTA, pergunta aberta ao Tales num card):** Teodoro achava que estava sendo envenenado. A carta 1 avisa sobre o vinho. A carta 2 desconfia dos Vaelmont. A carta 3 conta a dívida do tesoureiro com a Liga e libera a cobrança, como o segredo da Muda. A carta 4 diz que ele escolheu alguém de baixo porque "quem vê de baixo vê o que os de cima não olham" e manda procurar "quem ganhou com a minha morte e ainda sorri para você". Depois dela, a rede dos de baixo fica mais próxima do soberano.
+- O culpado não está definido de propósito. Ainda não existe a cena do vinho envenenado (Memória Mestra §3.5).
+- O que a carta revela fica guardado em `Person.known` da Brásia (`carta:1`…`carta:4`). Não há campo novo no save.

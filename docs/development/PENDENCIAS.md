@@ -55,3 +55,6 @@ Ver `docs/testing/RESULTADOS.md` para os detalhes e como reproduzir.
 
 ## O mundo anda com o app fechado? (29/11/2026, PENDENTE)
 Pergunta feita ao Tales num card da thread "gente com memória". Recomendação de Claude: **não**. Ao abrir, só um resumo com 3 consequências ("Enquanto você estava fora"), porque perder coisas por ter fechado o app frustra no celular. Implementado assim até ele responder.
+
+## Por que Teodoro escolheu o plebeu? (29/11/2026, PENDENTE)
+Pergunta feita ao Tales num card. Opções: (1) ele sabia que estava sendo envenenado (recomendada e implementada como PROPOSTA nas 4 cartas), (2) um plano contra as casas, (3) uma dívida antiga com o soberano. Trocar é só reescrever `src/data/cartas.ts` e o efeito da carta 3/4.

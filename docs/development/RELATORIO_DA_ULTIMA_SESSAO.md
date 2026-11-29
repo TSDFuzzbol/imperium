@@ -51,9 +51,14 @@ Jogando um ano e respondendo tudo, a sala do trono ficava vazia em 2 de cada 3 s
 ## PR 4: "Enquanto você estava fora"
 Ao abrir o jogo, uma folha mostra até 3 pessoas que mudaram o que sentem, cada uma com rosto, o que a corte conta e a decisão que causou a mudança (com link para os Fios). O mundo não anda com o app fechado: esta é a recomendação, e a pergunta está com o Tales. Detalhes em `docs/systems/personagens.md` §10. Testes: `tests/recap.test.ts` (5). Capturas em 390 e 360 conferidas.
 
+## PR 5: as cartas do rei antigo em doses
+A Tia Brásia entrega 4 cartas de Teodoro, uma por vez. O motivo da escolha (veneno, os Vaelmont na mira, a dívida do tesoureiro, "procure quem ganhou com a minha morte") é PROPOSTA e está num card para o Tales. Detalhes em `docs/systems/personagens.md` §11. Testes: `tests/cartas.test.ts` (4).
+Consertos achados jogando: o cartão dizia "Tia Brásia, a Tia Brásia", e a fala cobrava uma semana enquanto o "Lembra" mostrava outra (agora mostram a mesma; teste novo em `tests/duques.test.ts`).
+
 ## O que está fraco agora
 - Do segundo semestre em diante, cerca de metade das semanas ainda fica vazia. Faltam pedidos que nasçam do estado do mundo, com números diferentes a cada vez.
 - Um pedido que fica de fora volta toda semana até ser recebido ("A estrada de Veyra atola" apareceu 4 vezes). É a regra, mas cansa.
 
-## Próximos PRs desta sequência
-5. A carta do rei antigo em doses.
+## Próximos passos
+- Pedidos que nascem do estado do mundo, para a sala não esvaziar no segundo semestre.
+- A cena do vinho (a Brásia avisa no banquete), ligada às cartas, depois da resposta do Tales sobre o motivo.

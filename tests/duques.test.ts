@@ -5,7 +5,7 @@ import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDay, stepDays } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
 import { attachVoices } from '../src/engine/skills';
-import { disposition, opener } from '../src/engine/systems/elenco';
+import { disposition, memoLine, opener } from '../src/engine/systems/elenco';
 import { PEOPLE_DATA } from '../src/data/elenco';
 import { inWeek } from '../src/engine/systems/triagem';
 import { PEOPLE } from '../src/engine/types';
@@ -112,4 +112,17 @@ test('quem fica de fora cobra com frases diferentes, e a rede dos de baixo fala 
   for (const s of said) assert.match(s, /Dama Ysolène Vaelmont/);
   w.people.brasia.memory = [{ id: 'preterido:brasia', day: 0, label: 'x', weight: -7, other: 'vhalmar' }];
   assert.equal(opener(w, 'brasia'), 'Você recebeu o Duque Vhalmar Rhovar e eu fiquei na porta com o caldo esfriando.');
+});
+
+// bug achado jogando: a fala cobrava a semana em que viu o duque, e o "Lembra" do cartão mostrava outra coisa
+test('quem abre cobrando a semana de fora tem no cartão a mesma lembrança', () => {
+  const w = fresh(4);
+  w.people.brasia.memory = [
+    { id: 'preterido:brasia', day: 10, label: 'Você recebeu o Pardal e deixou "A Tia Brásia quer ver você" de fora', weight: -14, other: 'pardal' },
+    { id: 'soube:pardal:x', day: 20, label: 'Soube pelo Pardal: algo', weight: -2 },
+    { id: 'preterido:carta', day: 30, label: 'Você recebeu o Duque Vhalmar Rhovar e deixou "A segunda carta" de fora', weight: -7, other: 'vhalmar' },
+  ];
+  const o = opener(w, 'brasia');
+  assert.match(o, /Duque Vhalmar Rhovar/);
+  assert.match(memoLine(w, 'brasia')!.label, /Duque Vhalmar Rhovar/);
 });
