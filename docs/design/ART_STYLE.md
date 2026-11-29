@@ -13,7 +13,7 @@
 - Sem antisserrilhado, sem desfoque, sem gradiente liso: degradês só em faixas de cor da paleta.
 
 ### Paleta
-- **Uma paleta fixa de 32 cores para todos os cômodos** (`assets/salas/paleta-32.png`), tirada das seis salas juntas. Toda arte nova é remapeada para ela, sem pontilhado (`+dither`).
+- **Uma paleta fixa de 34 cores para todos os cômodos e brasões** (`assets/salas/paleta.png`): 32 tiradas das seis salas juntas e 2 verdes para mapa e heráldica. Toda arte nova é remapeada para ela, sem pontilhado (`+dither`).
 - Família de cores: marrom e madeira, ocre e ouro, creme, vinho, pedra cinza-quente, azul-noite e o azul frio do luar.
 - Fundo: azul-noite chapado, igual em todas as telas, para os cômodos parecerem peças do mesmo palácio.
 
@@ -23,8 +23,11 @@
 - O brasão do reino aparece em todo cômodo (estandarte ou tapeçaria).
 - Personagens pequenos (cerca de 12 a 16 px de altura na grade), legíveis pela silhueta e pela cor da roupa. Retratos de perto, se houver, são outro trabalho.
 
-### Brasão (PROPOSTA)
-Coroa dourada sobre três espigas de trigo, em fundo azul-escuro. Lembra a origem humilde do soberano. Leões, flores-de-lis e cruzes genéricas não entram: se aparecerem, são recoloridos ou apagados.
+### Brasão: o jogador escolhe (ideia do Tales, 29/11/2026)
+São 12 opções (`src/data/brasoes.ts`, arte em `assets/brasoes/`): coroa e trigo (padrão), arado e estrela, torre sobre o rio, mão que ergue a coroa, carvalho de raízes, e um por ofício (vassoura e chave, concha e pão, cavalo na ferradura, pena e tinteiro, tina e gotas), mais a vela e a coroa costurada. Todos são escudos com o mesmo contorno, em grade de 36x50 e 14x20.
+- Nos cômodos, o brasão **não faz parte da pintura**. `tools/arte/estandartes.py` lê as salas originais (`tools/arte/salas-fonte/`), acha os estandartes, deixa o pano liso e grava as posições em `src/data/estandartes.json`. O jogo desenha o escudo escolhido por cima, com tamanhos `m` (22x30), `p` (14x20) ou `mini` (7x10).
+- Leões, flores-de-lis e cruzes genéricas não entram.
+- Camadas condicionais: `assets/salas/quarto-berco.png` (o berço) só aparece quando o soberano tem um bebê (decisão do Tales, 29/11/2026). Posição: x 100, y 188 na sala do quarto.
 
 ### Cômodos e funções (PROPOSTA, ideia do Tales)
 | Cômodo | Arquivo | O que se faz ali |
@@ -41,14 +44,15 @@ Os objetos tocáveis (o mapa, a mesa, o livro) serão áreas invisíveis por cim
 ### Como a arte é feita (pipeline)
 1. Gerar a cena no Figma (`generate_image`) com o modelo de texto abaixo, em 864×1536.
 2. Corrigir o que precisar num canvas (trocar heráldica genérica, pôr o mapa real de Eldoria na sala de guerra, desenhado a partir de `src/ui/map.ts`).
-3. Reduzir para 180×320 com filtro Box e remapear para a paleta: `convert ORIG -filter Box -resize 180x320! +dither -remap assets/salas/paleta-32.png SAIDA.png`.
+3. Reduzir para 180×320 com filtro Box e remapear para a paleta: `convert ORIG -filter Box -resize 180x320! +dither -remap assets/salas/paleta.png SAIDA.png`.
 4. Olhar a imagem ampliada e corrigir à mão os pixels soltos.
 
 Modelo de texto: "Isometric pixel art diorama, original, same series as a cozy-dark indie strategy game: [cômodo] seen as a cut-away isometric room floating on a plain dark navy background ... dark blue banner with a gold crown above three ears of wheat ... Clean crisp pixels on a strict grid, no anti-aliasing, limited palette of brown, ochre, cream, wine red and navy ... Vertical phone composition with the room centered. No text."
 
 ### O que ainda não está bom (29/11/2026)
-- O mapa da sala de guerra é genérico. Precisa ser trocado pelo mapa real das 8 províncias.
-- O quarto tem um estandarte pequeno com flor-de-lis e a sala de guerra tem um escudo com cruz. São heráldica genérica e precisam ser trocados pelo brasão.
+- O mapa da sala de guerra agora é o de Eldoria, mas é pequeno: as 8 províncias aparecem como manchas de cor.
+- O chão onde ficava o berço foi refeito à mão e é um pouco mais liso que o resto.
+- Os escudos encostados no chão da sala de guerra e os panos vinho da tesouraria não trocam de brasão (os panos vinho ficaram lisos).
 - A arte nasce de gerador de imagem e só depois vira grade de pixels. Alguns detalhes finos (rostos, letras do livro) viram ruído e pedem retoque à mão.
 
 ## 0. Retratos: pintura expressionista de pincel seco (v2, 27/11/2026)
