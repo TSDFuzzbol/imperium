@@ -2,17 +2,17 @@
 import { build } from 'esbuild';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const r = await build({ entryPoints: ['src/ui/main.ts'], bundle: true, minify: !process.env.DEV, format: 'iife', target: 'es2020', write: false, loader: { '.json': 'json' } });
+const r = await build({ entryPoints: ['src/ui/main.ts'], bundle: true, minify: !process.env.DEV, format: 'iife', target: 'es2020', write: false, loader: { '.json': 'json', '.png': 'dataurl' } });
 const js = r.outputFiles[0].text;
 const css = readFileSync('src/ui/style.css', 'utf8');
 const page = (pwa: boolean) => `${pwa ? '<!doctype html>\n<html lang="pt-BR"><head><meta charset="utf-8">' : ''}
 <title>Imperium</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="theme-color" content="#16110d">
+<meta name="theme-color" content="#111c33">
 ${pwa ? '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">' : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>${css}</style>${pwa ? '</head><body>' : ''}
 <div id="app"><header id="hdr"></header><main id="main"></main><nav id="nav" aria-label="Telas"></nav><div id="over"></div></div>
 <script>${js.replace(/<\/script/g, '<\\/script')}</script>
@@ -21,7 +21,7 @@ ${pwa ? '</body></html>' : ''}`;
 mkdirSync('dist/pwa', { recursive: true });
 writeFileSync('dist/imperium.html', page(false));
 writeFileSync('dist/pwa/index.html', page(true));
-writeFileSync('dist/pwa/manifest.webmanifest', JSON.stringify({ name: 'Imperium', short_name: 'Imperium', lang: 'pt-BR', start_url: '.', display: 'standalone', orientation: 'portrait', background_color: '#16110d', theme_color: '#16110d', icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }] }, null, 1));
+writeFileSync('dist/pwa/manifest.webmanifest', JSON.stringify({ name: 'Imperium', short_name: 'Imperium', lang: 'pt-BR', start_url: '.', display: 'standalone', orientation: 'portrait', background_color: '#111c33', theme_color: '#111c33', icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }] }, null, 1));
 writeFileSync('dist/pwa/icon.svg', readFileSync('src/ui/icon.svg', 'utf8'));
 // Service worker: rede primeiro (o jogador sempre recebe a versão nova), cache só quando estiver sem internet.
 const swVersion = Date.now().toString(36);

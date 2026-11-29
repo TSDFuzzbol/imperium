@@ -83,8 +83,6 @@ const CHECK = (W) => {
   await shot('08-salao', 0);
   await shot('09-salao-meio', 700);
   await shot('10-salao-fim', 5000);
-  await p.evaluate(() => document.querySelector('.sk-card summary')?.click());
-  await shot('10b-salao-habilidades', 0);
   await click('.opt.check'); await p.waitForTimeout(300); await shot('10c-teste-rolando');
   await p.waitForTimeout(1200); await shot('10d-teste-resultado');
   await click('[data-a=closecheck]');
@@ -98,8 +96,10 @@ const CHECK = (W) => {
   await click('[data-a=view][data-v=cronica]'); await shot('16-cronica', 0);
   await click('[data-a=view][data-v=mesa]'); await shot('17-mesa', 0);
   await click('[data-a=verb][data-v=enviar_tropas]'); await shot('18-mesa-tropas', 0);
-  await shot('19-mesa-tesouro', 900);
-  await shot('20-mesa-jogo', 5000);
+  await shot('18b-mesa-baixo', 5000);
+  await click('[data-a=view][data-v=tesouro]'); await shot('19-tesouro', 0);
+  await click('[data-a=view][data-v=quarto]'); await shot('20-quarto', 0);
+  await shot('20b-quarto-jogo', 5000);
   await click('[data-a=view][data-v=salao]'); await shot('21-salao-depois', 0);
 
   // resumo agrupado

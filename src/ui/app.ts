@@ -17,12 +17,14 @@ import { LAYERS, mapSvg, paintMap } from './map';
 import type { Layer } from './map';
 import { HAIR, portrait, roleFace, SKIN } from './portrait';
 import { tutorialHtml } from './tutorial';
+import { cena } from './salas';
+import { icone } from './icones';
 import { ATTR_NAMES, baseSkills, dispatchChecks, FREE_POINTS, SKILL_DATA, SKILL_MAX, skillOf } from '../engine/skills';
 import { SKILLS } from '../engine/types';
 import type { SkillId } from '../engine/types';
 import type { Face } from './portrait';
 
-type View = 'salao' | 'reino' | 'cronica' | 'mesa';
+type View = 'salao' | 'reino' | 'cronica' | 'mesa' | 'tesouro' | 'quarto';
 interface Draft { verb: Decree['verb']; prov: ProvId | 'reino'; rate: number; months: number; qty: number; share: number; from: ProvId; to: ProvId; amount: number; house: HouseId; accept: boolean; text: string }
 
 const S = {
@@ -116,7 +118,7 @@ function renderHeader() {
   const d = dateOf(w.day);
   const reign = w.day + 1;
   h.innerHTML = `
-    <button class="hdr-who" data-a="view" data-v="salao">${portrait(sovFace(w), 34, 'hp')}<span><b>${esc(title(w))}</b><small>dia ${reign} do reinado</small></span></button>
+    <button class="hdr-who" data-a="view" data-v="quarto">${portrait(sovFace(w), 34, 'hp')}<span><b>${esc(title(w))}</b><small>dia ${reign} do reinado</small></span></button>
     <div class="hdr-date"><span class="dd">${d.dom}</span><span class="mm">${fmtMonth(w.day)}</span><button class="help-b" data-a="help" aria-label="Como jogar">?</button></div>
     <div class="speed" role="group" aria-label="Velocidade">
       ${['❚❚', '▶', '▶▶', '▶▶▶'].map((t, i) => `<button class="${S.speed === i ? 'on' : ''}" data-a="speed" data-v="${i}" aria-label="${['Pausar', 'Normal', 'Rápido', 'Muito rápido'][i]}">${t}</button>`).join('')}
@@ -227,18 +229,9 @@ function weekLine(w: World) {
 }
 
 function renderSalao(w: World) {
-  const s = w.sovereign;
   const later = w.dispatches.filter((d) => !d.answered && (d.hiddenUntil ?? 0) > w.day);
   const open = visibleDispatches(w).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
-  return `<section class="throne">
-      <div class="throne-p">${portrait(sovFace(w), 112, 'tp')}</div>
-      <div><p class="eyebrow">Castelo de Valtheris</p><h1>${esc(title(w))}</h1>
-      <p class="lede">Até o mês passado, ${OFICIO_TEXT[s.oficio]}. Nasceu em ${PROV_DATA[s.origem].name}. ${s.age + Math.floor(w.day / 360)} anos.</p>
-      <p class="traits">${s.traits.map((t) => `<span>${esc(t)}</span>`).join('')}</p></div>
-    </section>
-    <details class="card sk-card" ${S.skOpen ? 'open' : ''}><summary data-a="sktoggle"><h2>Suas habilidades</h2></summary>
-      <div class="sk-grid">${(Object.keys(ATTR_NAMES) as (keyof typeof ATTR_NAMES)[]).map((a) => `<div><h4>${ATTR_NAMES[a]}</h4>${SKILLS.filter((k) => SKILL_DATA[k].attr === a).map((k) => `<p><span>${SKILL_DATA[k].name}</span>${pips(skillOf(w, k))}</p>`).join('')}</div>`).join('')}</div>
-    </details>
+  return `${cena('trono', w, `Sala do trono · ${esc(title(w))}`)}
     <section class="card"><h2>Pedem audiência <span class="count">${open.length}</span></h2>
       ${weekLine(w)}
       ${open.length ? open.map((d) => dispatchCard(w, d)).join('') : '<p class="empty">Ninguém espera por você agora. Deixe o tempo correr.</p>'}
@@ -290,7 +283,7 @@ function provSheet(w: World, id: ProvId) {
 }
 
 function renderReino(w: World) {
-  return `<div class="layers" role="tablist">${LAYERS.map((l) => `<button role="tab" class="${S.layer === l.id ? 'on' : ''}" data-a="layer" data-v="${l.id}">${l.name}</button>`).join('')}</div>
+  return `${cena('guerra', w, 'Sala de guerra · o mapa de Eldoria')}<div class="layers" role="tablist">${LAYERS.map((l) => `<button role="tab" class="${S.layer === l.id ? 'on' : ''}" data-a="layer" data-v="${l.id}">${l.name}</button>`).join('')}</div>
     <div class="mapwrap">${mapSvg()}</div>
     <p class="map-cap">Linhas douradas: grão que andou pelas estradas no último mês. Toque numa província.</p>
     ${S.prov ? '' : `<section class="card"><h2>Eldoria em números</h2>${kingdomTable(w)}</section>`}`;
@@ -308,7 +301,7 @@ const KIND_ICON: Record<ChronEntry['kind'], string> = { clima: '☁', economia: 
 function renderCronica(w: World) {
   const items = [...w.chronicle].reverse();
   let cur = '';
-  let html = '<section class="chron"><p class="eyebrow">A história registra</p><h1>Crônica do reinado</h1>';
+  let html = `${cena('biblioteca', w, 'Biblioteca · a crônica do reinado')}<section class="chron"><h1>Crônica do reinado</h1>`;
   for (const c of items) {
     const m = fmtMonth(c.day);
     if (m !== cur) { cur = m; html += `<h3 class="chron-m">${m}</h3>`; }
@@ -402,19 +395,41 @@ function draftForm(w: World, d: Draft) {
     </div></section>`;
 }
 function renderMesa(w: World) {
+  const d = S.draft ?? (S.draft = newDraft('taxar'));
+  return `${cena('gabinete', w, 'Gabinete · decretos, cartas e o selo')}
+    ${draftForm(w, d)}
+    ${ordersBlock(w)}`;
+}
+
+// ---------------- Tesouro ----------------
+function renderTesouro(w: World) {
   const T = w.treasury;
   const hist = T.history.slice(-12);
   const max = Math.max(1, ...hist.map((h) => Math.max(h.income, h.expense)));
   const bars = hist.map((h) => `<div class="hb"><i class="in" style="height:${(h.income / max) * 100}%"></i><i class="out" style="height:${(h.expense / max) * 100}%"></i></div>`).join('');
-  const d = S.draft ?? (S.draft = newDraft('taxar'));
-  return `${draftForm(w, d)}
-    ${ordersBlock(w)}
+  return `${cena('tesouraria', w, 'Tesouraria · o cofre da coroa')}
     <section class="card"><h2>Tesouro</h2>
       <div class="kv"><button data-a="fios" data-v="${w.factIndex.tesouro}"><span>No cofre</span><b>${n0(T.coin)} coroas</b></button>
       <button data-a="fios" data-v="${w.factIndex.divida}"><span>Dívida</span><b>${n0(T.debt)} · ${(T.interest * 100).toFixed(2).replace('.', ',')}% ao mês</b></button>
       <div><span>Último mês</span><b>+${n0(T.lastIncome)} / −${n0(T.lastExpense)}</b></div>
-      <div><span>Tarifa do porto · pedágios</span><b>${pct(w.port.tariff)} · ${pct(w.tolls)}</b></div></div>
-      ${hist.length ? `<div class="hist" aria-label="Receitas e despesas dos últimos meses">${bars}</div><p class="note">Dourado: receitas. Vinho: despesas. Um mês por coluna.</p>` : ''}
+      <div><span>Tarifa do porto · pedágios</span><b>${pct(w.port.tariff)} · ${pct(w.tolls)}</b></div>
+      <div><span>Celeiro real</span><b>${n0(w.granary)} medidas</b></div></div>
+      ${hist.length ? `<div class="hist" aria-label="Receitas e despesas dos últimos meses">${bars}</div><p class="note">Dourado: receitas. Vinho: despesas. Um mês por coluna.</p>` : '<p class="note">O primeiro balanço sai no fim do mês.</p>'}
+    </section>`;
+}
+
+// ---------------- Quarto ----------------
+function renderQuarto(w: World) {
+  const s = w.sovereign;
+  return `${cena('quarto', w, 'Quarto · quem é o soberano')}
+    <section class="throne">
+      <div class="throne-p">${portrait(sovFace(w), 96, 'tp')}</div>
+      <div><p class="eyebrow">Castelo de Valtheris</p><h1>${esc(title(w))}</h1>
+      <p class="lede">Até o mês passado, ${OFICIO_TEXT[s.oficio]}. Nasceu em ${PROV_DATA[s.origem].name}. ${s.age + Math.floor(w.day / 360)} anos.</p>
+      <p class="traits">${s.traits.map((t) => `<span>${esc(t)}</span>`).join('')}</p></div>
+    </section>
+    <section class="card sk-card"><h2>Suas habilidades</h2>
+      <div class="sk-grid">${(Object.keys(ATTR_NAMES) as (keyof typeof ATTR_NAMES)[]).map((a) => `<div><h4>${ATTR_NAMES[a]}</h4>${SKILLS.filter((k) => SKILL_DATA[k].attr === a).map((k) => `<p><span>${SKILL_DATA[k].name}</span>${pips(skillOf(w, k))}</p>`).join('')}</div>`).join('')}</div>
     </section>
     <section class="card"><h2>O jogo</h2>
       <label class="tog"><input type="checkbox" id="autopause" data-in="autopause" ${S.autoPause ? 'checked' : ''}> Pausar quando algo exigir o soberano</label>
@@ -592,8 +607,8 @@ function render() {
   const w = S.w!;
   renderHeader();
   const open = visibleDispatches(w).length;
-  nav.innerHTML = ([['salao', 'Salão', open], ['reino', 'Reino', 0], ['cronica', 'Crônica', 0], ['mesa', 'Mesa', w.orders.filter((o) => !o.done).length]] as [View, string, number][])
-    .map(([v, n, c]) => `<button class="${S.view === v ? 'on' : ''}" data-a="view" data-v="${v}"><i class="nv nv-${v}"></i>${n}${c ? `<span class="badge">${c}</span>` : ''}</button>`).join('');
+  nav.innerHTML = ([['salao', 'Salão', open], ['reino', 'Reino', 0], ['mesa', 'Mesa', w.orders.filter((o) => !o.done).length], ['tesouro', 'Tesouro', 0], ['cronica', 'Crônica', 0], ['quarto', 'Quarto', 0]] as [View, string, number][])
+    .map(([v, n, c]) => `<button class="${S.view === v ? 'on' : ''}" data-a="view" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${icone(v)}<span>${n}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`).join('');
   const scroll = main.scrollTop;
   if (S.view === 'reino') {
     if (!main.querySelector('#map')) main.innerHTML = renderReino(w);
@@ -606,7 +621,8 @@ function render() {
     }
     paintMap(w, S.layer, S.prov);
   } else {
-    patch(main, S.view === 'salao' ? renderSalao(w) : S.view === 'cronica' ? renderCronica(w) : renderMesa(w), S.view);
+    const V: Record<Exclude<View, 'reino'>, (w: World) => string> = { salao: renderSalao, cronica: renderCronica, mesa: renderMesa, tesouro: renderTesouro, quarto: renderQuarto };
+    patch(main, V[S.view](w), S.view);
     main.scrollTop = scroll;
   }
   over.innerHTML = (S.prov && S.view === 'reino' ? `<div class="sheet prov">${provSheet(w, S.prov)}</div>` : '')
