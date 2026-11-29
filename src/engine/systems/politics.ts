@@ -1,5 +1,6 @@
 // Legitimidade contínua por grupo (PROPOSTAS_DO_REI_v2, seção 2). Sem prazo, sem julgamento:
 // cada grupo pesa as fontes de legitimidade do seu jeito e sobe ou desce degraus de contestação.
+import { borderHouse } from './karsk';
 import { HOUSES, PROV_DATA } from '../../data/eldoria';
 import { chron, clamp, decayMemory, fact, latest, monthIndex, remember, sum } from '../core';
 import { chance, gauss } from '../rng';
@@ -204,7 +205,7 @@ export function rungEffects(w: World) {
   for (const g of Object.values(w.groups)) {
     if (g.id.startsWith('casa:') && g.rung >= 4) {
       const h = HOUSES[g.id.slice(5) as HouseId];
-      if (h.id === 'rhovar') w.karsk.aggression = clamp(w.karsk.aggression + 0.04, 0, 1);
+      if (h.id === borderHouse(w)) w.karsk.aggression = clamp(w.karsk.aggression + 0.04, 0, 1);
       remember(w.provinces[h.prov].grievances, { id: `agitadores:${h.id}`, label: 'Agitadores dizem que o rei é um usurpador', weight: -4, decay: 0.15, strata: ['camponeses', 'artesaos'], fact: latest(w, `grupo:${g.id}`) });
     }
     if (g.id === 'igreja' && g.rung >= 4) {

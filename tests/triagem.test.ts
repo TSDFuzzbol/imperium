@@ -86,8 +86,10 @@ test('ficar de fora ofende mais que ser dispensado, que ofende mais que pedir pa
 
 test('a antessala anda: quem espera entra nas semanas seguintes', () => {
   const w = fresh(4);
+  // com 7 pedidos por semana a coroação cabe inteira na sala; espera a primeira semana com gente na antessala
+  for (let i = 0; i < 90 && !antessala(w).length; i++) stepDay(w);
   const waiting = antessala(w).map((d) => d.id);
-  assert.ok(waiting.length > 0, 'na coroação há mais pedidos que lugares');
+  assert.ok(waiting.length > 0, 'ninguém esperou na antessala em 90 dias');
   stepDays(w, WEEK_DAYS + 1);
   assert.ok(waiting.some((id) => w.dispatches.find((d) => d.id === id)?.week === w.week.index), 'alguém da antessala entrou na segunda semana');
 });

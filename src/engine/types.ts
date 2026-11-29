@@ -283,7 +283,8 @@ export interface World {
   tolls: number;
   liga: { offer: null | { amount: number; rate: number; expires: number }; privilegeUntilMonth: number };
   granary: number; // celeiro real (sacas de grão em Valtheris)
-  karsk: { troops: number; aggression: number; lastRaidMonth: number; estimate: number };
+  karsk: { troops: number; aggression: number; lastRaidMonth: number; estimate: number }; // forças do rival da partida (o nome do campo ficou de quando era sempre Karsk)
+  rival?: string; // RivalId sorteado na criação (campo opcional: saves antigos são Karsk)
   groups: Record<string, Group>;
   anointed: boolean;
   ambition?: { id: string; stage: number; streak: number; day: number; base?: number; done?: string[] }; // ambição do reinado (campo opcional: saves antigos não têm)

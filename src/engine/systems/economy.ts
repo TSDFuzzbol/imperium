@@ -1,4 +1,5 @@
 // Clima, produção, renda, comércio, consumo e preços. Fórmulas: PROPOSTA (ver ESPEC_FUNDACAO.md).
+import { rivalOf } from './karsk';
 import {
   CROWN_LANDS, GOOD_DATA, GROW_MONTHS, HARVEST_MONTHS, NEEDS, PROV_DATA, RENT, ROADS, SECTOR_OUTPUT,
   SOLDIER_NEEDS, TITHE, WEAVE_RATE,
@@ -267,10 +268,10 @@ export function trade(w: World, c: Cycle) {
       if (g === 'grao') grainLinks.altamar.push({ label: 'Exportado pelo porto', amount: -qty });
     }
   }
-  // comércio por terra com os vizinhos estrangeiros (Mordane, Valedorn, Edria, Theryn, Karsk): pequeno e caro
+  // comércio por terra com os vizinhos estrangeiros (Mordane, Valedorn, Edria, Theryn, Karsk): pequeno e caro; com o rival, nada
   for (const id of PROVS) {
     const F = PROV_DATA[id].foreign;
-    if (!F || F === 'Karsk') continue;
+    if (!F || F === rivalOf(w).name) continue;
     const P2 = w.provinces[id];
     for (const g of GOODS) {
       const wp = w.port.world[g];

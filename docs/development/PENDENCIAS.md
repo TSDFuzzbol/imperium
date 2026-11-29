@@ -65,3 +65,6 @@ Pergunta feita ao Tales num card. Opções: (1) ele sabia que estava sendo enven
 
 ## Propósito do jogo (29/11/2026, CONFIRMADO a direção)
 O Tales achou o jogo "meio sem propósito". Escolheu as duas propostas juntas: **ambições do reinado** (o jogador escolhe 1 objetivo grande, 3 etapas, sem prazo nem derrota) e um **rival que cresce** conforme o mundo. E acrescentou: "o mais legal seria ser aleatorio qual dos reinos vai ser o rival" → sorteado por partida entre Valedorn, Edria, Theryn, Karsk e Mordane. Isso muda a situação inicial da Memória Mestra (Karsk na fronteira oriental). Detalhes de ambições e números: PROPOSTA, a implementar.
+
+## Rival sorteado (29/11/2026, CONFIRMADO; detalhes PROPOSTA)
+Implementado: o rival sai da semente entre os 5 vizinhos com fronteira. Província de fronteira de cada um segue o mapa que já existia no código (Edria→Veyra, Theryn→Merovan, e não Altamar/Veyra como foi dito antes na conversa). Falta: o rival **crescer** de verdade (hoje as tropas crescem sem limite, falha antiga do Karsk) e a ambição de enfrentá-lo.

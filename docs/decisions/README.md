@@ -20,3 +20,4 @@ Copie `ADR-0000-modelo.md`. Nunca apague um ADR: se a decisão mudar, crie outro
 | 0010 | Sorteio à parte para o que só aparece na tela | PROPOSTA técnica (29/11/2026) |
 | 0011 | O mundo não anda com o app fechado | CONFIRMADO (29/11/2026) |
 | 0012 | Teodoro escolheu o plebeu porque gostava dele | CONFIRMADO (29/11/2026) |
+| 0013 | O rival é sorteado por partida | CONFIRMADO (29/11/2026) |

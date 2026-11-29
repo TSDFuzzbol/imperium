@@ -1,4 +1,6 @@
-# Sistema: Karsk
+# Sistema: o rival (antes Karsk)
+
+> **29/11/2026 (CONFIRMADO pelo Tales):** o rival é sorteado em cada partida entre os 5 vizinhos com fronteira (Karsk, Mordane, Valedorn, Edria, Theryn). O sorteio vem de um hash da semente (`rivalForSeed`, `src/engine/world.ts`), sem gastar o RNG do mundo. Dados em `src/data/rivais.ts`: nome, capital, província de fronteira (a mesma de `PROV_DATA.foreign`: Karsk→Rhovan, Mordane→Dornhelm, Valedorn→Caldris, Edria→Veyra, Theryn→Merovan), o rio ou montanha que separa, 3 lugares de incursão, o forte e a tropa (PROPOSTA). O estado continua em `World.karsk` (não se renomeia campo do save); `World.rival` é opcional e saves antigos são Karsk. Incursões, notícias da fronteira (o capitão da província de fronteira; Ulric só quando é Rhovan), testes de habilidade, vozes, a casa nobre da fronteira e o comércio por terra (nada com o rival) seguem o rival. Testes: `tests/rival.test.ts`.
 
 - **Regras:** PROPOSTA · **Código:** IMPLEMENTADO, com problemas · `src/engine/systems/karsk.ts`
 - **Fonte:** Memória Mestra §10.4 e §14.1 (Karsk é o único vizinho realmente ativo na fatia vertical)
