@@ -1,5 +1,5 @@
 // Interface: só lê o mundo e emite decretos. Toda regra está no motor (src/engine).
-import { GOOD_DATA, HOUSES, PROV_DATA, STRATUM_NAMES } from '../data/eldoria';
+import { GOOD_DATA, HOUSES, PROV_DATA, START_OFFSET, STRATUM_NAMES } from '../data/eldoria';
 import { clamp, dateOf, fmtDate, fmtMonth, monthIndex } from '../engine/core';
 import { cost, describe, issue, travelDays, target, validate, POSTPONE_DAYS } from '../engine/decrees';
 import { bootstrap, OFICIO_TEXT, stepDay } from '../engine/sim';
@@ -434,9 +434,35 @@ function renderTesouro(w: World) {
       <button data-a="fios" data-v="${w.factIndex.divida}"><span>Dívida</span><b>${n0(T.debt)} · ${(T.interest * 100).toFixed(2).replace('.', ',')}% ao mês</b></button>
       <div><span>Último mês</span><b>+${n0(T.lastIncome)} / −${n0(T.lastExpense)}</b></div>
       <div><span>Tarifa do porto · pedágios</span><b>${pct(w.port.tariff)} · ${pct(w.tolls)}</b></div>
-      <div><span>Celeiro real</span><b>${n0(w.granary)} medidas</b></div></div>
+      <div><span>Celeiro real</span><b>${n0(w.granary)} sacas</b></div></div>
       ${hist.length ? `<div class="hist" aria-label="Receitas e despesas dos últimos meses">${bars}</div><p class="note">Dourado: receitas. Vinho: despesas. Um mês por coluna.</p>` : '<p class="note">O primeiro balanço sai no fim do mês.</p>'}
-    </section>`;
+    </section>
+    ${livroDoMes(w)}
+    ${cofreNoTempo(w)}`;
+}
+
+/** O livro do tesoureiro: as linhas do último fechamento, cada uma levando aos seus Fios. */
+function livroDoMes(w: World) {
+  const f = w.facts[w.factIndex.tesouro];
+  if (!f || !w.treasury.history.length) return '';
+  const linhas = f.factors.filter((x) => x.amount !== undefined && Math.abs(x.amount) >= 0.5 && !x.label.startsWith('Saldo'));
+  const ent = linhas.filter((x) => x.amount! > 0).sort((a, b) => b.amount! - a.amount!);
+  const sai = linhas.filter((x) => x.amount! < 0).sort((a, b) => a.amount! - b.amount!);
+  const li = (x: (typeof linhas)[number]) => `<li ${x.ref ? `data-a="fios" data-v="${x.ref}" class="has"` : ''}><span>${esc(x.label)}${x.note ? ` <small class="bad">${esc(x.note)}</small>` : ''}</span><b class="${x.amount! < 0 ? 'neg' : 'pos'}">${x.amount! > 0 ? '+' : '−'}${n0(Math.abs(x.amount!))}</b></li>`;
+  return `<section class="card livro"><h2>Livro do último mês</h2>
+    <h4>Entrou</h4><ul class="ledger">${ent.map(li).join('')}</ul>
+    <h4>Saiu</h4><ul class="ledger">${sai.map(li).join('')}</ul>
+    <p class="note">Toque numa linha para seguir os fios até a causa.</p></section>`;
+}
+
+/** O cofre ao fim de cada mês: sobe ou desce, para o soberano ver a tendência. */
+function cofreNoTempo(w: World) {
+  const h = w.treasury.history.slice(-12);
+  if (h.length < 2) return '';
+  const max = Math.max(1, ...h.map((x) => x.coin));
+  return `<section class="card"><h2>O cofre mês a mês</h2>
+    <div class="cofre-t" aria-label="Saldo do cofre no fim de cada mês">${h.map((x) => `<div><i style="height:${Math.max(3, (x.coin / max) * 100)}%"></i><small>${fmtMonth(x.month * 30 - START_OFFSET).slice(0, 3)}</small></div>`).join('')}</div>
+    <p class="note">Maior saldo do período: ${n0(max)} coroas.</p></section>`;
 }
 
 // ---------------- Quarto ----------------
