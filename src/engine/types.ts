@@ -177,6 +177,7 @@ export interface Dispatch {
   options: DispatchOption[];
   fact?: string;
   urgent: boolean;
+  petitioner?: string; // nome de quem traz uma petição do povo (campo opcional: saves antigos não têm)
   answered: boolean;
   tried?: string[]; // testes já tentados nesta audiência (cada um só uma vez)
   hiddenUntil?: number; // adiada: some do Salão até este dia

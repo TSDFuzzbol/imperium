@@ -67,8 +67,10 @@ test('o que Ulric diz de você entra na aceitação do Exército, com causa nos 
   act(ignore, { verb: 'dispensar', dispatch: open(ignore, 'soldo')!.id });
   stepDays(pay, 31); stepDays(ignore, 31);
   const f = (w: World) => w.facts[w.factIndex['grupo:exercito']];
-  assert.ok(f(pay).factors.some((x) => x.label === 'Ulric Daskar fala bem de você' && (x.amount ?? 0) > 0));
+  // com 5 lugares e 7 pedidos por semana, Ulric também pode ficar de fora em outro assunto: compara o que ele diz nos dois mundos
+  const said = (w: World) => f(w).factors.find((x) => x.label.startsWith('Ulric Daskar fala'))?.amount ?? 0;
   assert.ok(f(ignore).factors.some((x) => x.label === 'Ulric Daskar fala mal de você' && (x.amount ?? 0) < 0));
+  assert.ok(said(pay) > said(ignore), `pagar: ${said(pay)}, dispensar: ${said(ignore)}`);
   assert.ok(pay.groups.exercito.acceptance > ignore.groups.exercito.acceptance);
 });
 

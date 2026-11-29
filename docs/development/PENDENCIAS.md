@@ -62,3 +62,6 @@ Pergunta feita ao Tales num card da thread "gente com memória". Recomendação 
 Pergunta feita ao Tales num card. Opções: (1) ele sabia que estava sendo envenenado (recomendada e implementada como PROPOSTA nas 4 cartas), (2) um plano contra as casas, (3) uma dívida antiga com o soberano. Trocar é só reescrever `src/data/cartas.ts` e o efeito da carta 3/4.
 
 **Resposta do Tales (29/11/2026), nenhuma das três:** "nao tem segredo, justamente essa é a parte legal, ele so gostava muito do jogador". As 4 cartas foram reescritas assim; a cena do vinho passa a mirar o soberano novo (ver `docs/systems/personagens.md` §11).
+
+## Propósito do jogo (29/11/2026, CONFIRMADO a direção)
+O Tales achou o jogo "meio sem propósito". Escolheu as duas propostas juntas: **ambições do reinado** (o jogador escolhe 1 objetivo grande, 3 etapas, sem prazo nem derrota) e um **rival que cresce** conforme o mundo. E acrescentou: "o mais legal seria ser aleatorio qual dos reinos vai ser o rival" → sorteado por partida entre Valedorn, Edria, Theryn, Karsk e Mordane. Isso muda a situação inicial da Memória Mestra (Karsk na fronteira oriental). Detalhes de ambições e números: PROPOSTA, a implementar.

@@ -33,12 +33,14 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const who = (prov: ProvId, person?: PersonId) => (person ? {} : { who: `Mensageiro de ${PROV_DATA[prov].name}`, face: 'campones' as const });
 
 /** Os pedidos que o mundo faria agora, do mais grave ao menos grave. */
+/** Quantas províncias podem mandar a mesma queixa na mesma época (PROPOSTA): com 5 lugares por semana, uma só deixava a sala vazia. */
+const MULTI = 3;
+
 export function mundoSpecs(w: World): Spec[] {
   const out: Spec[] = [];
 
   // o povo mais descontente, com a queixa que mais pesa
-  const sad = PROVS.map((p) => ({ p, h: lowerHumor(w.provinces[p]) })).sort((a, b) => a.h - b.h)[0];
-  if (sad.h <= HUMOR_BAD) {
+  for (const sad of PROVS.map((p) => ({ p, h: lowerHumor(w.provinces[p]) })).sort((a, b) => a.h - b.h).filter((x) => x.h <= HUMOR_BAD).slice(0, MULTI)) {
     const P = w.provinces[sad.p], name = PROV_DATA[sad.p].name, person = VOICE[sad.p];
     const top = [...P.grievances].sort((a, b) => a.weight - b.weight)[0];
     out.push({
@@ -56,8 +58,7 @@ export function mundoSpecs(w: World): Spec[] {
   }
 
   // o pão mais caro do reino
-  const dear = PROVS.map((p) => ({ p, v: w.provinces[p].price.grao })).sort((a, b) => b.v - a.v)[0];
-  if (dear.v >= PRICE_BAD) {
+  for (const dear of PROVS.map((p) => ({ p, v: w.provinces[p].price.grao })).sort((a, b) => b.v - a.v).filter((x) => x.v >= PRICE_BAD).slice(0, MULTI)) {
     const name = PROV_DATA[dear.p].name, person = VOICE[dear.p];
     const qty = Math.min(2000, Math.floor(w.granary / 500) * 500);
     out.push({

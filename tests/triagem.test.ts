@@ -32,16 +32,17 @@ test('toda semana chegam no máximo três pedidos à sala do trono, cada pessoa 
   }
 });
 
-test('o soberano recebe no máximo duas pessoas por semana; dispensar e adiar não gastam lugar', () => {
+test('o soberano recebe no máximo cinco pessoas por semana; dispensar e adiar não gastam lugar', () => {
   const w = fresh(4);
+  stepDays(w, WEEK_DAYS - (w.day % WEEK_DAYS) + 1); // a primeira semana é só da coroação; a segunda já enche a sala
   const week = weekDispatches(w);
-  assert.ok(week.length >= 3, `${week.length} pedidos na primeira semana`);
-  assert.equal(answer(w, week[0]), null);
-  assert.equal(answer(w, week[1]), null);
+  assert.equal(SLOTS, 5);
+  assert.ok(week.length > SLOTS, `${week.length} pedidos na semana`);
+  for (const d of week.slice(0, SLOTS)) assert.equal(answer(w, d), null);
   assert.equal(w.week.received.length, SLOTS);
   const third = weekDispatches(w)[0];
   const err = answer(w, third);
-  assert.match(err ?? '', /já recebeu 2 pessoas/);
+  assert.match(err ?? '', /já recebeu 5 pessoas/);
   assert.ok(!third.answered);
   assert.equal(issue(w, { decree: { verb: 'dispensar', dispatch: third.id }, publico: true }), null, 'dispensar continua possível');
 });
