@@ -226,17 +226,19 @@ function dispatchCard(w: World, d: Dispatch) {
     </div></article>`;
 }
 
-/** O Conselho discute: quem defende qual opção, e o placar de acertos de cada um. */
+/** O Conselho discute: uma linha por conselheiro (quem, o que defende, placar); o porquê abre ao tocar. */
 function conselhoBlock(w: World, d: Dispatch) {
   const cs = (d.conselho ?? []).filter((c) => d.options[c.opcao] && CONSELHEIROS.includes(c.quem));
   if (!cs.length) return '';
   const unanime = cs.length > 1 && cs.every((c) => c.opcao === cs[0].opcao);
-  return `<div class="conselho"><p class="eyebrow">O Conselho${unanime ? ' concorda' : ' discute'}</p>${cs.map((c) => {
+  const linha = (c: (typeof cs)[number]) => {
     const P = PEOPLE_DATA[c.quem];
     const [ok, err] = placar(w, c.quem);
     const face: Face = { ...roleFace(P.name, P.face, disposition(w, c.quem) * 4), female: P.female, age: P.age };
-    return `<div class="cons"><div class="cons-f">${pixelPortrait(face, 1, 'cabeca', `Retrato de ${P.name}`)}</div><p><b>${esc(P.name.replace(/^(Madre|Dama) /, '$1 ').split(' ').slice(0, 2).join(' '))}</b>${ok + err ? ` <small>acertou ${ok} de ${ok + err}</small>` : ''}<br><span class="cons-o">→ ${esc(d.options[c.opcao].label)}</span><br><i>"${esc(c.fala)}"</i></p></div>`;
-  }).join('')}</div>`;
+    return `<div class="cons"><div class="cons-f">${pixelPortrait(face, 1, 'cabeca', `Retrato de ${P.name}`)}</div><p><b>${esc(P.name.split(' ')[0] === 'Dama' || P.name.split(' ')[0] === 'Madre' ? P.name.split(' ').slice(0, 2).join(' ') : P.name.split(' ')[0])}</b> → ${esc(d.options[c.opcao].label)}${ok + err ? ` <small>· acertou ${ok} de ${ok + err}</small>` : ''}</p></div>`;
+  };
+  return `<details class="conselho"><summary><span class="eyebrow">O Conselho ${unanime ? 'concorda' : 'discute'}</span>${cs.map(linha).join('')}<span class="cons-mais">por quê?</span></summary>
+    ${cs.map((c) => `<p class="cons-fala"><b>${esc(PEOPLE_DATA[c.quem].name.split(' ').slice(0, PEOPLE_DATA[c.quem].name.startsWith('Otaviano') ? 1 : 2).join(' '))}:</b> <i>"${esc(c.fala)}"</i></p>`).join('')}</details>`;
 }
 
 function legitimacyBlock(w: World) {
@@ -360,7 +362,7 @@ function criseCard(w: World, c: Crise) {
     <div class="disp-face">${pixelPortrait(face, 2, 'cabeca', `Retrato de ${r.nome}`)}</div>
     <div class="disp-body">
       <header><small>${esc(r.nome)} · ${esc(r.papel)}</small><h3>${esc(nomeCrise(c))}</h3>
-        <p class="etapas" aria-label="Etapa ${c.etapa + 1} de 3">${[0, 1, 2].map((i) => `<i class="${i <= c.etapa ? 'on' : ''}"></i>`).join('')}<span>etapa ${c.etapa + 1} de 3 · desde ${esc(fmtMonth(c.desde))}</span></p></header>
+        <p class="etapas" aria-label="Etapa ${c.etapa + 1} de 3">${[0, 1, 2].map((i) => `<i class="${i <= c.etapa ? 'on' : ''}"></i>`).join('')}<span>etapa ${c.etapa + 1} de 3 · desde ${esc(fmtMonth(c.desde))}${c.motins ? ' · com motins' : ''}</span></p></header>
       <p class="quote">"${esc(c.fala)}"</p>
       <p class="lotado">${c.acoes ? `A coroa agiu ${c.acoes === 1 ? 'uma vez' : `${c.acoes} vezes`} até agora. Só acaba quando ${c.tipo === 'fome' ? 'a fome baixar' : c.tipo === 'desordem' ? 'a ordem voltar' : 'a moral subir'} por dois meses.` : `A coroa ainda não fez nada. Se piorar assim, ${esc(r.nome)} vai lembrar.`}</p>
       <div class="opts">${btns}</div>
