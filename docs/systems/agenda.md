@@ -34,6 +34,19 @@ Jogando 3 anos (29/11/2026), o jogo era uma caixa de entrada: alguém chega, voc
 - Cada noite deixa Fio (`disfarce:<lugar>`, `disfarce:brinde`, `disfarce:saida`) e entra na Crônica.
 - Save: `AgendaState.disfarces` e `AgendaState.reconhecido` são opcionais. Sem migração.
 
+## Viagem pelas províncias (30/11/2026)
+- **Estado:** ideia CONFIRMADA pelo Tales em 30/11/2026. Regras, textos e números são PROPOSTA. TESTADO (`tests/viagem.test.ts`).
+- **Ação:** "Viajar pelas províncias" pede as 3 tardes livres. Primeiro o destino (não gasta nada), depois o **regente** (ou desistir). A viagem dura a semana da partida e a seguinte; enquanto isso as tardes ficam tomadas. As audiências continuam: "os pedidos chegam por carta".
+- **O que rende:** tudo o que a visita dá, mais humor +8 na província (todos os estratos), povo da província +4, a casa da província +4 ("hóspede da casa") e +3 na estima de quem é de lá.
+- **Regente (aviso):** a chance de puxar para o seu lado aparece antes: 35% − 3% por ponto de estima, entre 5% e 60%.
+  - Dama Vaelmont: Casa Vaelmont +5, outras casas presentes −3.
+  - Madre Clemência: Ordem +5, Liga −3, povo da capital −2.
+  - Otaviano Lume: Liga +4, Ordem −2.
+  - Tia Brásia: nunca apronta, mas ao ser escolhida as casas presentes (menos a Vaelmont) −2 e o povo da capital +3.
+- **Volta (saída e troco):** se o regente aprontou, você vê o que ele fez e escolhe **desfazer** (os efeitos voltam a zero, o regente −4 de estima) ou **deixar** (regente +2). Se não aprontou, o regente ganha +3 de estima.
+- **Freios:** uma viagem a cada 8 semanas; a partir do Ultimato do rival, ninguém sai da capital (o motivo aparece no botão).
+- Save: `World.viagem` e `AgendaState.planoViagem` são opcionais. Sem migração.
+
 ## Lacunas
-- A viagem é abstrata: o soberano não fica fora da capital por dias. Uma versão futura pode tirar as audiências enquanto ele viaja.
+- A visita de 2 tardes continua abstrata. A viagem longa tira o soberano da capital por duas semanas, mas as audiências continuam (por carta).
 - As crises com rosto (PR 2) e o conselho que discute (PR 3) vão usar as tardes como resposta: visitar a província em crise, chamar quem fala por ela.

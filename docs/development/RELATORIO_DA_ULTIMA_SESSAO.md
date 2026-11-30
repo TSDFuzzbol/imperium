@@ -126,9 +126,13 @@ Todo risco tem aviso (chance em % antes), saída (recuar ou consertar) e troco (
 ## PR 1: disfarce
 Nova ação das tardes: sair disfarçado à noite com a roupa do ofício antigo, em 3 lugares, para ouvir verdades que o relatório esconde. Reconhecido, o soberano escolhe entre pagar uma rodada e sair de fininho. Detalhes em `docs/systems/agenda.md` (Disfarce). Testes: `tests/disfarce.test.ts` (6). Capturas 390x844 e 360x640 conferidas, auditoria sem avisos, macaco com 7, 21 e 99 sem erros.
 
+## PR 2: viagem pelas províncias
+Duas semanas fora da capital, com um regente escolhido entre 4 pessoas (cada uma puxa para um lado, com a chance mostrada antes; a Tia Brásia nunca trai, mas as casas torcem o nariz). Na volta, se o regente aprontou, você desfaz (com mágoa) ou deixa (com gratidão). Detalhes em `docs/systems/agenda.md` (Viagem). Testes: `tests/viagem.test.ts` (8).
+
 ## O que ainda não está bom
+- As audiências continuam durante a viagem ("por carta"). Tirar o soberano da sala do trono mexeria na triagem e daria mágoa de quem ficou de fora, o que pune demais.
 - No começo do jogo as chances de ser reconhecido são baixas (6% a 11% com Faro 3). Sobem quando se repete o lugar. Calibrar jogando.
 - A ação usa uma "tarde", mas o texto fala de noite (igual ao estudo).
 
 ## Próximos PRs (ordem PROPOSTA)
-Viagem pelas províncias (regente e ausência real da capital), namoro/casamento/filhos (sistema completo), tramas da corte, fim do reinado e legado.
+Namoro/casamento/filhos (sistema completo), tramas da corte, fim do reinado e legado.
