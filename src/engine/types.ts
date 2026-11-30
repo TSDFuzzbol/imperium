@@ -318,6 +318,8 @@ export interface World {
   agenda?: AgendaState;
   /** Crises com rosto: abertas e as que acabaram há pouco (campo opcional: saves antigos não têm). */
   crises?: Crise[];
+  /** Crises na primeira etapa há só um mês (viram crise se durarem mais um). */
+  crisesQuase?: string[];
   /** O Conselho: decisões esperando veredito e o placar de acertos (campo opcional). */
   conselho?: ConselhoState;
   /** O que aconteceu na última ação da agenda, para a tela mostrar. */

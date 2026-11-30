@@ -15,6 +15,7 @@ A simulação já produzia fome, motins e guarnições desfeitas, mas isso só a
 | Desordem | motins | revolta | 3 meses seguidos em revolta | calma ou tensão por 2 meses |
 | Guarnição | moral abaixo de 35% | abaixo de 20% | abaixo de 8% | moral 50% ou mais por 2 meses |
 
+- **Para não afogar o Salão** (30/11/2026): a primeira etapa só vira crise se durar **dois meses seguidos** (etapas 2 e 3 abrem na hora). Fome e motins na mesma província são **uma crise só**: os motins entram na crise de fome (que sobe uma etapa enquanto houver motins), e motins já abertos viram crise de fome quando a fome chega. Sem fazer nada, o segundo ano passou de 1 a 7 crises abertas para 0 a 3 (sementes 3, 7, 11 e 21).
 - **Rosto:** cada crise tem quem fale por ela. Alguém do elenco quando faz sentido (Bento na fome de Veyra, a Tia Brásia na de Valtheris, a Madre em Esteren, Ulric na guarnição de Rhovan), senão uma pessoa da província com nome (Joana Ferraz em Dornhelm, Aurélio Tear em Caldris...). Se a pessoa do elenco foi embora, entra a da província.
 - **Abrir ou piorar:** linha na Crônica com a fala, Fio `crise:<id>` ligado à fome, à ordem ou à guarnição, e pausa o jogo.
 - **Piorar sem nenhuma ação da coroa** desde a etapa anterior: quem fala lembra (−5, "Você não fez nada na fome de Veyra") e o povo da província também (−4).

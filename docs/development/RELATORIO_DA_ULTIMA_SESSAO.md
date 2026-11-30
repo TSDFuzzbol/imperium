@@ -103,9 +103,11 @@ Depois do diagnóstico "o rei nunca toma a iniciativa", ele escolheu os 3 caminh
 - Nos pedidos grandes, Otaviano, a Dama Vaelmont e a Madre Clemência defendem opções diferentes, cada um pelo que quer. Seguir agrada quem defendeu; dois meses depois, a Crônica diz quem tinha razão, e o cartão mostra o placar. Detalhes em `docs/systems/conselho.md`.
 - Testes: `tests/conselho.test.ts` (4).
 
+## PR 4: polimento
+- O Conselho no cartão encolheu de ~300 para ~125 pixels: uma linha por conselheiro; o porquê abre ao tocar.
+- Crises: a primeira etapa precisa durar dois meses; fome e motins na mesma província viram uma crise só. Sem agir, o segundo ano caiu de 1 a 7 crises abertas para 0 a 3.
+
 ## O que ainda não está bom
-- O cartão de um pedido grande ficou mais alto (o Conselho ocupa uns 300 pixels).
-- Sem fazer nada, no segundo ano há 5 ou 6 crises abertas ao mesmo tempo. É a simulação sendo dura, mas a tela só mostra uma aberta por vez para não afogar o Salão.
 - A viagem é instantânea: o soberano não sai da capital.
 - Conversar a sós com a mesma pessoa toda semana ainda rende +1 de estima; dá para "farmar" devagar.
 

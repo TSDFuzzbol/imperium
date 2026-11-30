@@ -12,6 +12,7 @@ Uma decisão vira discussão quando pessoas com interesses diferentes defendem c
 - **Como escolhem:** cada opção recebe uma marca (Liga, sem Liga, povo, fé, força, paz, espera) e um custo. Cada conselheiro pesa as marcas do seu jeito e o custo (o tesoureiro conta cada moeda; a Madre não liga de gastar com o povo). O conselho fica guardado no pedido.
 - **Ao escolher:** quem defendeu a opção escolhida ganha +2 de estima; quem defendeu outra perde 1.
 - **Quem tinha razão:** cada decisão grande guarda um número do mundo (moral da guarnição, fome, cofre contando a dívida, ameaça do rival, humor, aceitação da casa ou da Ordem). No primeiro fim de mês depois de 60 dias, o número é medido de novo. Se melhorou, acertou quem foi seguido; se piorou, acertou quem disse outra coisa. Se quase nada mudou, ninguém ganha. A Crônica conta e deixa Fio; o cartão mostra o placar ("acertou 2 de 3").
+- **Na tela:** uma linha por conselheiro (rosto pequeno, nome, a opção que defende e o placar). O porquê de cada um abre ao tocar em "por quê?".
 - Save: `World.conselho` e `Dispatch.conselho` são opcionais. Sem migração.
 
 ## Lacunas

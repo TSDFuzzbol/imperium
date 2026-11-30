@@ -29,7 +29,7 @@ test('a fome abre uma crise com rosto, etapa, Fio e pausa', () => {
 
 test('piorar sem nenhuma ação da coroa: quem fala pela crise e o povo lembram', () => {
   const a = fresh(3), b = JSON.parse(JSON.stringify(a)) as World;
-  for (const w of [a, b]) { fome(w, 0.04); crisesMensal(w); }
+  for (const w of [a, b]) { fome(w, 0.04); crisesMensal(w); mes(w); }
   // em b, a coroa manda grão antes de piorar
   assert.equal(issue(b, { decree: { verb: 'isentar', prov: 'veyra', months: 3 }, publico: true }), null);
   for (const w of [a, b]) { fome(w, 0.22); mes(w); }
@@ -40,7 +40,7 @@ test('piorar sem nenhuma ação da coroa: quem fala pela crise e o povo lembram'
 
 test('a crise só acaba depois de dois meses bons, e quem foi ajudado agradece', () => {
   const w = fresh(4);
-  fome(w, 0.05); crisesMensal(w);
+  fome(w, 0.05); crisesMensal(w); mes(w);
   const c = crisesAbertas(w)[0];
   const d = respostas(w, c).find((o) => o.decree.verb === 'isentar')!.decree;
   assert.equal(issue(w, { decree: d, publico: true }), null);
@@ -75,4 +75,21 @@ test('as crises sobrevivem ao salvamento, e um save antigo sem elas continua', (
   const m = migrate(old)!;
   assert.equal(crisesAbertas(m).length, 0);
   for (let i = 0; i < 40; i++) stepDay(m);
+});
+
+test('a primeira etapa só vira crise se durar dois meses, e motins com fome entram na crise de fome', () => {
+  const w = fresh(6);
+  fome(w, 0.05); crisesMensal(w);
+  assert.equal(crisesAbertas(w).length, 0, 'abriu com um mês só');
+  mes(w);
+  assert.equal(crisesAbertas(w).length, 1);
+  w.provinces.veyra.unrest = 'revolta';
+  mes(w);
+  const abertas = crisesAbertas(w).filter((c) => c.prov === 'veyra');
+  assert.equal(abertas.length, 1, 'a revolta abriu outra crise');
+  assert.equal(abertas[0].tipo, 'fome');
+  assert.ok(abertas[0].motins);
+  assert.equal(abertas[0].etapa, 1, 'a revolta não fez a fome subir de etapa');
+  mes(w);
+  assert.equal(crisesAbertas(w).find((c) => c.prov === 'veyra')!.etapa, 1, 'a etapa voltou atrás com a revolta ainda de pé');
 });
