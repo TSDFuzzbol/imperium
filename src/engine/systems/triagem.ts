@@ -1,7 +1,8 @@
 // Triagem semanal (PROPOSTA de 29/11/2026, aprovada para teste pelo Tales).
-// Toda semana, até sete pedidos chegam à sala do trono. O soberano recebe no máximo cinco (Tales, 29/11/2026).
-// Quem fica de fora lembra de quem foi recebido no lugar dele e volta dias depois cobrando.
-// O resto espera na antessala e entra nas semanas seguintes, se não desistir antes.
+// Toda semana, até sete pedidos chegam à sala do trono. O soberano pode receber todos que quiser
+// (Tales, 30/11/2026: sem limite de respostas; antes eram cinco). Cada um que ele recebe abre lugar
+// para o próximo da antessala entrar na mesma semana.
+// Quem fica na sala sem ser recebido até a semana virar lembra disso e volta dias depois cobrando.
 // Só regras: a tela lê `w.week` e `canReceive`.
 import { remember } from '../core';
 import type { Dispatch, World } from '../types';
@@ -10,7 +11,6 @@ import { lembrar, quem } from './elenco';
 // ---------- calibração (todas PROPOSTA) ----------
 export const WEEK_DAYS = 7;
 export const PER_WEEK = 7; // pedidos que chegam à sala do trono por semana
-export const SLOTS = 5; // pessoas que o soberano consegue receber por semana (CONFIRMADO pelo Tales em 29/11/2026)
 const URGENT_EXTRA = 1; // um pedido urgente pode entrar no meio da semana, além dos sete
 export const PASSED_REST = 10; // dias até quem ficou de fora pedir de novo
 const PASSED_WEIGHT = -7; // ficar de fora enquanto outro foi recebido
@@ -36,12 +36,12 @@ export function antessala(w: World) {
 export function canReceive(w: World, d: Dispatch): string | null {
   if (w.week.received.includes(d.id)) return null; // já está diante dele
   if (d.week !== w.week.index) return 'Esse pedido ainda está na antessala.';
-  if (w.week.received.length >= SLOTS) return `Você já recebeu ${SLOTS} pessoas esta semana. Para este pedido não ficar de fora, adie para a próxima.`;
-  return null;
+  return null; // sem limite por semana (CONFIRMADO pelo Tales em 30/11/2026)
 }
-/** Marca que o soberano recebeu esta pessoa (gasta um lugar da semana). */
+/** Marca que o soberano recebeu esta pessoa e chama o próximo da antessala. */
 export function receive(w: World, d: Dispatch) {
   if (!w.week.received.includes(d.id)) w.week.received.push(d.id);
+  fillWeek(w);
 }
 
 /** Quem passa na frente na antessala, quando nada mais desempata (PROPOSTA). */
@@ -56,7 +56,8 @@ function priority(a: Dispatch, b: Dispatch) {
 /** Leva pedidos da antessala para a sala do trono, até o limite. */
 export function fillWeek(w: World) {
   const here = w.dispatches.filter((d) => !d.answered && d.week === w.week.index);
-  const faces = new Set(here.map((d) => d.person).filter(Boolean));
+  const seen = w.dispatches.filter((d) => w.week.received.includes(d.id));
+  const faces = new Set([...here, ...seen].map((d) => d.person).filter(Boolean));
   let n = here.length;
   for (const d of antessala(w).sort(priority)) {
     if (n >= PER_WEEK + (d.urgent ? URGENT_EXTRA : 0)) continue;

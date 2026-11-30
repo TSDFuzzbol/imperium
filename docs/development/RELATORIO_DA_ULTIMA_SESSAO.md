@@ -1,23 +1,22 @@
 # Relatório da última sessão
 
-**30/11/2026 · Thread "Deixar os personagens caricatos e marcantes" (segunda parte)** · branch `claude/project-thread-pg5lwb`
+**30/11/2026 · Thread "Dar propósito ao jogo" (sem limite de audiências)** · branch `claude/project-thread-59sqjj`
 
 ## Pedido do Tales
-"acho q os personagens tb tem q ser bem caricatos, tem q ser legal e pessoal conversar com as pessoas na corte, de bastante cuidado pros npcs e as interações com eles na corte ou fora dela". A primeira parte (PR #39) deu voz e historinha à corte. Esta parte cuida do "fora dela" e do assunto que acabava em uns 4 meses.
+"acho que os limites de respostas são ruins, tire isso pra poder atender todos que precisam".
 
-## O que foi feito (tudo PROPOSTA)
-- **Pretendentes com voz:** os 6 (Celene, Dário, Mirela, Tobias, Lia, Gaspar) ganharam mania, bordão, 3 encontros e 2 cenas de casados. Depois de cortejar, a pessoa fala e você responde; a resposta mexe no afeto (2 por ponto) e pode virar namoro.
-- **Gente da rua no disfarce:** Dona Fausta (taverna), Sargento Brum (cantina do quartel) e Joca (cozinhas) puxam conversa quando ninguém reconhece o soberano. O que você diz vira uma lembrança pequena no povo da capital ou no Exército; o Joca conta para a Tia Brásia.
-- **Assuntos do momento:** cada um dos 8 da corte tem uma cena sobre a fome numa província, sobre o rival e sobre o filho do soberano. Voltam a cada 6 semanas enquanto o mundo continuar assim, e a agenda avisa ("quer falar da fome em Veyra").
-- Spec: `docs/systems/personagens.md` §15. Testes novos em `tests/conversas.test.ts` (17 no arquivo).
+## O que foi feito (CONFIRMADO pelo Tales, ADR-0014)
+- O soberano pode receber todos na sala do trono. Saiu o limite de 5 por semana (`SLOTS`).
+- Cada pessoa recebida chama a próxima da antessala para a mesma semana. Quem já foi recebido não volta na mesma semana.
+- A linha da semana no Salão diz quantos você já recebeu e "Pode receber todos"; o tutorial mudou junto.
+- Continua: quem fica na sala sem ser recebido até a semana virar lembra disso.
+- As tardes da agenda (3 por semana) continuam com limite, porque são o tempo do rei fora da sala, não respostas.
 
 ## O que foi testado
 - `npm run typecheck`, `npm test` (169 testes, todos passando), `npm run build`.
-- `node tools/audit.cjs` sem erros nem alertas; capturas novas 22f e 22g (encontro com o Tobias e a reação).
-- `node tools/playtest.cjs` nas sementes 7, 21 e 99, sem erros.
+- Teste novo em `tests/triagem.test.ts`: responder todos esvazia a sala, puxa gente da antessala e ninguém se repete na semana.
+- Jogando um ano respondendo tudo (sementes 3, 7 e 11): de 7 a 10 pessoas por semana, a sala esvazia toda semana.
+- `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
 
 ## O que ainda não está bom
-- A viagem pelas províncias ainda não tem gente com voz.
-- Só 3 assuntos do momento. Faltam outros (o que você decidiu na semana, revolta, dívida).
-- Os retratos dos pretendentes e da gente da rua usam os rostos genéricos por ofício.
-- Personalidades e pessoas novas são invenção de Claude e esperam o Tales (ver `PENDENCIAS.md`).
+- Sem limite, a pressão de escolher quem ouvir sumiu. A pressão agora fica no que responder (custo, cofre, quem se irrita), nas crises e no rival.

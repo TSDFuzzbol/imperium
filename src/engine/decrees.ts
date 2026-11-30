@@ -113,7 +113,7 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
   const d = cmd.decree;
   const err = validate(w, d);
   if (err) return err;
-  // triagem: responder num cartão é receber a pessoa, e a semana só tem dois lugares
+  // triagem: responder num cartão é receber a pessoa (sem limite por semana desde 30/11/2026)
   const card = cmd.dispatch ?? (d.verb === 'esperar' || d.verb === 'gesto' || d.verb === 'persuadir' ? d.dispatch : undefined);
   const cardDisp = card ? w.dispatches.find((x) => x.id === card && !x.answered) : undefined;
   if (cardDisp) {
