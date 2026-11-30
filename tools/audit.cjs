@@ -116,6 +116,15 @@ const CHECK = (W) => {
   await shot('20b-quarto-jogo', 5000);
   await click('[data-a=wipeask]'); await shot('20c-apagar-confirma', 5000); await click('[data-a=wipeno]');
   await click('[data-a=view][data-v=salao]'); await shot('21-salao-depois', 0);
+  // conversa a sós: a cena com três respostas e a reação
+  await click('[data-a=agopen][data-v=conversa]'); await click('[data-a=agir][data-v=conversa][data-p=otaviano]'); await shot('22-conversa');
+  await click('.sheet.papo [data-v=responder]'); await shot('22b-conversa-reacao');
+  await click('.sheet.papo [data-a=closepapo]');
+  // uma resposta com teste de habilidade: a chance, o dado e a reação
+  await click('[data-a=agopen][data-v=conversa]'); await click('[data-a=agir][data-v=conversa][data-p=ysolene]'); await shot('22c-conversa-teste');
+  await p.evaluate(() => [...document.querySelectorAll('.sheet.papo [data-v=responder]')].find((b) => /%/.test(b.textContent))?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  await p.waitForTimeout(1300); await shot('22d-conversa-teste-resultado');
+  await click('[data-a=closecheck]'); await shot('22e-conversa-depois-do-teste'); await click('.sheet.papo [data-a=closepapo]');
 
   // resumo agrupado
   const agg = { small: {}, tap: {}, contrast: {}, overflow: {}, words: new Set(), pageW: new Set() };

@@ -604,3 +604,22 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .disp .conselho .cons-fala i { color: var(--ink); }
 /* Quem herda a coroa: a escolha atual fica marcada */
 .coroa .herda button.on { border-color: var(--gold); color: var(--gold); background: rgba(208, 168, 79, .12); }
+
+/* ---- conversa a sós (PROPOSTA 30/11/2026) ---- */
+.mania { margin: 0; font-style: italic; color: var(--dim); font-size: .92rem; line-height: 1.4; }
+.disp .mania { grid-column: 1 / -1; }
+.papo-top { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.papo-cena { margin: 0; color: var(--dim); line-height: 1.45; }
+.papo-opts .opt span { display: block; }
+.papo-opts .opt small { display: block; margin-top: 2px; }
+.papo .ag-pergunta { font-weight: 600; color: var(--gold); margin: 0; }
+.papo-voce { margin: 0; color: var(--dim); }
+.papo-voce b { color: var(--gold); font-weight: 600; }
+.papo-reage { margin: 0; line-height: 1.5; padding: 10px 12px; background: var(--bg2, var(--panel2)); border-left: 3px solid var(--verd); }
+.papo-reage.ma { border-left-color: var(--wine-t, var(--wine)); }
+.papo-estima { margin: 0; font-weight: 600; color: var(--verd); }
+.papo-estima.ma { color: var(--wine-t, var(--wine)); }
+.papo-premio { margin: 0; padding: 10px 12px; border: 2px solid var(--gold-d); color: var(--ink); line-height: 1.45; }
+.papo-premio b { color: var(--gold); }
+.ag-papo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 10px 14px; margin: 8px 0; border: 2px solid var(--gold); background: var(--panel2); color: var(--ink); min-height: 44px; }
+.ag-papo b { color: var(--gold); }
