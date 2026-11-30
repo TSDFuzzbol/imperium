@@ -2,6 +2,7 @@ import type { RngState } from './rng';
 import type { AcaoId, AgendaState, Viagem } from './systems/agenda';
 import type { Familia } from './systems/familia';
 import type { Trama } from './systems/tramas';
+import type { Legado } from './systems/legado';
 import type { Crise } from './systems/crises';
 import type { Conselho, ConselhoState } from './systems/conselho';
 
@@ -239,6 +240,8 @@ export interface Sovereign {
   look: { skin: number; hair: number; hairStyle: number; beard: number; scar: boolean; build: number };
   skills?: Record<SkillId, number>; // 1..6; saves antigos não têm, e caem na base do ofício
   brasao?: string; // id em src/data/brasoes.ts; save v4+. Sem valor = 'trigo'
+  nasceu?: number; // dia do nascimento (pode ser negativo); quem herda a coroa tem. Sem valor = age no dia 0
+  sucedeu?: { de: string; como: 'herdeiro' | 'conjuge' | 'povo'; dia: number }; // quem reinou antes (sem valor: o escolhido de Teodoro)
 }
 
 export const PEOPLE = ['ulric', 'isaura', 'teseu', 'lisandro', 'clemencia', 'otaviano', 'brasia', 'pardal', 'rosalva', 'bento', 'vhalmar', 'ysolene'] as const;
@@ -332,6 +335,7 @@ export interface World {
   familia?: Familia;
   /** A trama da corte aberta ou a última (campo opcional: saves antigos não têm). */
   trama?: Trama;
+  legado?: Legado; // reinados que acabaram, quem herda, regência (campo opcional: saves antigos não têm)
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };
 }

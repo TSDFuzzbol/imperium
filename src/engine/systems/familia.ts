@@ -86,7 +86,7 @@ export function corteAlvos(w: World) {
     const c = f.conjuge.id;
     return [{ id: c, nome: PRETENDENTES[c].name, dica: `${afetoTexto(w, c)}${f.brigados ? ' · vocês brigaram' : ''}` }];
   }
-  return PRET_IDS.map((id) => {
+  return PRET_IDS.filter((id) => !w.legado?.fora?.includes(id)).map((id) => { // quem foi do soberano anterior fica de fora
     const P = PRETENDENTES[id];
     const ciume = f?.namoro && f.namoro.id !== id ? ` · ${PRETENDENTES[f.namoro.id].name.split(' ')[0]} vai ter ciúme` : '';
     return { id, nome: P.name, dica: `${P.tipo === 'alianca' ? 'aliança' : 'amor'} · ${P.gostaTexto} · ${SKILL_DATA[P.gosta].name} ${Math.round(chanceCorte(w, id) * 100)}% · ${afetoTexto(w, id)}${ciume}` };
