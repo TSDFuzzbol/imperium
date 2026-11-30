@@ -21,6 +21,9 @@ import { desmontarNaConversa, investigarTrama, prender, tramaAberta } from './tr
 import { abdicar, escolherSucessor, idadeSoberano, MAIORIDADE, menor, sucessores, tardesDaRegencia } from './legado';
 import type { PretId } from '../../data/pretendentes';
 import { fmt } from './economy';
+import { abrirCena, bordaoDe, cenaPorId, chanceResposta, dicaConversa, PARDAL_LE, pardalLe, responder, textoDe } from './conversas';
+import type { Papo } from './conversas';
+import { TOM_NOME } from '../../data/conversas';
 
 // ---------- calibração (todas PROPOSTA) ----------
 export const TARDES = 3; // tardes livres por semana (as audiências ficam nas manhãs)
@@ -49,7 +52,7 @@ const VIAGEM_PESO = 8; // humor a mais na província, além do da visita
 const VIAGEM_BLOQUEIO = 3; // a partir do Ultimato, o soberano não sai da capital
 const APRONTA_BASE = 0.35, APRONTA_ESTIMA = 0.03, APRONTA_MIN = 0.05, APRONTA_MAX = 0.6; // chance do regente puxar para o seu lado
 
-export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro' | 'filho' | 'parto' | 'nome' | 'prender' | 'sucessor' | 'abdicar';
+export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro' | 'filho' | 'parto' | 'nome' | 'prender' | 'sucessor' | 'abdicar' | 'responder';
 /** Onde o soberano vai disfarçado. */
 export type Lugar = 'taverna' | 'quartel' | 'cozinhas';
 /** O que fazer quando o reconhecem. */
@@ -65,6 +68,7 @@ export interface AgendaState {
   disfarces?: Partial<Record<Lugar, number[]>>; // dias em que saiu disfarçado a cada lugar
   reconhecido?: Lugar; // reconheceram o soberano esta semana e ele ainda não escolheu como sair
   planoViagem?: ProvId; // escolheu para onde viajar e ainda falta o regente
+  papo?: Papo; // a conversa a sós aberta (ou a última respondida nesta semana)
 }
 
 /** Quem pode governar a capital enquanto o soberano viaja. */
@@ -101,6 +105,7 @@ export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string
   prender: { nome: 'Mandar prender quem trama', tardes: 1, texto: 'Acaba com a trama na hora. Quem segue o líder não esquece.' },
   sucessor: { nome: 'Escolher quem herda a coroa', tardes: 0, texto: '' },
   abdicar: { nome: 'Passar a coroa', tardes: 0, texto: '' },
+  responder: { nome: 'Responder na conversa a sós', tardes: 0, texto: '' },
 };
 /** O nome da ação nesta partida (casado, cortejar vira uma tarde com o cônjuge). */
 export function nomeAcao(w: World, acao: AcaoId) {
@@ -131,7 +136,7 @@ export const ESCOLHAS: { acao: AcaoId; titulo: string }[] = [
 export function agendaDe(w: World): AgendaState {
   const wk = w.week.index; // a mesma semana da sala do trono
   const a = w.agenda ?? { week: wk, used: 0, feitos: [] };
-  if (a.week !== wk) { a.week = wk; a.used = 0; a.feitos = []; delete a.reconhecido; delete a.planoViagem; }
+  if (a.week !== wk) { a.week = wk; a.used = 0; a.feitos = []; delete a.reconhecido; delete a.planoViagem; delete a.papo; }
   w.agenda = a;
   return a;
 }
@@ -172,7 +177,12 @@ export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica:
         : !r ? 'sem notícias' : r.hunger > 0.05 ? 'dizem que há fome' : r.unrest === 'motins' || r.unrest === 'revolta' ? 'dizem que há motins' : r.humor < 0 ? 'povo descontente' : 'calmo, pelo que se sabe';
       return { id: p, nome: PROV_DATA[p].name, dica };
     });
-    case 'conversa': return naCorte(w).map((id) => ({ id, nome: PEOPLE_DATA[id].name, dica: (a.conversas?.[id] ?? -1e9) > w.day - CONVERSA_DE_NOVO ? 'conversaram há pouco' : PEOPLE_DATA[id].role }));
+    case 'conversa': return naCorte(w).map((id) => ({ id, nome: PEOPLE_DATA[id].name, dica: (a.conversas?.[id] ?? -1e9) > w.day - CONVERSA_DE_NOVO ? 'conversaram há pouco' : dicaConversa(w, id) ?? PEOPLE_DATA[id].role }));
+    case 'responder': {
+      const p = papoAberto(w);
+      if (!p) return [];
+      return cenaPorId(p.cena)!.cena.respostas.map((r, i) => ({ id: String(i), nome: textoDe(w, r.texto), dica: r.teste ? `${SKILL_DATA[r.teste.skill].name} · ${Math.round(chanceResposta(w, p.id, r) * 100)}%` : TOM_NOME[r.tom] }));
+    }
     case 'investigar': return investigacoes(w).map((id) => ({ id, nome: INVESTIGAR_NOME[id], dica: `Teia · ${Math.round(chanceInvestigar(w) * 100)}%` }));
     case 'disfarce': return LUGARES.map((l) => ({ id: l, nome: LUGAR_DATA[l].nome, dica: `${LUGAR_DATA[l].ouve} · reconhecer ${Math.round(chanceReconhecer(w, l) * 100)}%${casaDoOficio(w, l) ? ' · você sabe se misturar aqui' : ''}` }));
     case 'saida': return a.reconhecido ? (['brindar', 'fininho'] as Saida[]).map((id) => ({ id, nome: SAIDA_DATA[id].nome, dica: SAIDA_DATA[id].dica(a.reconhecido!) })) : [];
@@ -277,7 +287,9 @@ export function chanceReconhecer(w: World, l: Lugar) {
 }
 
 export function chancePraca(w: World) { return chanceOf(skillOf(w, 'encanto'), modPovo(w, 'valtheris'), PRACA_DC); }
-export function chanceInvestigar(w: World) { return chanceOf(skillOf(w, 'teia'), clamp(Math.round(disposition(w, 'pardal') / 6), -2, 2), INVESTIGAR_DC); }
+/** O que o Pardal soma no teste de Teia: a estima dele e, se já aprendeu a ler, o que lê nos bilhetes. */
+const modPardal = (w: World) => clamp(Math.round(disposition(w, 'pardal') / 6), -2, 2) + (pardalLe(w) ? PARDAL_LE : 0);
+export function chanceInvestigar(w: World) { return chanceOf(skillOf(w, 'teia'), modPardal(w), INVESTIGAR_DC); }
 const modPovo = (w: World, p: ProvId) => clamp(Math.round((w.groups[`povo:${p}`]?.acceptance ?? 0) / 25), -3, 3);
 
 /** Motivo para não poder abrir esta ação agora (antes de escolher o alvo), ou null. */
@@ -293,6 +305,16 @@ function podeEscolher(w: World, acao: 'volta' | 'regente', alvo: string | undefi
   if (alvo !== 'desistir' && livres < TARDES) return 'A viagem pede a semana inteira.';
   return null;
 }
+/** A conversa a sós desta semana que ainda espera a resposta do soberano. */
+export function papoAberto(w: World): Papo | null {
+  const a = w.agenda;
+  return a && a.week === w.week.index && a.papo && a.papo.resp === undefined && w.people[a.papo.id] ? a.papo : null;
+}
+/** A conversa desta semana (aberta ou já respondida), para a tela. */
+export function papoDaSemana(w: World): Papo | null {
+  const a = w.agenda;
+  return a && a.week === w.week.index && a.papo ? a.papo : null;
+}
 /** O soberano está fora da capital agora? */
 export function viajando(w: World) { return !!w.viagem && !w.viagem.voltou && w.day < w.viagem.ate; }
 
@@ -302,6 +324,7 @@ export function podeAgir(w: World, acao: AcaoId, alvo?: string): string | null {
   if (!def) return 'Essa ação não existe.';
   const livres = tardesLivres(w);
   if (acao === 'volta' || acao === 'regente') return podeEscolher(w, acao, alvo, livres);
+  if (acao === 'responder') return papoAberto(w) && alvos(w, 'responder').some((x) => x.id === alvo) ? null : 'Não há conversa esperando resposta.';
   if (acao === 'namoro') return namoroAlvos(w).some((x) => x.id === alvo) ? null : 'Não há namoro para decidir.';
   if (acao === 'parto') return partoAlvos(w).some((x) => x.id === alvo) ? null : 'Não há parto para decidir.';
   if (acao === 'nome') return nomeAlvos(w).some((x) => x.id === alvo) ? null : 'Não há nome para escolher.';
@@ -334,6 +357,7 @@ export function podeAgir(w: World, acao: AcaoId, alvo?: string): string | null {
   if (acao !== 'praca' && !alvo) return 'Falta escolher.';
   if (alvo && acao !== 'praca' && !alvos(w, acao).some((x) => x.id === alvo)) return 'Isso não está ao alcance agora.';
   if (acao === 'conversa' && feito(`conversa:${alvo}`)) return 'Vocês já conversaram esta semana.';
+  if (acao === 'conversa' && papoAberto(w)) return `Antes, responda ${quem(papoAberto(w)!.id).replace(/^o /, 'ao ').replace(/^a /, 'à ').replace(/^(?!ao |à )/, 'a ')}: a conversa ficou no meio.`;
   return null;
 }
 
@@ -446,6 +470,7 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
     (a.conversas ??= {})[id] = w.day;
     const ela = D.female ? 'ela' : 'ele';
     const disp = disposition(w, id);
+    const papo = abrirCena(w, id); // a cena depende de como a pessoa chega, antes desta conversa
     const f = lembrar(w, id, { id: 'a-sos', label: D.female ? 'Você a chamou para conversar a sós' : 'Você o chamou para conversar a sós', weight: recente ? 1 : CONVERSA_PESO });
     let segredo = '';
     // quem já confia no soberano conta o que sabe: a Muda conta o que ouviu do tesoureiro
@@ -458,7 +483,7 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
     const quer = D.wants.charAt(0).toLowerCase() + D.wants.slice(1);
     const teme = /^Que /.test(D.fears) ? `de que ${D.fears.slice(4)}` : `de ${D.fears.charAt(0).toLowerCase() + D.fears.slice(1)}`;
     // o que ela mais lembra do soberano, de bom ou de ruim (sem contar esta conversa)
-    const forte = w.people[id].memory.filter((m) => m.id !== 'a-sos' && !m.id.startsWith('soube:') && m.label.length <= 90).sort((x, y) => Math.abs(y.weight) - Math.abs(x.weight))[0];
+    const forte = w.people[id].memory.filter((m) => m.id !== 'a-sos' && m.id !== 'papo' && !m.id.startsWith('soube:') && m.label.length <= 90).sort((x, y) => Math.abs(y.weight) - Math.abs(x.weight))[0];
     const primeira = (w.people[id].memory.find((m) => m.id === 'a-sos')?.weight ?? 0) <= CONVERSA_PESO && !recente;
     const dito = forte ? `“${forte.label.replace(/"([^"]*)"/g, '‘$1’')}.”` : '';
     let fala: string;
@@ -467,16 +492,21 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
     else if (forte) fala = forte.weight > 0
       ? `${nome} falou de coisas pequenas, e no meio delas lembrou: ${dito} Disse isso como quem guarda.`
       : `${nome} ouviu mais do que falou. Quando você perguntou o que pesava, respondeu: ${dito} Não sorriu.`;
-    else fala = `${nome} falou de ${uma(w, ['tempo', 'gente da corte', 'comida', 'Teodoro', 'quem anda dizendo o quê'])}, e você ouviu. Nem tudo numa conversa precisa ter assunto.`;
+    else fala = `${nome} falou de ${uma(w, ['tempo', 'gente da corte', 'comida', 'Teodoro', 'quem anda dizendo o quê'])}, e você ouviu. Nem tudo numa conversa precisa ter assunto. No fim, o de sempre: “${bordaoDe(w, id)}”`;
+    // a conversa de verdade: uma cena com a voz da pessoa e três respostas (a tela abre a folha da conversa)
+    if (papo) a.papo = papo; else delete a.papo;
+    if (papo && !primeira && disp >= -6 && !segredo) fala = textoDe(w, cenaPorId(papo.cena)!.cena.cena ?? fala);
     const desmonta = desmontarNaConversa(w, id) ?? '';
     const text = `${recente ? 'Vocês tinham conversado há pouco. ' : ''}${fala}${segredo}${desmonta}`;
     chron(w, { kind: 'reinado', weight: segredo ? 2 : 1, fact: f, title: `A sós com ${quem(id)}`, text });
     return { text };
   },
 
+  responder: (w, a, alvo) => responder(w, a.papo!, Number(alvo)),
+
   investigar: (w, _a, alvo) => {
     const inv = alvo as Investigacao, chance = chanceInvestigar(w);
-    const ok = passa(w, 'teia', clamp(Math.round(disposition(w, 'pardal') / 6), -2, 2), INVESTIGAR_DC);
+    const ok = passa(w, 'teia', modPardal(w), INVESTIGAR_DC);
     let text: string;
     let f: string;
     if (!ok) {

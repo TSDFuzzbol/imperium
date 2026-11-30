@@ -18,7 +18,9 @@ import { PRETENDENTES, PRET_IDS, type PretId } from '../data/pretendentes';
 import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
 import { pista } from '../engine/systems/tramas';
 import { anosDeReinado, AVISO, chanceMorte, epiteto, idadeSoberano, MORTE_DESDE, SINAIS_DESDE, sucessorAtual, sucessores } from '../engine/systems/legado';
-import { ACOES, acoesDaLista, ESCOLHAS, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
+import { ACOES, acoesDaLista, ESCOLHAS, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, papoAberto, papoDaSemana, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
+import { abertura, cenaPorId, maniaDe, textoDe } from '../engine/systems/conversas';
+import { CONVERSAS } from '../data/conversas';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
@@ -60,6 +62,7 @@ const S = {
   agenda: null as AcaoId | null, // ação da agenda aberta, esperando o alvo
   crise: null as string | null, // crise aberta no Salão (as outras ficam em uma linha)
   criseTodas: false,
+  papo: false, // a folha da conversa a sós aberta
 };
 
 // ---------------- salvamento ----------------
@@ -164,7 +167,8 @@ function speaker(w: World, d: Dispatch, mood: number) {
   const disp = disposition(w, d.person);
   const face: Face = { ...roleFace(P.name, P.face, clamp(mood + disp * 4, -100, 100)), female: P.female, age: P.age };
   const m = d.memo ?? memoLine(w, d.person); // a lembrança com que a pessoa chegou, para combinar com a fala
-  const memo = m ? `<p class="lembra ${m.weight >= 0 ? 'boa' : 'ma'}"><b>Lembra:</b> ${esc(lowerFirst(m.label))} <small>(${esc(fmtMonth(m.day))})</small></p>` : '';
+  const mania = w.people[d.person].met === 0 && !d.letter ? `<p class="mania">${esc(maniaDe(w, d.person))}</p>` : '';
+  const memo = mania + (m ? `<p class="lembra ${m.weight >= 0 ? 'boa' : 'ma'}"><b>Lembra:</b> ${esc(lowerFirst(m.label))} <small>(${esc(fmtMonth(m.day))})</small></p>` : '');
   const head = `<button class="quem" data-a="fios" data-v="${w.factIndex[`pessoa:${d.person}`] ?? ''}" ${w.factIndex[`pessoa:${d.person}`] ? '' : 'disabled'}><b>${esc(P.name)}</b>${P.short.includes(P.name) ? '' : `, ${esc(P.short)}`}</button>
     <small>${d.letter ? 'Por carta · ' : ''}${esc(P.role)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`;
   return { face, head, memo };
@@ -174,6 +178,32 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 function quoteText(d: Dispatch) {
   if (!d.opener) return d.text;
   return d.text.startsWith('"') ? `"${d.opener} ${d.text.slice(1)}` : `"${d.opener}" ${d.text}`;
+}
+
+/** A conversa a sós: a pessoa fala com a voz dela e você escolhe o que responder. */
+function renderPapo(w: World) {
+  const p = papoDaSemana(w);
+  if (!p) return '';
+  const achado = cenaPorId(p.cena)!;
+  const P = PEOPLE_DATA[p.id], C = CONVERSAS[p.id]!;
+  const disp = disposition(w, p.id);
+  const face: Face = { ...roleFace(P.name, P.face, clamp(disp * 4, -100, 100)), female: P.female, age: P.age };
+  const eyebrow = p.cap ? `${C.arco} · capítulo ${p.cap} de 3` : achado.cena === C.frio ? 'A sós · anda magoad' + (P.female ? 'a' : 'o') : 'A sós';
+  const aberto = p.resp === undefined;
+  const ops = aberto ? alvos(w, 'responder').map((a) => `<button class="opt" data-a="agir" data-v="responder" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('') : '';
+  const r = !aberto ? achado.cena.respostas[p.resp!] : null;
+  const peso = p.peso ?? 0;
+  const gostou = peso >= 4 ? 'Gostou muito' : peso >= 2 ? 'Gostou' : peso >= 0 ? 'Achou graça, e só' : peso >= -1 ? 'Não gostou' : 'Não gostou nada';
+  return `<div class="sheet-h"><div><p class="eyebrow">${esc(eyebrow)}</p><h2>${esc(P.name)}</h2></div><button class="x" data-a="closepapo" aria-label="Fechar">✕</button></div>
+    <div class="papo-top"><div class="disp-face">${pixelPortrait(face, 3, 'cabeca', `Retrato de ${P.name}`)}</div><p class="mania">${esc(maniaDe(w, p.id))}</p></div>
+    ${achado.cena.cena ? `<p class="papo-cena">${esc(textoDe(w, achado.cena.cena))}</p>` : ''}
+    <p class="quote">"${esc(abertura(w, achado.cena))}"</p>
+    ${aberto ? `<p class="ag-pergunta">O que você responde?</p><div class="opts papo-opts" role="group" aria-label="O que você responde">${ops}</div>`
+      : `<p class="papo-voce">${r!.acao ? `<b>Você escolheu:</b> ${esc(lowerFirst(textoDe(w, r!.texto)))}` : `<b>Você:</b> “${esc(textoDe(w, r!.texto))}”`}</p>
+    <p class="papo-reage ${peso >= 0 ? 'boa' : 'ma'}">${esc(p.reage ?? '')}</p>
+    <p class="papo-estima ${peso >= 0 ? 'boa' : 'ma'}">${gostou} <small>(estima ${peso >= 0 ? '+' : '−'}${Math.abs(peso)})</small></p>
+    ${p.premio ? `<p class="papo-premio"><b>Fim da história.</b> ${esc(p.premio)}</p>` : ''}
+    <div class="acts fora-ok"><button data-a="closepapo">Continuar</button></div>`}`;
 }
 
 /** "Enquanto você estava fora": quem mudou o que sente, e por quê. */
@@ -397,6 +427,7 @@ function agendaBlock(w: World) {
     <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.` : fora ?? 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
     ${ultimo ? `<p class="ag-feito">${esc(ultimo.text)}</p>` : ''}
     ${pista(w) ? `<p class="ag-trama">${esc(pista(w)!)}</p>` : ''}
+    ${papoAberto(w) ? `<button class="ag-papo" data-a="papo"><b>${esc(PEOPLE_DATA[papoAberto(w)!.id].name)} espera a sua resposta</b><small>A conversa ficou no meio. Toque para voltar.</small></button>` : ''}
     ${escolhas}
     ${livres ? `<div class="ag-lista">${rows}</div>` : ''}</section>`;
 }
@@ -770,9 +801,10 @@ function render() {
   }
   over.innerHTML = (S.prov && S.view === 'reino' ? `<div class="sheet prov">${provSheet(w, S.prov)}</div>` : '')
     + (S.fios.length ? `<div class="sheet fios-s">${renderFios(w)}</div>` : '')
-    + (S.recap.length && !S.fios.length ? `<div class="sheet fora">${renderRecap(w)}</div>` : '');
+    + (S.recap.length && !S.fios.length ? `<div class="sheet fora">${renderRecap(w)}</div>` : '')
+    + (S.papo && !S.fios.length && !S.recap.length && papoDaSemana(w) ? `<div class="sheet papo">${renderPapo(w)}</div>` : '');
   syncToast();
-  over.classList.toggle('dim', !!S.fios.length || !!S.recap.length || (!!S.prov && S.view === 'reino'));
+  over.classList.toggle('dim', !!S.fios.length || !!S.recap.length || (S.papo && !!papoDaSemana(w)) || (!!S.prov && S.view === 'reino'));
 }
 
 // ---------------- resultado de um teste ----------------
@@ -843,6 +875,8 @@ function onClick(e: Event) {
     case 'fiosback': S.fios = S.fios.slice(0, Number(v) + 1); break;
     case 'closefios': S.fios = []; break;
     case 'closerecap': S.recap = []; break;
+    case 'closepapo': S.papo = false; break;
+    case 'papo': if (S.speed) setSpeed(0); S.papo = true; break;
     case 'help': openHelp(); return;
     case 'sktoggle': e.preventDefault(); S.skOpen = !S.skOpen; break;
     case 'closecheck': { const el2 = document.getElementById('check'); if (el2) { el2.innerHTML = ''; el2.className = ''; } return; }
@@ -866,6 +900,8 @@ function onClick(e: Event) {
       S.agenda = null;
       if (v === 'abdicar') { S.abdicando = false; S.toast = err ?? `Longa vida ${w.sovereign.title === 'rainha' ? 'à rainha' : 'ao rei'} ${w.sovereign.name}!`; S.view = 'cronica'; save(); render(); document.querySelector('.chron')?.scrollIntoView({ block: 'start' }); return; }
       if (v === 'sucessor') { S.toast = err ?? w.lastAgenda?.text ?? ''; save(); break; }
+      if (!err && v === 'conversa' && papoAberto(w)) { if (S.speed) setSpeed(0); S.papo = true; save(); break; }
+      if (v === 'responder') { save(); render(); if (!err && w.lastCheck && w.lastCheck.id.startsWith('papo:') && w.lastCheck.day === w.day && w.agenda?.papo?.ok !== undefined && cenaPorId(w.agenda.papo.cena)!.cena.respostas[w.agenda.papo.resp!].teste) showCheck(w.lastCheck); return; }
       if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
       S.toast = err ?? (v === 'viagem' ? 'Falta escolher o regente.' : v === 'disfarce' ? (w.agenda?.reconhecido ? 'Reconheceram você! Escolha como sair.' : 'Ninguém reconheceu você.') : w.lastAgenda?.text.split('. ')[0] + '.');
       save();

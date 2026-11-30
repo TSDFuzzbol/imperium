@@ -70,3 +70,6 @@ O Tales achou o jogo "meio sem propósito". Escolheu as duas propostas juntas: *
 
 ## Rival sorteado (29/11/2026, CONFIRMADO; detalhes PROPOSTA)
 Implementado: o rival sai da semente entre os 5 vizinhos com fronteira. Província de fronteira de cada um segue o mapa que já existia no código (Edria→Veyra, Theryn→Merovan, e não Altamar/Veyra como foi dito antes na conversa). O rival que cresce e a ambição de enfrentá-lo entraram no PR #27. Em 30/11/2026: trégua de 12 meses depois de cada guerra e recrutamento na fronteira com soldo em dia.
+
+## Personagens caricatos (30/11/2026, PROPOSTA esperando o Tales)
+Cada pessoa do elenco ganhou mania, bordão e, na corte, uma historinha em 3 capítulos (ver `docs/systems/personagens.md` §14). Inventado por Claude: a Madre cria cabras de corrida, o Duque Vhalmar escreve versos para o cavalo Trovão, a Dama Vaelmont detesta o cravo, Lisandro só perdeu uma aposta (com Teodoro), Rosalva tem uma filha chamada Nina, Otaviano coleciona moedas cunhadas errado. Tudo PROPOSTA até o Tales aprovar ou trocar.
