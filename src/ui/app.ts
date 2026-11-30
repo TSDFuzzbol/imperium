@@ -12,7 +12,7 @@ import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
-import { ACOES, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
+import { ACOES, ACOES_DA_LISTA, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
@@ -305,7 +305,8 @@ function renderSalao(w: World) {
 function agendaBlock(w: World) {
   const livres = tardesLivres(w);
   const ultimo = w.lastAgenda && Math.floor(w.lastAgenda.day / WEEK_DAYS) === w.week.index ? w.lastAgenda : null;
-  const rows = (Object.keys(ACOES) as AcaoId[]).map((id) => {
+  const saidas = alvos(w, 'saida'); // reconheceram o soberano disfarçado: ele escolhe como sair
+  const rows = ACOES_DA_LISTA.map((id) => {
     const def = ACOES[id];
     const err = bloqueio(w, id);
     const open = S.agenda === id && !err;
@@ -319,6 +320,7 @@ function agendaBlock(w: World) {
   return `<section class="card agenda" id="agenda"><h2>Suas tardes <span class="count">${livres}</span></h2>
     <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.` : 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
     ${ultimo ? `<p class="ag-feito">${esc(ultimo.text)}</p>` : ''}
+    ${saidas.length ? `<div class="ag-alvos ag-saida" role="group" aria-label="Como sair">${saidas.map((a) => `<button class="opt" data-a="agir" data-v="saida" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>` : ''}
     ${livres ? `<div class="ag-lista">${rows}</div>` : ''}</section>`;
 }
 
@@ -739,7 +741,7 @@ function onClick(e: Event) {
       const err = issue(w, { decree: { verb: 'agenda', acao: v as AcaoId, ...(el.dataset.p ? { alvo: el.dataset.p } : {}) }, publico: true });
       S.agenda = null;
       if (!err && (v === 'praca' || v === 'investigar') && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
-      S.toast = err ?? (w.lastAgenda?.text.split('. ')[0] + '.');
+      S.toast = err ?? (v === 'disfarce' ? (w.agenda?.reconhecido ? 'Reconheceram você! Escolha como sair.' : 'Ninguém reconheceu você.') : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;
     }

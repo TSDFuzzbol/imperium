@@ -9,7 +9,7 @@ import { chron, clamp, fact, remember } from '../core';
 import { rand, talkRng } from '../rng';
 import { chanceOf, SKILL_DATA, SKILL_MAX, skillOf, baseSkills } from '../skills';
 import { PROVS, SKILLS } from '../types';
-import type { CheckResult, GroupId, PersonId, ProvId, SkillId, World } from '../types';
+import type { CheckResult, GroupId, Oficio, PersonId, ProvId, SkillId, World } from '../types';
 import { disposition, gone, knows, lembrar, quem, SECRET_OTAVIANO } from './elenco';
 import { lowerHumor, lowerHunger, totalPop } from './people';
 import { groupName, RUNG_NAMES } from './politics';
@@ -27,8 +27,21 @@ const CONVERSA_DE_NOVO = 30; // dias: chamar de novo antes disso vale pouco
 const CONFIA = 6; // estima a partir da qual a Muda conta o que ouviu (uma conversa só não basta)
 const INVESTIGAR_DC = 9; // Teia
 const estudoPreciso = (nivel: number) => nivel * 2; // noites de estudo para subir um ponto (do 2 para o 3: 4 noites)
+// Disfarce (PROPOSTA, thread "Adicionar disfarce, tramas...", 30/11/2026). Regra do Tales: risco anunciado, com saída e com troco.
+const DISFARCE_BASE: Record<Lugar, number> = { taverna: 0.15, quartel: 0.2, cozinhas: 0.3 }; // chance de ser reconhecido
+const DISFARCE_REPETE = 0.15; // a mais por noite no mesmo lugar nos últimos 30 dias
+const DISFARCE_JANELA = 30;
+const DISFARCE_FARO = 0.03; // a menos por ponto de Faro de Cão
+const DISFARCE_CASA = 0.1; // a menos onde o ofício antigo ajuda a se misturar
+const DISFARCE_MIN = 0.05, DISFARCE_MAX = 0.6;
+const BRINDE_POVO = 4; // humor da capital ao brindar com o povo
+const BRINDE_CASAS = -1; // memória de cada casa presente: "bebe com a ralé"
 
-export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar';
+export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida';
+/** Onde o soberano vai disfarçado. */
+export type Lugar = 'taverna' | 'quartel' | 'cozinhas';
+/** O que fazer quando o reconhecem. */
+export type Saida = 'brindar' | 'fininho';
 
 export interface AgendaState {
   week: number;
@@ -37,6 +50,8 @@ export interface AgendaState {
   estudo?: Partial<Record<SkillId, number>>;
   visitas?: Partial<Record<ProvId, number>>; // último dia em que esteve lá
   conversas?: Partial<Record<PersonId, number>>; // último dia de conversa a sós
+  disfarces?: Partial<Record<Lugar, number[]>>; // dias em que saiu disfarçado a cada lugar
+  reconhecido?: Lugar; // reconheceram o soberano esta semana e ele ainda não escolheu como sair
 }
 
 export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string }> = {
@@ -45,13 +60,17 @@ export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string
   conversa: { nome: 'Conversar a sós com alguém', tardes: 1, texto: 'Sem corte em volta, as pessoas contam o que querem e o que temem.' },
   investigar: { nome: 'Mandar o Pardal descobrir algo', tardes: 1, texto: 'A rede dos de baixo ouve o que os nobres não dizem na sua frente.' },
   estudar: { nome: 'Estudar à noite', tardes: 1, texto: 'Ler, praticar, perguntar. Um soberano também aprende a ser soberano.' },
+  disfarce: { nome: 'Sair disfarçado à noite', tardes: 1, texto: 'Com a roupa do ofício antigo, ouvir o que ninguém diz na frente da coroa. Podem reconhecer você.' },
+  saida: { nome: 'Sair de um lugar onde reconheceram você', tardes: 0, texto: '' },
 };
+/** As ações que aparecem na lista das tardes (a saída só aparece quando reconhecem o soberano). */
+export const ACOES_DA_LISTA: AcaoId[] = ['visitar', 'praca', 'conversa', 'investigar', 'estudar', 'disfarce'];
 
 /** Estado da agenda nesta semana (cria ou vira a semana sem mudar o mundo se não for preciso). */
 export function agendaDe(w: World): AgendaState {
   const wk = w.week.index; // a mesma semana da sala do trono
   const a = w.agenda ?? { week: wk, used: 0, feitos: [] };
-  if (a.week !== wk) { a.week = wk; a.used = 0; a.feitos = []; }
+  if (a.week !== wk) { a.week = wk; a.used = 0; a.feitos = []; delete a.reconhecido; }
   w.agenda = a;
   return a;
 }
@@ -91,10 +110,36 @@ export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica:
     });
     case 'conversa': return naCorte(w).map((id) => ({ id, nome: PEOPLE_DATA[id].name, dica: (a.conversas?.[id] ?? -1e9) > w.day - CONVERSA_DE_NOVO ? 'conversaram há pouco' : PEOPLE_DATA[id].role }));
     case 'investigar': return investigacoes(w).map((id) => ({ id, nome: INVESTIGAR_NOME[id], dica: `Teia · ${Math.round(chanceInvestigar(w) * 100)}%` }));
+    case 'disfarce': return LUGARES.map((l) => ({ id: l, nome: LUGAR_DATA[l].nome, dica: `${LUGAR_DATA[l].ouve} · reconhecer ${Math.round(chanceReconhecer(w, l) * 100)}%${casaDoOficio(w, l) ? ' · você sabe se misturar aqui' : ''}` }));
+    case 'saida': return a.reconhecido ? (['brindar', 'fininho'] as Saida[]).map((id) => ({ id, nome: SAIDA_DATA[id].nome, dica: SAIDA_DATA[id].dica(a.reconhecido!) })) : [];
     case 'estudar': return SKILLS.filter((k) => skillOf(w, k) < SKILL_MAX).map((k) => ({ id: k, nome: SKILL_DATA[k].name, dica: `${a.estudo?.[k] ?? 0} de ${estudoPreciso(skillOf(w, k))} noites para o próximo ponto` }));
     default: return [];
   }
 }
+// ---------- disfarce ----------
+export const LUGARES: Lugar[] = ['taverna', 'quartel', 'cozinhas'];
+export const LUGAR_DATA: Record<Lugar, { nome: string; em: string; ouve: string; casa: Oficio[] }> = {
+  taverna: { nome: 'A taverna do porto', em: 'na taverna do porto', ouve: 'o que os marinheiros contam das províncias', casa: ['lavadeiro', 'jardineiro', 'copista'] },
+  quartel: { nome: 'A cantina do quartel', em: 'na cantina do quartel', ouve: 'o que os soldados dizem da coroa', casa: ['cavalarico', 'carrasco'] },
+  cozinhas: { nome: 'As cozinhas do palácio', em: 'nas cozinhas do palácio', ouve: 'o que os criados sabem da corte', casa: ['faxineiro', 'cozinheiro'] },
+};
+const SAIDA_DATA: Record<Saida, { nome: string; dica: (l: Lugar) => string }> = {
+  brindar: { nome: 'Rir e pagar uma rodada', dica: (l) => `o povo da capital gosta; as casas torcem o nariz${l === 'quartel' ? '; os soldados não esquecem' : ''}` },
+  fininho: { nome: 'Sair de fininho', dica: () => 'vira só um boato: não ganha nem perde nada' },
+};
+const ROUPA: Record<Oficio, [string, string]> = {
+  faxineiro: ['faxineiro', 'faxineira'], cozinheiro: ['cozinheiro', 'cozinheira'], cavalarico: ['cavalariço', 'cavalariça'], copista: ['copista', 'copista'],
+  lavadeiro: ['lavadeiro', 'lavadeira'], carrasco: ['carrasco', 'carrasca'], jardineiro: ['jardineiro', 'jardineira'],
+};
+const roupa = (w: World) => ROUPA[w.sovereign.oficio][w.sovereign.title === 'rainha' ? 1 : 0];
+const casaDoOficio = (w: World, l: Lugar) => LUGAR_DATA[l].casa.includes(w.sovereign.oficio);
+/** Chance de reconhecerem o soberano disfarçado: o lugar, as noites recentes ali, o Faro e o ofício antigo. Aparece antes de sair. */
+export function chanceReconhecer(w: World, l: Lugar) {
+  const recentes = (w.agenda?.disfarces?.[l] ?? []).filter((d) => d > w.day - DISFARCE_JANELA).length;
+  const c = DISFARCE_BASE[l] + recentes * DISFARCE_REPETE - skillOf(w, 'faro') * DISFARCE_FARO - (casaDoOficio(w, l) ? DISFARCE_CASA : 0);
+  return clamp(c, DISFARCE_MIN, DISFARCE_MAX);
+}
+
 export function chancePraca(w: World) { return chanceOf(skillOf(w, 'encanto'), modPovo(w, 'valtheris'), PRACA_DC); }
 export function chanceInvestigar(w: World) { return chanceOf(skillOf(w, 'teia'), clamp(Math.round(disposition(w, 'pardal') / 6), -2, 2), INVESTIGAR_DC); }
 const modPovo = (w: World, p: ProvId) => clamp(Math.round((w.groups[`povo:${p}`]?.acceptance ?? 0) / 25), -3, 3);
@@ -115,6 +160,8 @@ export function podeAgir(w: World, acao: AcaoId, alvo?: string): string | null {
   if (acao === 'visitar' && feito('visitar')) return 'Uma viagem por semana já é muito para a comitiva.';
   if (acao === 'praca' && feito('praca')) return 'Você já apareceu na praça esta semana.';
   if (acao === 'estudar' && feito('estudar')) return 'Você já passou uma noite nos livros esta semana.';
+  if (acao === 'disfarce' && feito('disfarce')) return 'Uma noite fora por semana. Mais que isso, a guarda desconfia.';
+  if (acao === 'saida' && !a?.reconhecido) return 'Ninguém reconheceu você.';
   if (acao === 'investigar' && feito('investigar')) return 'O Pardal só tem duas pernas. Uma investigação por semana.';
   if (acao !== 'praca' && !alvos(w, acao).length) return acao === 'estudar' ? 'Não há mais o que aprender nos livros.' : 'Não há ninguém para isso agora.';
   if (acao !== 'praca' && !alvo) return 'Falta escolher.';
@@ -308,5 +355,119 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
     }
     const falta = precisa - est[k]!;
     return { text: `${uma(w, ['Uma noite de livros e vela acesa', 'Uma noite inteira de prática, até a vela acabar', 'Uma noite perguntando a quem sabe'])}: ${nome}. ${falta === 1 ? 'Falta uma noite' : `Faltam ${falta} noites`} para o próximo ponto.` };
+  },
+
+  disfarce: (w, a, alvo) => {
+    const l = alvo as Lugar, L = LUGAR_DATA[l];
+    const chance = chanceReconhecer(w, l);
+    ((a.disfarces ??= {})[l] ??= []).push(w.day);
+    a.disfarces[l] = a.disfarces[l]!.filter((d) => d > w.day - DISFARCE_JANELA * 2);
+    const ouviu = OUVIR[l](w);
+    // o troco: mesmo se reconhecerem, o que foi ouvido antes fica
+    const pego = rand(w.rng) < chance;
+    const f = fact(w, `disfarce:${l}`, ouviu.titulo, [
+      { label: `Ouvido disfarçado de ${roupa(w)} ${L.em}` },
+      ...ouviu.fatores,
+      { label: `Chance de ser reconhecido: ${Math.round(chance * 100)}%${pego ? ' · reconheceram' : ' · ninguém reconheceu'}` },
+    ], { source: 'você mesmo, disfarçado', ...(ouviu.valor !== undefined ? { value: ouviu.valor } : {}) });
+    if (pego) a.reconhecido = l;
+    const entrada = uma(w, [
+      `Você vestiu a roupa velha de ${roupa(w)}, sujou as mãos de propósito e saiu pela porta dos fundos.`,
+      `De capuz e roupa de ${roupa(w)}, você passou pela guarda sem que ninguém olhasse duas vezes.`,
+      `A roupa de ${roupa(w)} ainda servia. Ninguém olha para quem trabalha.`,
+    ]);
+    const fim = pego
+      ? ` Na hora de pagar, alguém parou de rir e ficou olhando. "É… é ${ppl(w)}?" O lugar inteiro virou para você. Agora é escolher como sair.`
+      : ` Você voltou antes do sino da meia-noite, e ninguém soube.`;
+    const text = `${entrada} ${ouviu.texto}${fim}`;
+    chron(w, { kind: 'reinado', weight: 2, fact: f, title: `${Cap(ppl(w))} disfarçad${w.sovereign.title === 'rainha' ? 'a' : 'o'} ${L.em}`, text });
+    return { text };
+  },
+
+  saida: (w, a, alvo) => {
+    const l = a.reconhecido!, L = LUGAR_DATA[l];
+    delete a.reconhecido;
+    if (alvo === 'fininho') {
+      const f = fact(w, `disfarce:saida`, 'Boato: o soberano andou disfarçado', [{ label: `Reconheceram o soberano ${L.em}, e ele saiu sem dizer nada` }, { label: 'Ninguém confirma: fica só o boato' }], { source: 'a cidade' });
+      const text = uma(w, [
+        'Você baixou o capuz, deixou a moeda na mesa e saiu sem olhar para trás. De manhã, metade da cidade jurava que tinha sido você, e a outra metade ria da ideia.',
+        'Você fingiu não ouvir e saiu pela porta da cozinha. Ficou o boato, e boato não cobra nada.',
+      ]);
+      chron(w, { kind: 'reinado', weight: 1, fact: f, title: 'Um boato na cidade', text });
+      return { text };
+    }
+    const f = fact(w, 'disfarce:brinde', `${Cap(ppl(w))} pagou uma rodada ${L.em}`, [
+      { label: 'O povo da capital gostou de ver o soberano à mesa com eles', amount: BRINDE_POVO },
+      { label: 'As casas presentes acharam pouco digno', amount: BRINDE_CASAS },
+      ...(l === 'quartel' ? [{ label: 'Os soldados contam a história no quartel', amount: 2 }] : []),
+    ], { value: BRINDE_POVO, unit: 'humor', source: 'você mesmo' });
+    remember(w.provinces.valtheris.grievances, { id: 'brinde', label: 'O soberano bebeu com o povo', weight: BRINDE_POVO, decay: 0.2, strata: ['camponeses', 'artesaos'], fact: f });
+    groupMem(w, 'povo:valtheris', 'brinde', 'O soberano bebeu com a gente', 3, f);
+    for (const g of Object.values(w.groups)) if (g.id.startsWith('casa:') && g.present) groupMem(w, g.id, 'brinde', 'O soberano bebe com a ralé', BRINDE_CASAS, f);
+    if (l === 'quartel') groupMem(w, 'exercito', 'brinde', 'O soberano bebeu na nossa cantina', 2, f);
+    const text = l === 'quartel'
+      ? 'Você tirou o capuz, ergueu o caneco e pagou a rodada do quartel inteiro. Um sargento chorou. Amanhã a história vai estar em todas as guarnições, e as casas vão achar que coroa não se senta em banco de cantina.'
+      : l === 'cozinhas'
+        ? 'Você riu, pegou uma colher e provou o caldo como nos velhos tempos. A cozinha inteira riu junto. Amanhã a cidade sabe, e as casas vão torcer o nariz.'
+        : 'Você riu, subiu num banco e pagou a rodada da taverna. Cantaram seu nome até o dono fechar as portas. As casas vão achar pouco digno. O porto, não.';
+    chron(w, { kind: 'reinado', weight: 2, prov: 'valtheris', fact: f, title: `${Cap(ppl(w))} paga uma rodada`, text });
+    return { text };
+  },
+};
+
+// ---------- o que se ouve disfarçado (sempre a verdade, não o relatório) ----------
+type Ouvido = { titulo: string; texto: string; fatores: { label: string; amount?: number; ref?: string }[]; valor?: number };
+const OUVIR: Record<Lugar, (w: World) => Ouvido> = {
+  taverna: (w) => {
+    // a província que pior está de verdade: fome primeiro, depois o humor
+    const p = PROVS.filter((x) => x !== 'valtheris').map((x) => ({ x, fome: lowerHunger(w.provinces[x]), hum: lowerHumor(w.provinces[x]) }))
+      .sort((a, b) => (b.fome - a.fome) || (a.hum - b.hum))[0];
+    const nome = PROV_DATA[p.x].name, rel = w.reports[p.x];
+    const diz = rel && Math.abs(rel.hunger - p.fome) > 0.03 ? ` O relatório que chegou ao castelo dizia ${Math.round(rel.hunger * 100)}%.` : '';
+    if (p.fome > 0.05) return {
+      titulo: `Fome em ${nome}, pelo que contam no porto`, valor: Math.round(p.fome * 100),
+      fatores: [{ label: `Fome de verdade em ${nome}: ${Math.round(p.fome * 100)}% dos camponeses` }, ...(rel ? [{ label: `O relatório dizia ${Math.round(rel.hunger * 100)}%` }] : [])],
+      texto: `Na taverna do porto, um barqueiro que desceu de ${nome} contou que lá ${Math.round(p.fome * 100)}% dos camponeses não comem o bastante.${diz} Ninguém ali sabia que estava falando com a coroa.`,
+    };
+    return {
+      titulo: `O que se diz de ${nome} no porto`, valor: Math.round(p.hum),
+      fatores: [{ label: `Humor de verdade do povo de ${nome}: ${Math.round(p.hum)}` }],
+      texto: p.hum < 0
+        ? `Na taverna do porto, falavam de ${nome}: o povo de lá anda azedo, e ninguém sabe dizer se é com a coroa ou com o preço do pão. Fome, pelo menos, não há em lugar nenhum.`
+        : `Na taverna do porto, reclamaram do vinho e do tempo, e mais nada. De ${nome} para baixo, ninguém passa fome. Às vezes a verdade é boa notícia.`,
+    };
+  },
+  quartel: (w) => {
+    const g = w.groups.exercito, gar = w.provinces.valtheris.garrison;
+    const q = [...g.memory].filter((m) => m.weight < 0).sort((a, b) => a.weight - b.weight)[0];
+    const sem = gar.monthsUnpaid > 0 ? ` E estão há ${gar.monthsUnpaid.toFixed(1).replace('.', ',')} meses sem soldo.` : '';
+    return {
+      titulo: 'O que os soldados dizem da coroa', valor: Math.round(g.acceptance),
+      fatores: [{ label: `Aceitação do Exército: ${Math.round(g.acceptance)}`, amount: g.acceptance }, { label: `Moral da guarnição da capital: ${Math.round(gar.morale * 100)}%` }, ...(q ? [{ label: q.label, amount: q.weight, ref: q.fact }] : [])],
+      texto: `Na cantina do quartel, ${g.acceptance < 0 ? 'os soldados não falavam bem de você' : 'os soldados falavam de você com mais respeito do que você esperava'}. ${q ? `Repetiam: "${q.label}".` : 'Ninguém tinha queixa de verdade, só de comida.'} A moral da guarnição está em ${Math.round(gar.morale * 100)}%.${sem}`,
+    };
+  },
+  cozinhas: (w) => {
+    const ids = (Object.keys(PEOPLE_DATA) as PersonId[]).filter((id) => !gone(w, id));
+    const pior = ids.sort((a, b) => disposition(w, a) - disposition(w, b))[0];
+    const d = disposition(w, pior);
+    if (d < 0) {
+      const m = w.people[pior].memory.filter((x) => x.weight < 0 && x.label.length <= 90).sort((a, b) => a.weight - b.weight)[0];
+      return {
+        titulo: `Nas cozinhas: ${quem(pior)} fala mal de você`, valor: Math.round(d),
+        fatores: [{ label: `Estima de ${quem(pior)}: ${Math.round(d)}`, amount: d }, ...(m ? [{ label: m.label, amount: m.weight }] : [])],
+        texto: `Nas cozinhas, entre uma panela e outra, as criadas contaram que ${quem(pior)} anda falando mal de você${m ? ` por causa disto: "${m.label.replace(/"/g, '')}"` : ''}. Criado ouve tudo, e ninguém repara em quem lava a louça.`,
+      };
+    }
+    const melhor = ids[ids.length - 1];
+    if (disposition(w, melhor) < 3) return {
+      titulo: 'Nas cozinhas: a corte ainda não decidiu', fatores: [{ label: 'Ninguém na corte tem estima forte por você, nem a favor nem contra' }],
+      texto: 'Nas cozinhas, as criadas falaram de você, mas sem veneno e sem elogio. A corte ainda está esperando para ver que soberano você vai ser.',
+    };
+    return {
+      titulo: `Nas cozinhas: ninguém fala mal de você`, valor: Math.round(disposition(w, melhor)),
+      fatores: [{ label: `Quem mais gosta de você: ${quem(melhor)}`, amount: disposition(w, melhor) }],
+      texto: `Nas cozinhas, as criadas fofocaram a noite inteira e ninguém falou mal de você. Contaram, isso sim, que ${quem(melhor)} defende você quando não está por perto.`,
+    };
   },
 };

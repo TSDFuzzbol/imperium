@@ -22,6 +22,18 @@ Jogando 3 anos (29/11/2026), o jogo era uma caixa de entrada: alguém chega, voc
 - Textos variam pelo sorteio de apresentação (`talkRng`, ADR-0010): não mudam o clima nem a colheita.
 - Save: `World.agenda` e `World.lastAgenda` são opcionais. Saves antigos começam com as 3 tardes livres. Sem migração.
 
+## Disfarce (30/11/2026)
+- **Estado:** ideia CONFIRMADA pelo Tales em 30/11/2026 (uma das 5: disfarce, tramas, família, viagem, legado). Regras, textos e números são PROPOSTA. TESTADO (`tests/disfarce.test.ts`).
+- **Regra do Tales para os riscos:** punição sim, mas bem dosada. Todo risco tem **aviso** (chance em % antes), **saída** e **troco** (até o fracasso rende algo). Nada estraga a partida de surpresa.
+- **Ação:** "Sair disfarçado à noite", 1 tarde, 1 por semana, com a roupa do **ofício antigo** do soberano. Três lugares, cada um com uma verdade (sempre o valor real, não o relatório):
+  - **Taverna do porto:** a província que pior está de verdade (fome, depois humor), e quanto o relatório errou.
+  - **Cantina do quartel:** a aceitação do Exército, a maior queixa dele e a moral e o soldo da guarnição da capital.
+  - **Cozinhas do palácio:** quem da corte mais fala mal de você e por quê (ou quem defende você; no começo, "a corte ainda não decidiu").
+- **Chance de ser reconhecido** (mostrada na lista): taverna 15%, quartel 20%, cozinhas 30%; +15% por noite no mesmo lugar nos últimos 30 dias; −3% por ponto de Faro de Cão; −10% onde o ofício antigo ajuda a se misturar (cozinhas: faxineiro e cozinheiro; quartel: cavalariço e carrasco; taverna: lavadeiro, jardineiro e copista). Entre 5% e 60%.
+- **Reconhecido:** o que foi ouvido fica (o troco). Aparecem duas saídas, que não gastam tarde: **rir e pagar uma rodada** (humor da capital +4, povo de Valtheris +3, cada casa presente −1; no quartel, Exército +2) ou **sair de fininho** (vira boato, nada muda). Se a semana virar sem escolha, fica só o boato.
+- Cada noite deixa Fio (`disfarce:<lugar>`, `disfarce:brinde`, `disfarce:saida`) e entra na Crônica.
+- Save: `AgendaState.disfarces` e `AgendaState.reconhecido` são opcionais. Sem migração.
+
 ## Lacunas
 - A viagem é abstrata: o soberano não fica fora da capital por dias. Uma versão futura pode tirar as audiências enquanto ele viaja.
 - As crises com rosto (PR 2) e o conselho que discute (PR 3) vão usar as tardes como resposta: visitar a província em crise, chamar quem fala por ela.

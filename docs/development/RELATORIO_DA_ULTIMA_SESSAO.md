@@ -98,3 +98,23 @@ Depois do diagnóstico "o rei nunca toma a iniciativa", ele escolheu os 3 caminh
 ## O que ainda não está bom
 - A viagem é instantânea: o soberano não sai da capital.
 - Conversar a sós com a mesma pessoa toda semana ainda rende +1 de estima; dá para "farmar" devagar.
+
+---
+
+# Thread "Adicionar disfarce, tramas, herdeiro, viagens e legado" · branch `claude/project-thread-rx2yri`
+
+## Pedido do Tales (30/11/2026)
+Aprovou 5 ideias: disfarce do rei, tramas da corte, casamento e herdeiro, viagem pelas províncias, fim do reinado e legado. "Algumas talvez estejam muito apegadas a punir o jogador, porém uma certa punição seria legal." Depois: "também crie um sistema onde pode namorar, casar, ter filhos".
+
+## Regra para os riscos (PROPOSTA)
+Todo risco tem aviso (chance em % antes), saída (recuar ou consertar) e troco (até o fracasso rende algo). O pior resultado é um revés que se conserta em semanas. Morte só rara e anunciada.
+
+## PR 1: disfarce
+Nova ação das tardes: sair disfarçado à noite com a roupa do ofício antigo, em 3 lugares, para ouvir verdades que o relatório esconde. Reconhecido, o soberano escolhe entre pagar uma rodada e sair de fininho. Detalhes em `docs/systems/agenda.md` (Disfarce). Testes: `tests/disfarce.test.ts` (6). Capturas 390x844 e 360x640 conferidas, auditoria sem avisos, macaco com 7, 21 e 99 sem erros.
+
+## O que ainda não está bom
+- No começo do jogo as chances de ser reconhecido são baixas (6% a 11% com Faro 3). Sobem quando se repete o lugar. Calibrar jogando.
+- A ação usa uma "tarde", mas o texto fala de noite (igual ao estudo).
+
+## Próximos PRs (ordem PROPOSTA)
+Viagem pelas províncias (regente e ausência real da capital), namoro/casamento/filhos (sistema completo), tramas da corte, fim do reinado e legado.
