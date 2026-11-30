@@ -14,7 +14,9 @@ import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engi
 import { ambicaoAtual } from '../engine/systems/ambicoes';
 import { CONSELHEIROS, placar } from '../engine/systems/conselho';
 import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
-import { ACOES, ACOES_DA_LISTA, ESCOLHAS, viajando, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
+import { PRETENDENTES, PRET_IDS, type PretId } from '../data/pretendentes';
+import { afetoTexto } from '../engine/systems/familia';
+import { ACOES, ACOES_DA_LISTA, ESCOLHAS, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
@@ -384,7 +386,7 @@ function agendaBlock(w: World) {
     const extra = id === 'praca' ? ` · Encanto ${Math.round(chancePraca(w) * 100)}%` : '';
     const head = id === 'praca'
       ? `<button class="ag-acao" data-a="agir" data-v="praca" ${err ? 'disabled' : ''}><b>${esc(def.nome)}</b><small>${def.tardes} tarde${extra}. ${esc(err ?? def.texto)}</small></button>`
-      : `<button class="ag-acao${open ? ' on' : ''}" data-a="agopen" data-v="${id}" ${err ? 'disabled' : ''} aria-expanded="${open}"><b>${esc(def.nome)}</b><small>${def.tardes} tarde${def.tardes > 1 ? 's' : ''}. ${esc(err ?? def.texto)}</small></button>`;
+      : `<button class="ag-acao${open ? ' on' : ''}" data-a="agopen" data-v="${id}" ${err ? 'disabled' : ''} aria-expanded="${open}"><b>${esc(nomeAcao(w, id))}</b><small>${def.tardes} tarde${def.tardes > 1 ? 's' : ''}. ${esc(err ?? textoAcao(w, id))}</small></button>`;
     const list = open ? `<div class="ag-alvos">${alvos(w, id).map((a) => `<button class="opt" ${podeAgir(w, id, a.id) ? 'disabled' : ''} data-a="agir" data-v="${id}" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>` : '';
     return head + list;
   }).join('');
@@ -608,6 +610,7 @@ function renderQuarto(w: World) {
       <p class="lede">Até o mês passado, ${OFICIO_TEXT[s.oficio]}. Nasceu em ${PROV_DATA[s.origem].name}. ${s.age + Math.floor(w.day / 360)} anos.</p>
       <p class="traits">${s.traits.map((t) => `<span>${esc(t)}</span>`).join('')}</p></div>
     </section>
+    ${familiaBlock(w)}
     <section class="card sk-card"><h2>Suas habilidades</h2>
       <div class="sk-grid">${(Object.keys(ATTR_NAMES) as (keyof typeof ATTR_NAMES)[]).map((a) => `<div><h4>${ATTR_NAMES[a]}</h4>${SKILLS.filter((k) => SKILL_DATA[k].attr === a).map((k) => `<p><span>${SKILL_DATA[k].name}</span>${pips(skillOf(w, k))}</p>`).join('')}</div>`).join('')}</div>
     </section>
@@ -620,6 +623,19 @@ function renderQuarto(w: World) {
       ${S.importing ? `<textarea id="imp" rows="4" placeholder="Cole aqui o salvamento"></textarea><button data-a="doimport">Carregar</button>` : ''}
     </section>`;
 }
+
+/** Quem o soberano ama, namora ou casou. As ações ficam nas tardes do Salão. */
+function familiaBlock(w: World) {
+  const f = w.familia;
+  const nome = (id: PretId) => PRETENDENTES[id].name;
+  const linhas = f?.conjuge
+    ? `<p>Casad${w.sovereign.title === 'rainha' ? 'a' : 'o'} com <b>${esc(nome(f.conjuge.id))}</b> desde ${fmtDate(f.conjuge.desde)}. ${esc(cap(afetoTexto(w, f.conjuge.id)))}${f.brigados ? '. Vocês brigaram: uma tarde juntos resolve.' : '.'}</p>`
+    : f?.namoro ? `<p>Namora <b>${esc(nome(f.namoro.id))}</b>${f.namoro.segredo ? ', em segredo' : ''}.</p>` : '<p>Ninguém ainda. Nas tardes do Salão, dá para cortejar alguém.</p>';
+  const conhecidos = PRET_IDS.filter((id) => f?.afeto[id] !== undefined && id !== f?.conjuge?.id);
+  return `<section class="card"><h2>Coração</h2>${linhas}
+    ${conhecidos.length ? `<div class="rows">${conhecidos.map((id) => `<div class="row" role="text"><span>${esc(nome(id))}</span><b>${esc(afetoTexto(w, id))}</b></div>`).join('')}</div>` : ''}</section>`;
+}
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 // ---------------- Os Fios ----------------
 function renderFios(w: World) {
@@ -813,7 +829,7 @@ function onClick(e: Event) {
       if (!w) return;
       const err = issue(w, { decree: { verb: 'agenda', acao: v as AcaoId, ...(el.dataset.p ? { alvo: el.dataset.p } : {}) }, publico: true });
       S.agenda = null;
-      if (!err && (v === 'praca' || v === 'investigar') && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
+      if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
       S.toast = err ?? (v === 'viagem' ? 'Falta escolher o regente.' : v === 'disfarce' ? (w.agenda?.reconhecido ? 'Reconheceram você! Escolha como sair.' : 'Ninguém reconheceu você.') : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;
