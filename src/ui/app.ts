@@ -19,7 +19,7 @@ import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
 import { pista } from '../engine/systems/tramas';
 import { anosDeReinado, AVISO, chanceMorte, epiteto, idadeSoberano, MORTE_DESDE, SINAIS_DESDE, sucessorAtual, sucessores } from '../engine/systems/legado';
 import { ACOES, acoesDaLista, ESCOLHAS, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, papoAberto, papoDaSemana, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
-import { abertura, cenaPorId, maniaDe, textoDe } from '../engine/systems/conversas';
+import { abertura, AFETO_PESO, cenaPorId, falante, maniaDe, textoDe } from '../engine/systems/conversas';
 import { CONVERSAS } from '../data/conversas';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
@@ -185,23 +185,23 @@ function renderPapo(w: World) {
   const p = papoDaSemana(w);
   if (!p) return '';
   const achado = cenaPorId(p.cena)!;
-  const P = PEOPLE_DATA[p.id], C = CONVERSAS[p.id]!;
-  const disp = disposition(w, p.id);
-  const face: Face = { ...roleFace(P.name, P.face, clamp(disp * 4, -100, 100)), female: P.female, age: P.age };
-  const eyebrow = p.cap ? `${C.arco} · capítulo ${p.cap} de 3` : achado.cena === C.frio ? 'A sós · anda magoad' + (P.female ? 'a' : 'o') : 'A sós';
+  const F = falante(w, p);
+  const face: Face = { ...roleFace(F.nome, F.face, clamp(F.humor, -100, 100)), female: F.female, age: F.age };
+  const eyebrow = F.sobre;
   const aberto = p.resp === undefined;
   const ops = aberto ? alvos(w, 'responder').map((a) => `<button class="opt" data-a="agir" data-v="responder" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('') : '';
   const r = !aberto ? achado.cena.respostas[p.resp!] : null;
   const peso = p.peso ?? 0;
   const gostou = peso >= 4 ? 'Gostou muito' : peso >= 2 ? 'Gostou' : peso >= 0 ? 'Achou graça, e só' : peso >= -1 ? 'Não gostou' : 'Não gostou nada';
-  return `<div class="sheet-h"><div><p class="eyebrow">${esc(eyebrow)}</p><h2>${esc(P.name)}</h2></div><button class="x" data-a="closepapo" aria-label="Fechar">✕</button></div>
-    <div class="papo-top"><div class="disp-face">${pixelPortrait(face, 3, 'cabeca', `Retrato de ${P.name}`)}</div><p class="mania">${esc(maniaDe(w, p.id))}</p></div>
+  const conta = p.de === 'rua' ? (peso >= 0 ? `${F.nome.split(' ').pop()} vai falar bem da coroa por aí` : `${F.nome.split(' ').pop()} vai torcer o nariz para a coroa`) : `${F.quanto} ${peso >= 0 ? '+' : '−'}${Math.abs(p.de === 'pret' ? peso * AFETO_PESO : peso)}`;
+  return `<div class="sheet-h"><div><p class="eyebrow">${esc(eyebrow)}</p><h2>${esc(F.nome)}</h2></div><button class="x" data-a="closepapo" aria-label="Fechar">✕</button></div>
+    <div class="papo-top"><div class="disp-face">${pixelPortrait(face, 3, 'cabeca', `Retrato de ${F.nome}`)}</div><p class="mania">${p.de ? `<b>${esc(F.papel)}.</b> ` : ''}${esc(F.mania)}</p></div>
     ${achado.cena.cena ? `<p class="papo-cena">${esc(textoDe(w, achado.cena.cena))}</p>` : ''}
     <p class="quote">"${esc(abertura(w, achado.cena))}"</p>
     ${aberto ? `<p class="ag-pergunta">O que você responde?</p><div class="opts papo-opts" role="group" aria-label="O que você responde">${ops}</div>`
       : `<p class="papo-voce">${r!.acao ? `<b>Você escolheu:</b> ${esc(lowerFirst(textoDe(w, r!.texto)))}` : `<b>Você:</b> “${esc(textoDe(w, r!.texto))}”`}</p>
     <p class="papo-reage ${peso >= 0 ? 'boa' : 'ma'}">${esc(p.reage ?? '')}</p>
-    <p class="papo-estima ${peso >= 0 ? 'boa' : 'ma'}">${gostou} <small>(estima ${peso >= 0 ? '+' : '−'}${Math.abs(peso)})</small></p>
+    <p class="papo-estima ${peso >= 0 ? 'boa' : 'ma'}">${gostou} <small>(${esc(conta)})</small></p>
     ${p.premio ? `<p class="papo-premio"><b>Fim da história.</b> ${esc(p.premio)}</p>` : ''}
     <div class="acts fora-ok"><button data-a="closepapo">Continuar</button></div>`}`;
 }
@@ -427,7 +427,7 @@ function agendaBlock(w: World) {
     <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.` : fora ?? 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
     ${ultimo ? `<p class="ag-feito">${esc(ultimo.text)}</p>` : ''}
     ${pista(w) ? `<p class="ag-trama">${esc(pista(w)!)}</p>` : ''}
-    ${papoAberto(w) ? `<button class="ag-papo" data-a="papo"><b>${esc(PEOPLE_DATA[papoAberto(w)!.id].name)} espera a sua resposta</b><small>A conversa ficou no meio. Toque para voltar.</small></button>` : ''}
+    ${papoAberto(w) ? `<button class="ag-papo" data-a="papo"><b>${esc(falante(w, papoAberto(w)!).nome)} espera a sua resposta</b><small>A conversa ficou no meio. Toque para voltar.</small></button>` : ''}
     ${escolhas}
     ${livres ? `<div class="ag-lista">${rows}</div>` : ''}</section>`;
 }
@@ -900,6 +900,7 @@ function onClick(e: Event) {
       S.agenda = null;
       if (v === 'abdicar') { S.abdicando = false; S.toast = err ?? `Longa vida ${w.sovereign.title === 'rainha' ? 'à rainha' : 'ao rei'} ${w.sovereign.name}!`; S.view = 'cronica'; save(); render(); document.querySelector('.chron')?.scrollIntoView({ block: 'start' }); return; }
       if (v === 'sucessor') { S.toast = err ?? w.lastAgenda?.text ?? ''; save(); break; }
+      if (!err && (v === 'cortejar' || v === 'disfarce') && papoAberto(w)) { if (S.speed) setSpeed(0); S.papo = true; } // a pessoa fala logo depois (o teste, se houver, aparece por cima)
       if (!err && v === 'conversa' && papoAberto(w)) { if (S.speed) setSpeed(0); S.papo = true; save(); break; }
       if (v === 'responder') { save(); render(); if (!err && w.lastCheck && w.lastCheck.id.startsWith('papo:') && w.lastCheck.day === w.day && w.agenda?.papo?.ok !== undefined && cenaPorId(w.agenda.papo.cena)!.cena.respostas[w.agenda.papo.resp!].teste) showCheck(w.lastCheck); return; }
       if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }

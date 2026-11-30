@@ -265,7 +265,7 @@ export interface Person {
   known: string[]; // segredos que esta pessoa já contou ao soberano
   cobrou?: number; // dia da última cobrança pelo nome de outro (campo opcional: saves antigos não têm)
   said?: string[]; // últimas falas de abertura, para não repetir (campo opcional: saves antigos não têm)
-  papo?: { cap: number; soltas: string[] }; // conversas a sós: capítulos da historinha fechados e cenas soltas já vistas (campo opcional)
+  papo?: { cap: number; soltas: string[]; assuntos?: Partial<Record<'fome' | 'rival' | 'filho', number>> }; // conversas a sós: capítulos da historinha fechados e cenas soltas já vistas (campo opcional)
 }
 
 export const SAVE_VERSION = 4;
