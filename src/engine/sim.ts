@@ -16,6 +16,7 @@ import { treasury } from './systems/treasury';
 import { viagemDiaria } from './systems/agenda';
 import { familiaDiaria, familiaMensal } from './systems/familia';
 import { tramaDiaria, tramaMensal } from './systems/tramas';
+import { legadoMensal } from './systems/legado';
 import { forget, introducePeople } from './systems/elenco';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
@@ -40,6 +41,7 @@ export function monthly(w: World) {
   forget(w);
   familiaMensal(w);
   tramaMensal(w);
+  legadoMensal(w); // depois de tudo: se o soberano morrer, o mês já fechou para quem reinou
   legitimacy(w, c);
   ambicaoMensal(w);
   rungEffects(w);

@@ -602,3 +602,5 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .disp .conselho[open] .cons-mais { display: none; }
 .disp .conselho .cons-fala { margin-top: 6px; color: var(--dim); }
 .disp .conselho .cons-fala i { color: var(--ink); }
+/* Quem herda a coroa: a escolha atual fica marcada */
+.coroa .herda button.on { border-color: var(--gold); color: var(--gold); background: rgba(208, 168, 79, .12); }

@@ -17,6 +17,7 @@ import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Cris
 import { PRETENDENTES, PRET_IDS, type PretId } from '../data/pretendentes';
 import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
 import { pista } from '../engine/systems/tramas';
+import { anosDeReinado, AVISO, chanceMorte, epiteto, idadeSoberano, MORTE_DESDE, SINAIS_DESDE, sucessorAtual, sucessores } from '../engine/systems/legado';
 import { ACOES, acoesDaLista, ESCOLHAS, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
@@ -52,6 +53,7 @@ const S = {
   creating: null as null | Creating,
   importing: false,
   apagando: false, // confirmação de apagar o salvamento
+  abdicando: false, // confirmação de passar a coroa
   skOpen: false,
   lastMonth: -1,
   recap: [] as RecapItem[], // "Enquanto você estava fora", mostrado ao abrir
@@ -126,7 +128,7 @@ function tick() {
 const $ = (id: string) => document.getElementById(id)!;
 function sovFace(w: World): Face {
   const s = w.sovereign;
-  return { ...s.look, age: s.age + Math.floor(w.day / 360), female: s.title === 'rainha', mood: lowerHumor(w.provinces.valtheris), wear: 'coroa', mantle: 'real' };
+  return { ...s.look, age: idadeSoberano(w), female: s.title === 'rainha', mood: lowerHumor(w.provinces.valtheris), wear: 'coroa', mantle: 'real' };
 }
 function title(w: World) { return `${w.sovereign.title === 'rainha' ? 'Rainha' : 'Rei'} ${w.sovereign.name}`; }
 function thread(id: string | undefined, label = 'por quê?') {
@@ -140,7 +142,7 @@ function renderHeader() {
   const h = $('hdr');
   if (!w) { h.innerHTML = ''; return; }
   const d = dateOf(w.day);
-  const reign = w.day + 1;
+  const reign = w.day - (w.legado?.inicio ?? 0) + 1; // o dia do reinado atual, não da partida
   h.innerHTML = `
     <button class="hdr-who" data-a="view" data-v="quarto">${pixelPortrait(sovFace(w), 1.5, 'cabeca', esc(title(w)))}<span><b>${esc(title(w))}</b><small>dia ${reign} do reinado</small></span></button>
     <div class="hdr-date"><span class="dd">${d.dom}</span><span class="mm">${fmtMonth(w.day)}</span><button class="help-b" data-a="help" aria-label="Como jogar">?</button></div>
@@ -609,10 +611,11 @@ function renderQuarto(w: World) {
     <section class="throne">
       <div class="throne-p">${pixelPortrait(sovFace(w), 2, 'busto', esc(title(w)))}</div>
       <div><p class="eyebrow">Castelo de Valtheris</p><h1>${esc(title(w))}</h1>
-      <p class="lede">Até o mês passado, ${OFICIO_TEXT[s.oficio]}. Nasceu em ${PROV_DATA[s.origem].name}. ${s.age + Math.floor(w.day / 360)} anos.</p>
+      <p class="lede">${esc(ledeSoberano(w))}</p>
       <p class="traits">${s.traits.map((t) => `<span>${esc(t)}</span>`).join('')}</p></div>
     </section>
     ${familiaBlock(w)}
+    ${coroaBlock(w)}
     <section class="card sk-card"><h2>Suas habilidades</h2>
       <div class="sk-grid">${(Object.keys(ATTR_NAMES) as (keyof typeof ATTR_NAMES)[]).map((a) => `<div><h4>${ATTR_NAMES[a]}</h4>${SKILLS.filter((k) => SKILL_DATA[k].attr === a).map((k) => `<p><span>${SKILL_DATA[k].name}</span>${pips(skillOf(w, k))}</p>`).join('')}</div>`).join('')}</div>
     </section>
@@ -641,6 +644,33 @@ function familiaBlock(w: World) {
     ${conhecidos.length ? `<h4>Quem você conhece</h4><div class="rows">${conhecidos.map((id) => `<div class="row" role="text"><span>${esc(nome(id))}</span><b>${esc(afetoTexto(w, id))}</b></div>`).join('')}</div>` : ''}</section>`;
 }
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
+/** De onde veio o soberano: o escolhido de Teodoro, quem herdou, o cônjuge ou alguém do povo. */
+function ledeSoberano(w: World) {
+  const s = w.sovereign, i = idadeSoberano(w), a = s.title === 'rainha' ? 'a' : 'o', su = s.sucedeu;
+  const antes = su && w.day - su.dia < 60 ? 'Até o mês passado' : 'Antes da coroa';
+  if (!su) return `${antes}, ${OFICIO_TEXT[s.oficio]}. Nasceu em ${PROV_DATA[s.origem].name}. ${i} anos.`;
+  if (su.como === 'herdeiro') return `Filh${a} de ${su.de}. Nasceu no castelo de Valtheris. ${i} anos.`;
+  if (su.como === 'conjuge') return `Casou com ${su.de} e herdou a coroa. Nasceu em ${PROV_DATA[s.origem].name}. ${i} anos.`;
+  return `${antes}, ${OFICIO_TEXT[s.oficio]}. Escolhid${a} pelo conselho depois de ${su.de}. Nasceu em ${PROV_DATA[s.origem].name}. ${i} anos.`;
+}
+
+/** A idade, o aviso do médico, quem herda, passar a coroa e os que reinaram antes. */
+function coroaBlock(w: World) {
+  const i = idadeSoberano(w), p = Math.round(chanceMorte(w) * 100), L = w.legado;
+  const saude = p ? `O médico conta os invernos: chance de morrer este ano, ${p}%.` : i >= AVISO ? `A partir dos ${MORTE_DESDE}, o corpo pode faltar. O médico avisa a cada ano.` : i >= SINAIS_DESDE ? 'Os anos começam a pesar, mas o corpo ainda aguenta.' : 'Saúde boa. Ninguém morre de velhice antes dos 70, e o médico avisa antes.';
+  const reg = L?.regencia && w.day < L.regencia.ate ? `<p>${esc(L.regencia.regente)} divide o governo até ${fmtDate(L.regencia.ate)} e toma uma tarde por semana.</p>` : '';
+  const atual = sucessorAtual(w), xs = sucessores(w);
+  const escolher = `<div class="acts herda">${xs.map((x) => `<button data-a="agir" data-v="sucessor" data-p="${x.id}" aria-pressed="${x.id === atual.id}" class="${x.id === atual.id ? 'on' : ''}">${esc(x.nome)}</button>`).join('')}</div><p class="note"><b>${esc(atual.nome)}</b>: ${esc(atual.dica)}.</p>`;
+  const anos = anosDeReinado(w);
+  const confirma = S.abdicando ? `<div class="apagar" role="alertdialog" aria-label="Passar a coroa"><p><b>Passar a coroa a ${esc(atual.id === 'povo' ? 'alguém do povo' : atual.nome)}?</b> A Crônica fecha o seu reinado: ${esc(title(w))}, ${esc(epiteto(w))}, ${anos} ano${anos === 1 ? '' : 's'}. As ambições cumpridas viram lembrança duradoura no reino. A partida continua com quem herda. Não tem volta.</p>
+    <div class="acts"><button data-a="abdicarno">Ainda não</button><button data-a="agir" data-v="abdicar" class="danger">Passar a coroa</button></div></div>` : '';
+  const antes = L?.reinados.length ? `<h4>Quem reinou antes</h4><div class="rows">${L.reinados.map((r) => `<div class="row" role="text"><span>${r.titulo === 'rainha' ? 'Rainha' : 'Rei'} ${esc(r.nome)}, ${esc(r.epiteto)}</span><b>${Math.floor((r.fim - r.inicio) / 360)} anos · ${r.como === 'morreu' ? (r.titulo === 'rainha' ? 'morta' : 'morto') : 'abdicou'}</b></div>`).join('')}</div>` : '';
+  return `<section class="card coroa"><h2>A coroa</h2><p>${i} anos. ${esc(saude)}</p>${reg}
+    <h4>Quem herda</h4>${escolher}
+    <p class="note">Se o reinado acabasse hoje, a Crônica escreveria: <b>${esc(title(w))}, ${esc(epiteto(w))}</b>.</p>
+    ${S.abdicando ? confirma : '<div class="acts"><button data-a="abdicarask">Passar a coroa em vida</button></div>'}${antes}</section>`;
+}
 
 // ---------------- Os Fios ----------------
 function renderFios(w: World) {
@@ -834,6 +864,8 @@ function onClick(e: Event) {
       if (!w) return;
       const err = issue(w, { decree: { verb: 'agenda', acao: v as AcaoId, ...(el.dataset.p ? { alvo: el.dataset.p } : {}) }, publico: true });
       S.agenda = null;
+      if (v === 'abdicar') { S.abdicando = false; S.toast = err ?? `Longa vida ${w.sovereign.title === 'rainha' ? 'à rainha' : 'ao rei'} ${w.sovereign.name}!`; S.view = 'cronica'; save(); render(); document.querySelector('.chron')?.scrollIntoView({ block: 'start' }); return; }
+      if (v === 'sucessor') { S.toast = err ?? w.lastAgenda?.text ?? ''; save(); break; }
       if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
       S.toast = err ?? (v === 'viagem' ? 'Falta escolher o regente.' : v === 'disfarce' ? (w.agenda?.reconhecido ? 'Reconheceram você! Escolha como sair.' : 'Ninguém reconheceu você.') : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
@@ -866,6 +898,8 @@ function onClick(e: Event) {
       } catch { S.toast = 'Esse texto não é um salvamento do Imperium.'; }
       break;
     }
+    case 'abdicarask': S.abdicando = true; break;
+    case 'abdicarno': S.abdicando = false; break;
     case 'wipeask': S.apagando = true; break;
     case 'wipeno': S.apagando = false; break;
     case 'wipeyes':

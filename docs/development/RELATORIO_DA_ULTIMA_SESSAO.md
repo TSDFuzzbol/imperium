@@ -138,12 +138,16 @@ Casados e bem, um bebê é anunciado 9 meses antes (casal do mesmo sexo adota em
 ## PR 5: tramas da corte
 Quem guarda mágoa forte (−15) pode tramar, em 4 etapas de umas 4 semanas, com pista desde a primeira. O Pardal descobre quem lidera; conversar a sós desmonta e o líder fica devendo; prender acaba na hora, com mágoa do grupo dele. Se ninguém fizer nada, estoura: até 3.000 coroas e respeito perdidos, nunca morte. Detalhes em `docs/systems/tramas.md`. Testes: `tests/tramas.test.ts` (4).
 
+## PR 6: fim do reinado e legado
+O soberano envelhece. Ninguém morre de velhice antes dos 70; a partir dos 60 a Crônica registra um sinal por ano, aos 68 o médico avisa (o jogo pausa), e dos 70 em diante o Quarto mostra a chance do ano (8% aos 70, +4% por ano). No cartão "A coroa" do Quarto, o jogador escolhe quem herda (cada filho, o cônjuge ou alguém do povo, como Teodoro fez) e pode passar a coroa em vida, com confirmação que mostra antes o título que a Crônica vai dar. Ao fim do reinado, a Crônica julga com um título ("o que Alimentou Eldoria", "a Prudente", "o Breve"...), cada ambição cumprida vira lembrança quase permanente em todos os grupos, e a partida continua com quem herda. O herdeiro leva o que aprendeu nas tardes com o soberano (3 tardes = 1 ponto); herdeiro com menos de 16 anos governa com um regente, que toma uma tarde por semana, e não pode cortejar, casar, sair disfarçado nem viajar. Detalhes em `docs/systems/legado.md`. Testes: `tests/legado.test.ts` (7).
+
 ## O que ainda não está bom
+- No legado: o retrato de um herdeiro criança é o de um adulto (o gerador de retratos não tem criança); os irmãos do herdeiro somem da família; as 12 pessoas da corte continuam lembrando do soberano anterior como se fosse o mesmo; quem herda guarda o "ofício antigo" do pai em textos de relatório (por exemplo, o jardineiro que lê os campos). Nada disso quebra a partida, mas precisa de mais trabalho.
 - Quem larga a corte de lado por meses verá uma trama atrás da outra (uma a cada 4 meses, no máximo). É o desenho, mas precisa ser sentido jogando.
 - O berço no quarto é pequeno e parece um baú com manta; quem faz a arte pode deixá-lo mais claro.
 - As audiências continuam durante a viagem ("por carta"). Tirar o soberano da sala do trono mexeria na triagem e daria mágoa de quem ficou de fora, o que pune demais.
 - No começo do jogo as chances de ser reconhecido são baixas (6% a 11% com Faro 3). Sobem quando se repete o lugar. Calibrar jogando.
 - A ação usa uma "tarde", mas o texto fala de noite (igual ao estudo).
 
-## Próximos PRs (ordem PROPOSTA)
-Fim do reinado e legado.
+## Próximos passos (PROPOSTA)
+As cinco ideias estão no jogo. Próximo: jogar partidas longas para calibrar os números e resolver a lista acima.
