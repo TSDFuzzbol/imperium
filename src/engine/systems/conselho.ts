@@ -29,14 +29,15 @@ const topico = (d: Dispatch) => (d.topic ?? d.id.split(':')[1] ?? '').split(':')
 export const grande = (d: Dispatch) => GRANDES.includes(topico(d)) && d.options.length >= 2;
 
 // ---------- quem defende o quê ----------
-type Tag = 'liga' | 'semLiga' | 'povo' | 'fe' | 'forca' | 'paz' | 'espera' | 'outro';
+type Tag = 'liga' | 'semLiga' | 'povo' | 'fe' | 'forca' | 'soldo' | 'paz' | 'espera' | 'outro';
 function tag(o: DispatchOption): Tag {
   const d = o.decree;
   switch (d.verb) {
     case 'credito_liga': return d.accept ? 'liga' : 'semLiga';
     case 'distribuir_grao': case 'comprar_grao': case 'importar_grao': case 'isentar': return 'povo';
     case 'doar_igreja': return 'fe';
-    case 'enviar_tropas': case 'pagar_soldo': case 'convocar_casa': return 'forca';
+    case 'enviar_tropas': case 'convocar_casa': return 'forca';
+    case 'pagar_soldo': return 'soldo'; // soldo atrasado é gente sem pão, além de exército
     case 'esperar': return 'espera';
     case 'gesto': return /mobilizar|recusar/.test(d.gesture) ? 'forca' : /tributo|resgate|presentes/.test(d.gesture) ? 'paz' : 'outro';
     default: return 'outro';
@@ -44,8 +45,8 @@ function tag(o: DispatchOption): Tag {
 }
 const PESO: Record<string, Partial<Record<Tag, number>>> = {
   otaviano: { liga: 6, espera: 3, semLiga: -2, forca: -1 },
-  ysolene: { forca: 5, semLiga: 3, paz: -4, espera: -2, povo: -1, liga: -1 },
-  clemencia: { povo: 5, fe: 5, paz: 2, forca: -2, liga: -2, espera: -1 },
+  ysolene: { forca: 5, soldo: 4, semLiga: 3, paz: -4, espera: -2, povo: -1, liga: -1 },
+  clemencia: { povo: 5, fe: 5, soldo: 1, paz: 2, forca: -2, liga: -2, espera: -1 },
 };
 /** Quanto o cofre pesa para cada um (por 10 mil coroas): o tesoureiro conta cada moeda; a Madre gasta com o povo. */
 const PESO_CUSTO: Record<string, number> = { otaviano: -1.5, ysolene: -0.3, clemencia: 0.2 };
@@ -58,11 +59,13 @@ const FALAS: Record<string, Partial<Record<Tag, string>> & { padrao: string }> =
   },
   ysolene: {
     forca: 'Um trono sem espada é só uma cadeira alta. Mostre os dentes, Majestade.',
+    soldo: 'Soldado mal pago escolhe outro patrão. Pague, e lembre a eles quem pagou.',
     semLiga: 'A Liga compra reis. Não deixe que comprem o senhor no primeiro ano.',
     padrao: 'Faça o que mostra firmeza. A corte inteira está olhando.',
   },
   clemencia: {
     povo: 'Pão primeiro. Quem tem fome não reza e não obedece.',
+    soldo: 'Esses homens também têm filhos, Majestade. Soldo atrasado é pão que não chega em casa.',
     fe: 'Dê à Ordem o que é da Ordem, e a Ordem dará ao senhor o que é do céu.',
     paz: 'Toda guerra começa com orgulho. Se a paz custa prata, pague a prata.',
     padrao: 'Escolha o que fere menos gente, Majestade. Os mortos não pagam imposto.',
