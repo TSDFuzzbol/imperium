@@ -12,6 +12,7 @@ import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
+import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
 import { ACOES, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
@@ -51,6 +52,8 @@ const S = {
   lastMonth: -1,
   recap: [] as RecapItem[], // "Enquanto você estava fora", mostrado ao abrir
   agenda: null as AcaoId | null, // ação da agenda aberta, esperando o alvo
+  crise: null as string | null, // crise aberta no Salão (as outras ficam em uma linha)
+  criseTodas: false,
 };
 
 // ---------------- salvamento ----------------
@@ -289,6 +292,7 @@ function renderSalao(w: World) {
   const later = w.dispatches.filter((d) => !d.answered && (d.hiddenUntil ?? 0) > w.day);
   const open = visibleDispatches(w).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
   return `${cena('trono', w, `Sala do trono · ${esc(title(w))}`)}
+    ${crisesBlock(w)}
     <section class="card"><h2>Pedem audiência <span class="count">${open.length}</span></h2>
       ${weekLine(w)}
       ${ambicaoLine(w)}
@@ -299,6 +303,54 @@ function renderSalao(w: World) {
     ${agendaBlock(w)}
     ${ordersBlock(w)}
     ${legitimacyBlock(w)}`;
+}
+
+/** Crises com rosto: o que está pegando fogo no reino, quem fala por isso e o que dá para fazer agora. */
+function crisesBlock(w: World) {
+  const abertas = crisesAbertas(w).sort((a, b) => b.etapa - a.etapa || a.desde - b.desde);
+  const fim = crisesRecentes(w);
+  if (!abertas.length && !fim.length) return '';
+  return `<section class="card crises"><h2>Crises no reino <span class="count">${abertas.length}</span></h2>
+    ${abertas.length ? '' : '<p class="semana">Nenhuma crise aberta agora.</p>'}
+    ${(() => {
+      // a aberta primeiro; depois as outras, até 5 linhas, para não afogar o Salão
+      const sel = abertas.find((c) => c.id === S.crise) ?? abertas[0];
+      const resto = abertas.filter((c) => c !== sel);
+      const mais = S.criseTodas ? 0 : Math.max(0, resto.length - 5);
+      return (sel ? criseCard(w, sel) : '') + resto.slice(0, resto.length - mais).map((c, i) => criseLinha(w, c, i)).join('')
+        + (mais ? `<button class="ag-atalho" data-a="crisetodas">Ver mais ${mais} ${mais === 1 ? 'crise' : 'crises'}</button>` : '');
+    })()}
+    ${fim.length ? `<ul class="crise-fim">${fim.map((c) => `<li>${thread(c.fact, `Acabou ${fmtDate(c.fim!, false)}`)} ${esc(nomeCrise({ ...c, etapa: 0 }))}${c.acoes ? ', com a coroa ajudando' : ', sem a coroa'}.</li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+/** Crise fechada: uma linha que abre o cartão ao tocar. */
+function criseLinha(w: World, c: Crise, _i: number) {
+  const r = rostoDe(c, w);
+  return `<button class="crise-linha e${c.etapa}" data-a="crise" data-v="${esc(c.id)}"><span class="etapas">${[0, 1, 2].map((i) => `<i class="${i <= c.etapa ? 'on' : ''}"></i>`).join('')}</span><b>${esc(nomeCrise(c))}</b><small>${esc(r.nome)}${c.acoes ? '' : ' · a coroa não fez nada'}</small></button>`;
+}
+function criseCard(w: World, c: Crise) {
+  const r = rostoDe(c, w);
+  const P = r.person ? PEOPLE_DATA[r.person] : null;
+  const face: Face = P ? { ...roleFace(P.name, P.face, -40), female: P.female, age: P.age } : roleFace(r.nome, r.face, -40);
+  const btns = respostas(w, c).map((o) => {
+    if (o.decree.verb === 'agenda') {
+      const err = podeAgir(w, o.decree.acao, o.decree.alvo);
+      return `<button class="opt" ${err ? `disabled title="${esc(err)}"` : ''} data-a="agir" data-v="${o.decree.acao}" ${o.decree.alvo ? `data-p="${esc(o.decree.alvo)}"` : ''}>${esc(o.label)}<small>${err ? esc(err) : `${ACOES[o.decree.acao].tardes} tarde${ACOES[o.decree.acao].tardes > 1 ? 's' : ''}`}</small></button>`;
+    }
+    const err = validate(w, o.decree), c0 = cost(w, o.decree);
+    const preco = o.decree.verb === 'distribuir_grao' ? `sai do celeiro real (${n0(w.granary)} sacas)` : o.decree.verb === 'isentar' ? 'o tesouro perde o imposto de lá' : o.decree.verb === 'enviar_tropas' ? 'sai da guarda da capital' : c0 ? `${n0(c0)} coroas` : 'sem custo';
+    return `<button class="opt" ${err ? 'disabled' : ''} data-a="decree" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}<small>${err ? esc(err) : preco}</small></button>`;
+  }).join('');
+  return `<article class="disp crise e${c.etapa}">
+    <div class="disp-face">${pixelPortrait(face, 2, 'cabeca', `Retrato de ${r.nome}`)}</div>
+    <div class="disp-body">
+      <header><small>${esc(r.nome)} · ${esc(r.papel)}</small><h3>${esc(nomeCrise(c))}</h3>
+        <p class="etapas" aria-label="Etapa ${c.etapa + 1} de 3">${[0, 1, 2].map((i) => `<i class="${i <= c.etapa ? 'on' : ''}"></i>`).join('')}<span>etapa ${c.etapa + 1} de 3 · desde ${esc(fmtMonth(c.desde))}</span></p></header>
+      <p class="quote">"${esc(c.fala)}"</p>
+      <p class="lotado">${c.acoes ? `A coroa agiu ${c.acoes === 1 ? 'uma vez' : `${c.acoes} vezes`} até agora. Só acaba quando ${c.tipo === 'fome' ? 'a fome baixar' : c.tipo === 'desordem' ? 'a ordem voltar' : 'a moral subir'} por dois meses.` : `A coroa ainda não fez nada. Se piorar assim, ${esc(r.nome)} vai lembrar.`}</p>
+      <div class="opts">${btns}</div>
+      <footer>${thread(c.fact, 'ver os fios')}</footer>
+    </div></article>`;
 }
 
 /** As tardes do soberano: o que ele escolhe fazer, além de ouvir quem pede. */
@@ -733,6 +785,8 @@ function onClick(e: Event) {
       break;
     }
     case 'toagenda': document.getElementById('agenda')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+    case 'crise': S.crise = v; break;
+    case 'crisetodas': S.criseTodas = true; break;
     case 'agopen': S.agenda = S.agenda === v ? null : v as AcaoId; break;
     case 'agir': {
       if (!w) return;
