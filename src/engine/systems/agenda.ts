@@ -17,6 +17,7 @@ import { AMEACA, rivalOf, stageOf } from './karsk';
 import { WEEK_DAYS } from './triagem';
 import { casarAlvos, corteAlvos, cortejar, escolherNamoro, escolherNome, escolherParteira, filhoAlvos, namoroAlvos, nomeAlvos, partoAlvos, pedirCasamento, tardeComFilho, tardesPerdidas } from './familia';
 import { PRETENDENTES } from '../../data/pretendentes';
+import { desmontarNaConversa, investigarTrama, prender, tramaAberta } from './tramas';
 import type { PretId } from '../../data/pretendentes';
 import { fmt } from './economy';
 
@@ -47,7 +48,7 @@ const VIAGEM_PESO = 8; // humor a mais na província, além do da visita
 const VIAGEM_BLOQUEIO = 3; // a partir do Ultimato, o soberano não sai da capital
 const APRONTA_BASE = 0.35, APRONTA_ESTIMA = 0.03, APRONTA_MIN = 0.05, APRONTA_MAX = 0.6; // chance do regente puxar para o seu lado
 
-export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro' | 'filho' | 'parto' | 'nome';
+export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro' | 'filho' | 'parto' | 'nome' | 'prender';
 /** Onde o soberano vai disfarçado. */
 export type Lugar = 'taverna' | 'quartel' | 'cozinhas';
 /** O que fazer quando o reconhecem. */
@@ -96,6 +97,7 @@ export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string
   filho: { nome: 'Uma tarde com um filho', tardes: 1, texto: 'Crianças crescem com quem passa tempo com elas. Você ensina o que sabe.' },
   parto: { nome: 'Quem cuida do parto', tardes: 0, texto: '' },
   nome: { nome: 'O nome do bebê', tardes: 0, texto: '' },
+  prender: { nome: 'Mandar prender quem trama', tardes: 1, texto: 'Acaba com a trama na hora. Quem segue o líder não esquece.' },
 };
 /** O nome da ação nesta partida (casado, cortejar vira uma tarde com o cônjuge). */
 export function nomeAcao(w: World, acao: AcaoId) {
@@ -109,9 +111,9 @@ export function textoAcao(w: World, acao: AcaoId) {
   return ACOES[acao].texto;
 }
 /** As ações que aparecem na lista das tardes (a saída só aparece quando reconhecem o soberano). */
-export const ACOES_DA_LISTA: AcaoId[] = ['visitar', 'viagem', 'praca', 'conversa', 'investigar', 'estudar', 'disfarce', 'cortejar', 'casar', 'filho'];
+export const ACOES_DA_LISTA: AcaoId[] = ['visitar', 'viagem', 'praca', 'conversa', 'investigar', 'estudar', 'disfarce', 'cortejar', 'casar', 'filho', 'prender'];
 /** As ações que aparecem agora (a de filhos só depois do primeiro filho). */
-export const acoesDaLista = (w: World) => ACOES_DA_LISTA.filter((a) => a !== 'filho' || (w.familia?.filhos?.length ?? 0) > 0);
+export const acoesDaLista = (w: World) => ACOES_DA_LISTA.filter((a) => (a !== 'filho' || (w.familia?.filhos?.length ?? 0) > 0) && (a !== 'prender' || !!tramaAberta(w)?.revelada));
 /** As escolhas que aparecem só quando há algo pendente, com o título que a tela mostra. */
 export const ESCOLHAS: { acao: AcaoId; titulo: string }[] = [
   { acao: 'saida', titulo: 'Reconheceram você. Como sair?' },
@@ -146,14 +148,15 @@ export function naCorte(w: World): PersonId[] {
   if (w.groups['casa:rhovar']?.present) out.push('vhalmar');
   return out;
 }
-export type Investigacao = 'tesoureiro' | 'fronteira' | 'inimigos';
+export type Investigacao = 'tesoureiro' | 'fronteira' | 'inimigos' | 'trama';
 export function investigacoes(w: World): Investigacao[] {
   const out: Investigacao[] = [];
+  if (tramaAberta(w) && !tramaAberta(w)!.revelada) out.push('trama');
   if (!knows(w, SECRET_OTAVIANO) && !gone(w, 'otaviano')) out.push('tesoureiro');
   out.push('fronteira', 'inimigos');
   return out;
 }
-export const INVESTIGAR_NOME: Record<Investigacao, string> = { tesoureiro: 'As contas do tesoureiro', fronteira: 'Quantos homens há do outro lado', inimigos: 'Quem fala mal de você' };
+export const INVESTIGAR_NOME: Record<Investigacao, string> = { trama: 'Quem se reúne à meia-noite', tesoureiro: 'As contas do tesoureiro', fronteira: 'Quantos homens há do outro lado', inimigos: 'Quem fala mal de você' };
 
 /** O que pode ir no alvo de cada ação, com uma linha que ajuda a escolher. */
 export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica: string }[] {
@@ -179,6 +182,7 @@ export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica:
     case 'filho': return filhoAlvos(w);
     case 'parto': return partoAlvos(w);
     case 'nome': return nomeAlvos(w);
+    case 'prender': { const t = tramaAberta(w); return t?.revelada ? [{ id: t.lider, nome: PEOPLE_DATA[t.lider].name, dica: 'a trama acaba; o grupo dele guarda mágoa' }] : []; }
     case 'estudar': return SKILLS.filter((k) => skillOf(w, k) < SKILL_MAX).map((k) => ({ id: k, nome: SKILL_DATA[k].name, dica: `${a.estudo?.[k] ?? 0} de ${estudoPreciso(skillOf(w, k))} noites para o próximo ponto` }));
     default: return [];
   }
@@ -455,7 +459,8 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
       ? `${nome} falou de coisas pequenas, e no meio delas lembrou: ${dito} Disse isso como quem guarda.`
       : `${nome} ouviu mais do que falou. Quando você perguntou o que pesava, respondeu: ${dito} Não sorriu.`;
     else fala = `${nome} falou de ${uma(w, ['tempo', 'gente da corte', 'comida', 'Teodoro', 'quem anda dizendo o quê'])}, e você ouviu. Nem tudo numa conversa precisa ter assunto.`;
-    const text = `${recente ? 'Vocês tinham conversado há pouco. ' : ''}${fala}${segredo}`;
+    const desmonta = desmontarNaConversa(w, id) ?? '';
+    const text = `${recente ? 'Vocês tinham conversado há pouco. ' : ''}${fala}${segredo}${desmonta}`;
     chron(w, { kind: 'reinado', weight: segredo ? 2 : 1, fact: f, title: `A sós com ${quem(id)}`, text });
     return { text };
   },
@@ -469,6 +474,10 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
       f = fact(w, `investigar:${inv}`, 'O Pardal voltou sem nada', [{ label: `Teia: ${skillOf(w, 'teia')}` }, { label: `Dificuldade: ${INVESTIGAR_DC}` }, { label: `Chance: ${Math.round(chance * 100)}%` }], { source: 'o Pardal' });
       text = inv === 'tesoureiro' ? 'O Pardal passou a tarde perto do tesouro e só ouviu o barulho das moedas. Um escrivão perguntou o que ele fazia ali.' : 'O Pardal voltou de mãos vazias e com fome. "Ninguém falou nada que preste, Majestade."';
       lembrar(w, 'pardal', { id: 'missao', label: 'Você confiou uma missão a ele', weight: 1 }, false);
+    } else if (inv === 'trama') {
+      text = investigarTrama(w);
+      f = w.factIndex.trama;
+      lembrar(w, 'pardal', { id: 'missao', label: 'Você confiou uma missão a ele', weight: 3 }, false);
     } else if (inv === 'tesoureiro') {
       w.people.pardal.known.push(SECRET_OTAVIANO);
       f = fact(w, 'segredo:otaviano', 'O tesoureiro deve à Liga', [{ label: 'O Pardal viu cartas da Liga na mesa do tesoureiro' }, { label: 'Visto por um menino: ninguém mais confirmou' }], { source: 'o Pardal', text: 'Otaviano Lume deve dinheiro à Liga Mercantil. É por isso que defende o crédito.' });
@@ -592,6 +601,7 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
   casar: (w, _a, alvo) => pedirCasamento(w, alvo as PretId),
   namoro: (w, _a, alvo) => escolherNamoro(w, alvo),
   filho: (w, _a, alvo) => tardeComFilho(w, alvo),
+  prender: (w) => prender(w),
   parto: (w, _a, alvo) => escolherParteira(w, alvo as 'casa' | 'corte'),
   nome: (w, _a, alvo) => escolherNome(w, alvo),
 

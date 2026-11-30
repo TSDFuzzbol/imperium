@@ -135,11 +135,15 @@ Seis pessoas para cortejar nas tardes (três alianças com casas, três amores d
 ## PR 4: filhos
 Casados e bem, um bebê é anunciado 9 meses antes (casal do mesmo sexo adota em 3 meses). O jogador escolhe quem cuida do parto, vendo o risco; parto difícil nunca mata. O bebê nasce, o jogador escolhe entre 3 nomes, o berço aparece no quarto até os 2 anos, e o primeiro filho é o herdeiro. Uma tarde por semana com os filhos ensina a habilidade em que o soberano é melhor. Testes: `tests/filhos.test.ts` (6).
 
+## PR 5: tramas da corte
+Quem guarda mágoa forte (−15) pode tramar, em 4 etapas de umas 4 semanas, com pista desde a primeira. O Pardal descobre quem lidera; conversar a sós desmonta e o líder fica devendo; prender acaba na hora, com mágoa do grupo dele. Se ninguém fizer nada, estoura: até 3.000 coroas e respeito perdidos, nunca morte. Detalhes em `docs/systems/tramas.md`. Testes: `tests/tramas.test.ts` (4).
+
 ## O que ainda não está bom
+- Quem larga a corte de lado por meses verá uma trama atrás da outra (uma a cada 4 meses, no máximo). É o desenho, mas precisa ser sentido jogando.
 - O berço no quarto é pequeno e parece um baú com manta; quem faz a arte pode deixá-lo mais claro.
 - As audiências continuam durante a viagem ("por carta"). Tirar o soberano da sala do trono mexeria na triagem e daria mágoa de quem ficou de fora, o que pune demais.
 - No começo do jogo as chances de ser reconhecido são baixas (6% a 11% com Faro 3). Sobem quando se repete o lugar. Calibrar jogando.
 - A ação usa uma "tarde", mas o texto fala de noite (igual ao estudo).
 
 ## Próximos PRs (ordem PROPOSTA)
-Tramas da corte, fim do reinado e legado.
+Fim do reinado e legado.
