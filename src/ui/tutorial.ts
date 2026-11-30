@@ -21,6 +21,8 @@ const CATS: { id: string; title: string; body: string }[] = [
     <p>As respostas já são decretos prontos, com custo. <b>Pedir paciência</b> não custa dinheiro, mas gasta um lugar da semana, e quem pediu lembra.</p>
     <p><b>Adiar 10 dias</b> tira o pedido da sala e dá mais prazo, sem gastar lugar. Quem pediu nota a demora. Cada audiência só pode ser adiada uma vez.</p>
     <p><b>Dispensar</b> encerra na hora e abre espaço para o próximo da antessala. Quem pediu fica ofendido, mas menos do que se ficasse de fora.</p>
+    <p>Nos pedidos grandes, <b>o Conselho discute</b>: o tesoureiro, a Dama Vaelmont e a Madre defendem opções diferentes, cada um pelo que quer. Dois meses depois, a Crônica conta quem tinha razão.</p>
+    <p>No alto do Salão ficam as <b>crises</b>: fome, desordem ou guarnição desanimada, cada uma com alguém que fala por ela. Elas pioram em três etapas se ninguém agir, e quem falou lembra.</p>
     <p>Depois de encerrado, o mesmo assunto demora a voltar: a colheita, por exemplo, só pede audiência uma vez por estação.</p>` },
   { id: 'tardes', title: 'Suas tardes', body: `
     <p>As manhãs são das audiências. As <b>tardes</b> são suas: toda semana você tem <b>três</b> para fazer o que quiser, e elas não acumulam.</p>
