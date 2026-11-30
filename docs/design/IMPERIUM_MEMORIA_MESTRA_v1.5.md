@@ -175,7 +175,7 @@ A criação de personagem conta a história de como ele chegou ao trono. O jogad
 
 1. **Quem você era (o ofício humilde):** faxineiro dos corredores, cozinheiro, cavalariço (não sabe ler), copista da biblioteca, lavadeiro, ajudante do carrasco, jardineiro... Cada ofício dá forças e fraquezas reais e define a rede dos de baixo dele.
 2. **De onde você veio:** província e família de origem; gente lá fora que é apoio e ponto fraco.
-3. **Por que o rei gostava de você (o laço):** "eu o fazia rir", "eu nunca menti para ele", "eu cuidei dele quando ninguém cuidava", "eu salvei a vida dele". Cada laço muda o que o rei antigo deixou e o primeiro segredo ou inimigo que ele carrega.
+3. **Por que o rei gostava de você (o laço):** "eu o fazia rir", "eu nunca menti para ele", "eu cuidei dele quando ninguém cuidava", "eu salvei a vida dele" (CONFIRMADO em 30/11/2026: o laço fica, e o atentado a Teodoro é só a história dele, não um mistério da partida). Cada laço muda o que o rei antigo deixou e o primeiro segredo ou inimigo que ele carrega.
 4. **Quem você é:** rei ou rainha, aparência, idade (de 20 a 60, e a idade pesa), até três traços que mudam com a vida, e nome.
 
 A criação acontece como memória: a primeira cena é o jogador, ainda com a vassoura, chamado ao quarto do rei moribundo. Depois, um corte para 11 dias mais tarde, com a coroa na cabeça.

@@ -13,8 +13,13 @@ export interface PeticaoOpcao {
   groups?: [GroupId, string, number][]; // outros grupos que lembram
   chron?: string; // linha da Crônica, quando o caso vira história
 }
+/** O que está acontecendo na província de quem pede (calculado em src/engine/systems/peticoes.ts). */
+export type Situacao = 'saque' | 'fome' | 'caro' | 'soldo' | 'fronteira' | 'irado' | 'farto';
+
 export interface Peticao {
   id: string;
+  quando?: Situacao; // só chega de uma província nessa situação (e chega antes das outras)
+  nao?: Situacao[]; // não chega de uma província nessas situações (o texto não faria sentido)
   face: Dispatch['face'];
   who: string; // papel de quem pede
   title: string;
@@ -244,7 +249,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'promessa', face: 'campones', who: 'Romeiro',
+    id: 'promessa', nao: ['fome', 'caro'], face: 'campones', who: 'Romeiro',
     title: '{nome} fez uma promessa pelo rei',
     text: '"Quando o senhor foi coroado, prometi ir a pé de {prov} até Valtheris se o pão não faltasse. Não faltou. Vim pagar a promessa e ver o seu rosto."',
     options: [
@@ -252,4 +257,74 @@ export const PETICOES: Peticao[] = [
       { label: 'Agradecer e mandar uma moeda (50)', cost: 50, povo: 2, povoLabel: 'O rei mandou uma moeda ao romeiro' },
     ],
   },
+  // ---------- casos que só aparecem com a província numa situação (PROPOSTA de 30/11/2026) ----------
+  {
+    id: 'padeira', quando: 'caro', face: 'mercador', who: 'Padeira',
+    title: '{nome} não consegue mais vender pão',
+    text: '"O trigo subiu tanto em {prov} que o pão que eu vendo ninguém compra, e o que eu não vendo eu não pago. Abra o celeiro real, Majestade, nem que seja um pouco."',
+    options: [
+      { label: 'Vender 1.500 sacas do celeiro a preço justo', grain: -1500, gain: 1200, povo: 4, povoLabel: 'O rei abriu o celeiro quando o pão subiu', groups: [['liga', 'O soberano derrubou o preço do trigo', -1]] },
+      { label: 'Dar farinha do palácio para o mês dela (150)', cost: 150, povo: 2, povoLabel: 'O rei deu farinha a uma padeira' },
+      { label: 'Dizer que o preço cai sozinho', povo: -2, povoLabel: 'O rei deixou o pão caro' },
+    ],
+  },
+  {
+    id: 'maefome', quando: 'fome', face: 'campones', who: 'Mãe',
+    title: '{nome} veio a pé pedir pão',
+    text: '"Tenho quatro filhos, Majestade, e em {prov} já se come uma vez por dia. Não peço moeda. Peço pão, e que alguém em Valtheris saiba que a gente existe."',
+    options: [
+      { label: 'Mandar 500 sacas do celeiro para a aldeia dela', grain: -500, povo: 5, povoLabel: 'O rei mandou pão quando faltou', chron: 'Uma mãe de {prov} andou até Valtheris pedindo pão. Voltou com uma carroça de trigo atrás dela.' },
+      { label: 'Dar comida a ela e aos filhos (80)', cost: 80, povo: 2, povoLabel: 'O rei deu de comer a uma mãe com fome' },
+      { label: 'Dizer que a coroa está vendo o que fazer', povo: -3, povoLabel: 'O rei mandou embora uma mãe com fome' },
+    ],
+  },
+  {
+    id: 'saqueados', quando: 'saque', face: 'campones', who: 'Aldeões',
+    title: 'Aldeões saqueados por {rival}',
+    text: '"Os {tropa} de {rival} queimaram nossos paióis e levaram as cabras. Não sobrou semente para plantar. Se a coroa não ajudar, a aldeia vai embora para a cidade."',
+    options: [
+      { label: 'Dar semente e telhas (800)', cost: 800, povo: 5, povoLabel: 'O rei reergueu as aldeias saqueadas', groups: [['exercito', 'A coroa cuida de quem a fronteira não protegeu', 1]] },
+      { label: 'Perdoar os impostos da aldeia por um ano', povo: 3, povoLabel: 'O rei perdoou o imposto dos saqueados' },
+      { label: 'Dizer que a guerra é assim', povo: -4, povoLabel: 'O rei deu as costas aos saqueados' },
+    ],
+  },
+  {
+    id: 'palicada', quando: 'fronteira', face: 'campones', who: 'Gente da fronteira',
+    title: 'A aldeia de {nome} quer uma paliçada',
+    text: '"Moramos a meio dia do outro lado {linha}. Todo mundo em {prov} olha para lá antes de dormir. Uma paliçada de madeira, Majestade, e a gente mesmo vigia."',
+    options: [
+      { label: 'Pagar a madeira e os carpinteiros (600)', cost: 600, povo: 4, povoLabel: 'O rei cercou as aldeias da fronteira' },
+      { label: 'Prometer que a guarnição protege', povo: 1, povoLabel: 'O rei disse que a guarnição protege', groups: [['exercito', 'O soberano confia em nós', 1]] },
+      { label: 'Dizer que paliçada não segura exército', povo: -2, povoLabel: 'O rei não quis cercar a fronteira' },
+    ],
+  },
+  {
+    id: 'mulhersoldado', quando: 'soldo', face: 'campones', who: 'Mulher de soldado',
+    title: '{nome}, mulher de soldado, sem o soldo do marido',
+    text: '"Meu marido está na guarnição de {prov} e faz meses que não vê uma moeda. Eu compro fiado, e o fiado acabou."',
+    options: [
+      { label: 'Pagar o soldo atrasado dele (60)', cost: 60, povo: 2, povoLabel: 'O rei pagou o soldo de um soldado', groups: [['exercito', 'O soberano pagou um dos nossos com a mão dele', 2]] },
+      { label: 'Dizer que o soldo de todos vem em breve', povo: -1, povoLabel: 'O rei prometeu soldo de novo', groups: [['exercito', 'Promessa de soldo, de novo', -1]] },
+    ],
+  },
+  {
+    id: 'colheita', quando: 'farto', face: 'campones', who: 'Lavradores',
+    title: '{prov} convida o rei para a festa da colheita',
+    text: '"O ano foi bom, Majestade. Tem trigo no paiol e cerveja no barril. A festa da colheita é no domingo, e o povo de {prov} queria ver a coroa dançar."',
+    options: [
+      { label: 'Mandar vinho e músicos (300)', cost: 300, povo: 4, povoLabel: 'O rei mandou vinho para a festa da colheita' },
+      { label: 'Mandar uma bênção e agradecer', povo: 1, povoLabel: 'O rei agradeceu a colheita' },
+    ],
+  },
 ];
+
+/** Uma frase que quem pede acrescenta sobre a província, quando ela está numa dessas situações (3 jeitos de dizer cada uma). */
+export const CONTEXTO: Record<Situacao, string[]> = {
+  saque: ['E desde que {rival} passou por lá, ninguém dorme direito.', 'O senhor sabe que {rival} queimou aldeias perto da gente, não sabe?', 'Depois do saque, até o padre de {prov} dorme de porta trancada.'],
+  fome: ['E não é só isso: lá em casa já se come uma vez por dia.', 'Em {prov} as crianças estão magras, Majestade.', 'Lá em {prov} já tem gente comendo o grão da semeadura.'],
+  caro: ['E o pão em {prov} está pela hora da morte.', 'Com o trigo do preço que está, qualquer moeda faz falta.', 'Em {prov}, um pão custa o que custavam dois no ano passado.'],
+  soldo: ['Até os soldados de {prov} andam comprando fiado, sem soldo.', 'Os soldados da guarnição pedem pão nas portas.', 'Em {prov} dizem que a coroa esqueceu de pagar os soldados.'],
+  fronteira: ['E todo mundo em {prov} olha para o outro lado {linha} antes de dormir.', 'Com {rival} do outro lado, ninguém em {prov} planta sossegado.', 'Em {prov} já tem família com a trouxa pronta, por causa de {rival}.'],
+  irado: ['E digo com respeito: em {prov} já falam mal da coroa nas tavernas.', 'Não sou eu que digo, mas em {prov} o povo anda bravo com a coroa.', 'Em {prov} rasgaram o último edital da coroa na praça.'],
+  farto: ['Ao menos o ano foi bom e o paiol está cheio.', 'Graças aos céus, este ano não falta pão em {prov}.', 'Em {prov} o povo anda contente, e por isso vim confiante.'],
+};

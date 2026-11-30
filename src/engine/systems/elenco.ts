@@ -103,6 +103,11 @@ const BACK_LINES = [
   'Esperei a minha vez, Majestade. Ainda bem que ela chegou.',
   'Não vim reclamar da espera. Vim porque o problema continua.',
   'Disseram que o senhor estava ocupado. Eu também estou, então serei breve.',
+  'Vi {quem} entrar na minha frente. Sem rancor, Majestade, mas hoje é a minha vez.',
+  'Semana passada a sala estava cheia. Hoje eu cheguei cedo.',
+  'Não sei se o senhor lembra de mim. Eu vim semana passada e não deu tempo.',
+  'Dormi na estalagem para não perder o lugar. O assunto é o mesmo, só mais urgente.',
+  'Trouxe o mesmo pedido, Majestade. Ele não foi embora porque eu fui.',
 ];
 /** Quem ficou de fora e cobra, nas pessoas sem frase própria (PROPOSTA). */
 const PASSED_LINES = [
@@ -110,6 +115,13 @@ const PASSED_LINES = [
   'Eu estive aqui na semana em que o senhor recebeu {quem}. Esperei até fecharem as portas.',
   '{quem} entrou antes de mim. Hoje eu entro, Majestade.',
 ];
+/** As falas de volta: a da própria pessoa primeiro, depois as gerais, giradas para cada pessoa começar num ponto diferente. */
+function backLines(w: World, id: PersonId, other?: PersonId) {
+  const geral = BACK_LINES.filter((t) => other || !t.includes('{quem}'));
+  const r = (PEOPLE.indexOf(id) + w.people[id].met) % geral.length;
+  const own = PEOPLE_DATA[id].back;
+  return [...(own ? [own] : []), ...geral.slice(r), ...geral.slice(0, r)].map((t) => (other ? t.replace('{quem}', quem(other)) : t).replace(/^./, (c) => c.toUpperCase()));
+}
 /** "de Ulric Daskar", "da Tia Brásia", "do Pardal", conforme o nome. */
 function de(id: PersonId) {
   const n = PEOPLE_DATA[id].name;
@@ -174,10 +186,11 @@ export function opener(w: World, id: PersonId): string {
   if (!cobra && !back && mood === 'first' && w.people[id].met > 0) return '';
   const L = cobra
     ? [...(PEOPLE_DATA[id].passed ? [PEOPLE_DATA[id].passed!] : []), ...PASSED_LINES].map((t) => t.replace('{de}', de(last.other!)).replace('{quem}', quem(last.other!)).replace(/^./, (c) => c.toUpperCase()))
-    : back ? BACK_LINES : PEOPLE_DATA[id].lines[mood];
+    : back ? backLines(w, id, last.other)
+    : PEOPLE_DATA[id].lines[mood];
   // gira pelas falas do humor e não repete as últimas que a pessoa já disse
   const said = (w.people[id].said ??= []);
-  const start = (w.people[id].met + w.people[id].memory.length) % L.length;
+  const start = back ? 0 : (w.people[id].met + w.people[id].memory.length) % L.length; // na volta, a frase própria vem primeiro
   let pick = '';
   for (let k = 0; k < L.length; k++) { const c = L[(start + k) % L.length]; if (!said.includes(c)) { pick = c; break; } }
   if (!pick) return ''; // já disse tudo o que tinha para este humor: melhor calar do que repetir

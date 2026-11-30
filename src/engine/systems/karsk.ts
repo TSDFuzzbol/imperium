@@ -27,6 +27,8 @@ const MEDO_ESCALA = 0.6; // fração das tropas do rival que a guarnição preci
 export const TRIBUTO_ALIVIO = 0.05; // por mês de tributo pago
 const TROPAS_BASE = 6000, TROPAS_MAX = 22000; // tropas na fronteira com a ameaça em 0 e em 1
 const PRESSAO_INICIAL = 0.15; // a ameaça começa em vigia
+const TREGUA_MESES = 12; // depois de uma guerra, o rival lambe as feridas: a pressão não sobe por um ano
+const RECRUTA_ALVO = 5000, RECRUTA_RITMO = 0.06; // a fronteira com soldo em dia recruta da própria gente, até esse tamanho
 const GUERRA_ALIVIO_VITORIA = 0.75, GUERRA_ALIVIO_DERROTA = 0.6; // a guerra esgota o rival, ganhe ou perca
 
 export const stageOf = (w: World) => w.karsk.stage ?? 0;
@@ -65,6 +67,7 @@ function guerra(w: World, kf: string) {
   const defense = g.soldiers * g.morale * range(w.rng, 0.9, 1.4) * 1.3; // quem defende tem o rio e o forte
   const won = defense > force;
   K.wars = (K.wars ?? 0) + 1;
+  K.truce = TREGUA_MESES;
   if (won) {
     K.won = (K.won ?? 0) + 1;
     K.troops -= force * 0.5;
@@ -110,6 +113,14 @@ export function karsk(w: World) {
   const casa = `casa:${borderHouse(w)}` as GroupId;
   const pname = PROV_DATA[rv.border].name;
   const g = R.garrison;
+  // a fronteira com soldo em dia recruta gente da terra para repor quem caiu
+  if (g.monthsUnpaid < 1 && g.soldiers < RECRUTA_ALVO) {
+    const novos = Math.min(Math.round((RECRUTA_ALVO - g.soldiers) * RECRUTA_RITMO), Math.floor(R.strata.camponeses.pop * 0.002));
+    if (novos > 0) {
+      g.soldiers += novos; R.strata.camponeses.pop -= novos;
+      fact(w, `recrutas:${rv.border}`, `Recrutas na guarnição de ${pname}`, [{ label: 'Soldo em dia: rapazes da terra se alistam', amount: novos, ref: latest(w, 'tesouro') }], { source: `comandante de ${pname}` });
+    }
+  }
   // o que os espiões de Karsk acham que existe em Rhovan
   const perceived = Math.max(200, g.soldiers * g.morale * (1 + 0.25 * gauss(w.rng)));
   // instabilidade de Eldoria, vista de longe
@@ -122,7 +133,9 @@ export function karsk(w: World) {
   const tributo = (K.tribute ?? 0) > 0 ? TRIBUTO_ALIVIO : 0;
   if (K.tribute) K.tribute -= 1;
   const before = K.pressure ?? Math.min(K.aggression, PRESSAO_INICIAL);
-  const dp = APETITE + APETITE_POR_TRIBUTO * (K.paid ?? 0) + PESO_FRAQUEZA * weak - PESO_MEDO * (deter - 1) - tributo;
+  let dp = APETITE + APETITE_POR_TRIBUTO * (K.paid ?? 0) + PESO_FRAQUEZA * weak - PESO_MEDO * (deter - 1) - tributo;
+  const tregua = (K.truce ?? 0) > 0;
+  if (tregua) { K.truce! -= 1; dp = Math.min(dp, 0); }
   K.pressure = clamp(before + dp + 0.01 * gauss(w.rng), 0, 1);
   // tropas vão na direção do que a ameaça pede (antes cresciam sem limite)
   const target = TROPAS_BASE + (TROPAS_MAX - TROPAS_BASE) * K.pressure;
@@ -134,6 +147,7 @@ export function karsk(w: World) {
     { label: `Fraqueza que ${rv.name} vê em Eldoria`, amount: PESO_FRAQUEZA * weak, ref: latest(w, 'pretendente') },
     { label: `Medo da guarnição de ${pname}`, amount: -PESO_MEDO * (deter - 1), ref: latest(w, `guarnicao:${rv.border}`) },
     ...(tributo ? [{ label: 'Tributo pago pela coroa', amount: -tributo, ref: latest(w, 'rival:tributo') }] : []),
+    ...(tregua ? [{ label: `${rv.name} ainda se refaz da guerra`, ref: latest(w, 'rival:guerra') }] : []),
   ], { value: K.estimate, unit: 'soldados (estimativa)', source: `comandante de ${pname}`, text: `Ameaça: ${AMEACA[stageOf(w)]} (${Math.round(K.pressure * 100)}%)` });
   // a escada da ameaça, com folga para não piscar entre dois degraus
   const old = K.stage ?? 0;
