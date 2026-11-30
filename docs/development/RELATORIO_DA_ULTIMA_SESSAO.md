@@ -20,3 +20,7 @@
 
 ## O que ainda não está bom
 - Sem limite, a pressão de escolher quem ouvir sumiu. A pressão agora fica no que responder (custo, cofre, quem se irrita), nas crises e no rival.
+
+## Depois: dias mais lentos (Tales, 30/11/2026: "os dias poderiam passar mais lento")
+- Velocidades do relógio (PROPOSTA): normal 1 dia a cada 2,5 s (antes 0,7 s), rápido 0,9 s (antes 0,22 s), muito rápido 0,25 s (antes 0,06 s). Um mês no normal dura uns 75 segundos; no muito rápido, uns 8.
+- Só mexe na interface (`SPEEDS` em `src/ui/app.ts`); o motor e os testes não mudam. Spec em `docs/systems/tempo.md`.

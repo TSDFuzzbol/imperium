@@ -104,7 +104,8 @@ async function load(): Promise<World | null> {
 }
 
 // ---------------- relógio ----------------
-const SPEEDS = [0, 700, 220, 60];
+// Milissegundos por dia em cada velocidade (PROPOSTA; mais lento a pedido do Tales em 30/11/2026, antes 700/220/60).
+const SPEEDS = [0, 2500, 900, 250];
 let timer: number | undefined;
 function setSpeed(s: number) {
   S.speed = s;
