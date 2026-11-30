@@ -19,6 +19,9 @@ import fila2 from '../../assets/salas/trono-fila-2.png';
 import fila3 from '../../assets/salas/trono-fila-3.png';
 import fila4 from '../../assets/salas/trono-fila-4.png';
 import { antessala, weekDispatches } from '../engine/systems/triagem';
+import { temBebe as bebeNoMundo } from '../engine/systems/familia';
+/** O berço aparece no quarto enquanto houver filho com menos de dois anos. */
+const temBebe = (w: World | null) => !!w && bebeNoMundo(w);
 import { escudo } from './escudos';
 
 export type Sala = 'trono' | 'gabinete' | 'guerra' | 'tesouraria' | 'biblioteca' | 'quarto';
@@ -50,12 +53,6 @@ const pc = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 /** Brasão do soberano; enquanto a criação não grava a escolha, vale o padrão. */
 export function brasaoId(w: World | null): string {
   return brasaoDe((w?.sovereign as { brasao?: string } | undefined)?.brasao).id;
-}
-
-/** O soberano tem um bebê? (a família ainda não existe no motor: por enquanto, nunca.) */
-function temBebe(w: World | null): boolean {
-  const f = (w?.sovereign as { filhos?: { idade: number }[] } | undefined)?.filhos;
-  return !!f?.some((c) => c.idade < 2);
 }
 
 /** Quantas pessoas esperam diante do trono (para a fila pintada no tapete). */

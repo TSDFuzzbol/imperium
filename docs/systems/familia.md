@@ -1,6 +1,6 @@
-# Família do soberano: namoro e casamento
+# Família do soberano: namoro, casamento e filhos
 
-- **Estado:** ideia CONFIRMADA pelo Tales em 30/11/2026 ("também crie um sistema onde pode namorar, casar, ter filhos"). Regras, pessoas, textos e números são PROPOSTA. IMPLEMENTADO e TESTADO (`tests/familia.test.ts`). Filhos: PENDENTE (próximo PR).
+- **Estado:** ideia CONFIRMADA pelo Tales em 30/11/2026 ("também crie um sistema onde pode namorar, casar, ter filhos"). Regras, pessoas, textos e números são PROPOSTA. IMPLEMENTADO e TESTADO (`tests/familia.test.ts`, `tests/filhos.test.ts`).
 - **Código:** `src/data/pretendentes.ts` (6 pessoas), `src/engine/systems/familia.ts` (regras), ações `cortejar`, `casar` e `namoro` em `src/engine/systems/agenda.ts`, cartão "Coração" no Quarto.
 - **Regra do Tales para os riscos:** punição sim, mas bem dosada. Todo risco tem aviso (chance em % antes), saída e troco.
 
@@ -18,9 +18,16 @@ Três alianças (Celene Avarenne, Dário de Veyr, Mirela Dorn) e três amores de
 | Casamento | Cerimônia de 2.000 coroas (sem dinheiro, cerimônia simples). O grupo da pessoa +8 (+5 na simples); as outras casas presentes −2; casamento por amor fora da capital dá +3 ao povo da capital. |
 | Cônjuge | Perde 3 de afeto por mês. Abaixo de 30, briga (o grupo dele −1, crônica). Uma tarde juntos (+10) resolve. |
 
+| Bebê a caminho | Casados, afeto 50+, menos de 4 filhos e nenhum bebê com menos de 1 ano: 12% por mês. Anunciado na crônica 9 meses antes (todos os povos +1). Casal do mesmo sexo adota: 3 meses, sem parto. |
+| Parto | Escolha anunciada: parteira do castelo (grátis, 12% de parto difícil) ou médico da corte (1.500 coroas, 4%). Parto difícil **nunca mata**: se a rainha deu à luz, uma tarde a menos por semana durante 6 semanas; se foi o cônjuge, semanas de cama. |
+| Nascimento | Menino ou menina; 3 nomes para escolher. O primeiro filho é o herdeiro: todos os grupos lembram (+2, povos +3). |
+| Berço | Aparece no quarto enquanto houver filho com menos de 2 anos (camada `assets/salas/quarto-berco.png`). |
+| Tarde com um filho | 1 tarde, 1 por semana (só aparece depois do primeiro filho). Conta o tempo junto; depois dos 3 anos, a criança aprende a habilidade em que o soberano é melhor. Fases: bebê, menino/menina (3-11), jovem (12-15), adulto. |
+
 Save: `World.familia` é opcional. Sem migração.
 
 ## Lacunas
-- Filhos, berço no quarto e herdeiro: próximo PR.
+- O tempo e o ensino dos filhos ainda não mudam nada além do registro: vão pesar no legado (herdeiro que assume).
+- A lei de sucessão não existe: o herdeiro é o filho mais velho (PROPOSTA).
 - O cônjuge ainda não fala nas audiências nem no Conselho.
 - O elenco (Rosalva, Isaura…) ainda não pode ser cortejado.
