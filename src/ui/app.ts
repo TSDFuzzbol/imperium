@@ -14,7 +14,7 @@ import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engi
 import { ambicaoAtual } from '../engine/systems/ambicoes';
 import { CONSELHEIROS, placar } from '../engine/systems/conselho';
 import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
-import { ACOES, ACOES_DA_LISTA, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
+import { ACOES, ACOES_DA_LISTA, ESCOLHAS, viajando, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
@@ -372,7 +372,9 @@ function criseCard(w: World, c: Crise) {
 function agendaBlock(w: World) {
   const livres = tardesLivres(w);
   const ultimo = w.lastAgenda && Math.floor(w.lastAgenda.day / WEEK_DAYS) === w.week.index ? w.lastAgenda : null;
-  const saidas = alvos(w, 'saida'); // reconheceram o soberano disfarçado: ele escolhe como sair
+  // escolhas pendentes: reconheceram o disfarce, falta o regente da viagem, o regente decidiu coisas
+  const escolhas = ESCOLHAS.map((e) => ({ ...e, ops: alvos(w, e.acao) })).filter((e) => e.ops.length).map((e) => `<p class="ag-pergunta">${esc(e.titulo)}</p><div class="ag-alvos ag-saida" role="group" aria-label="${esc(e.titulo)}">${e.ops.map((a) => `<button class="opt" data-a="agir" data-v="${e.acao}" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>`).join('');
+  const fora = viajando(w) ? bloqueio(w, 'praca') : null;
   const rows = ACOES_DA_LISTA.map((id) => {
     const def = ACOES[id];
     const err = bloqueio(w, id);
@@ -385,9 +387,9 @@ function agendaBlock(w: World) {
     return head + list;
   }).join('');
   return `<section class="card agenda" id="agenda"><h2>Suas tardes <span class="count">${livres}</span></h2>
-    <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.` : 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
+    <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.` : fora ?? 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
     ${ultimo ? `<p class="ag-feito">${esc(ultimo.text)}</p>` : ''}
-    ${saidas.length ? `<div class="ag-alvos ag-saida" role="group" aria-label="Como sair">${saidas.map((a) => `<button class="opt" data-a="agir" data-v="saida" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>` : ''}
+    ${escolhas}
     ${livres ? `<div class="ag-lista">${rows}</div>` : ''}</section>`;
 }
 
@@ -810,7 +812,7 @@ function onClick(e: Event) {
       const err = issue(w, { decree: { verb: 'agenda', acao: v as AcaoId, ...(el.dataset.p ? { alvo: el.dataset.p } : {}) }, publico: true });
       S.agenda = null;
       if (!err && (v === 'praca' || v === 'investigar') && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
-      S.toast = err ?? (v === 'disfarce' ? (w.agenda?.reconhecido ? 'Reconheceram você! Escolha como sair.' : 'Ninguém reconheceu você.') : w.lastAgenda?.text.split('. ')[0] + '.');
+      S.toast = err ?? (v === 'viagem' ? 'Falta escolher o regente.' : v === 'disfarce' ? (w.agenda?.reconhecido ? 'Reconheceram você! Escolha como sair.' : 'Ninguém reconheceu você.') : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;
     }

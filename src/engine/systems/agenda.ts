@@ -5,7 +5,7 @@
 // Só regras: a tela lê `tardesLivres`, `acoes` e `alvos`, e emite o decreto { verb: 'agenda' }.
 import { PROV_DATA } from '../../data/eldoria';
 import { PEOPLE_DATA } from '../../data/elenco';
-import { chron, clamp, fact, remember } from '../core';
+import { chron, clamp, fact, fmtDate, remember } from '../core';
 import { rand, talkRng } from '../rng';
 import { chanceOf, SKILL_DATA, SKILL_MAX, skillOf, baseSkills } from '../skills';
 import { PROVS, SKILLS } from '../types';
@@ -13,7 +13,8 @@ import type { CheckResult, GroupId, Oficio, PersonId, ProvId, SkillId, World } f
 import { disposition, gone, knows, lembrar, quem, SECRET_OTAVIANO } from './elenco';
 import { lowerHumor, lowerHunger, totalPop } from './people';
 import { groupName, RUNG_NAMES } from './politics';
-import { rivalOf } from './karsk';
+import { AMEACA, rivalOf, stageOf } from './karsk';
+import { WEEK_DAYS } from './triagem';
 import { fmt } from './economy';
 
 // ---------- calibração (todas PROPOSTA) ----------
@@ -36,8 +37,14 @@ const DISFARCE_CASA = 0.1; // a menos onde o ofício antigo ajuda a se misturar
 const DISFARCE_MIN = 0.05, DISFARCE_MAX = 0.6;
 const BRINDE_POVO = 4; // humor da capital ao brindar com o povo
 const BRINDE_CASAS = -1; // memória de cada casa presente: "bebe com a ralé"
+// Viagem pelas províncias (PROPOSTA, 30/11/2026): duas semanas fora, um regente na capital.
+const VIAGEM_SEMANAS = 2; // a semana da partida e a seguinte
+const VIAGEM_INTERVALO = 56; // dias entre uma viagem e outra (8 semanas)
+const VIAGEM_PESO = 8; // humor a mais na província, além do da visita
+const VIAGEM_BLOQUEIO = 3; // a partir do Ultimato, o soberano não sai da capital
+const APRONTA_BASE = 0.35, APRONTA_ESTIMA = 0.03, APRONTA_MIN = 0.05, APRONTA_MAX = 0.6; // chance do regente puxar para o seu lado
 
-export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida';
+export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta';
 /** Onde o soberano vai disfarçado. */
 export type Lugar = 'taverna' | 'quartel' | 'cozinhas';
 /** O que fazer quando o reconhecem. */
@@ -52,6 +59,21 @@ export interface AgendaState {
   conversas?: Partial<Record<PersonId, number>>; // último dia de conversa a sós
   disfarces?: Partial<Record<Lugar, number[]>>; // dias em que saiu disfarçado a cada lugar
   reconhecido?: Lugar; // reconheceram o soberano esta semana e ele ainda não escolheu como sair
+  planoViagem?: ProvId; // escolheu para onde viajar e ainda falta o regente
+}
+
+/** Quem pode governar a capital enquanto o soberano viaja. */
+export type Regente = 'ysolene' | 'clemencia' | 'otaviano' | 'brasia';
+/** Uma viagem longa: o soberano fora da capital por semanas, com um regente no lugar. */
+export interface Viagem {
+  prov: ProvId;
+  regente: Regente;
+  desde: number;
+  ate: number; // dia da volta
+  apronta: boolean; // sorteado na partida: o regente vai puxar para o seu lado?
+  voltou?: boolean;
+  pendente?: boolean; // voltou, o regente aprontou e o soberano ainda não decidiu se desfaz
+  ultima?: number; // dia da volta da última viagem (para o intervalo)
 }
 
 export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string }> = {
@@ -62,19 +84,29 @@ export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string
   estudar: { nome: 'Estudar à noite', tardes: 1, texto: 'Ler, praticar, perguntar. Um soberano também aprende a ser soberano.' },
   disfarce: { nome: 'Sair disfarçado à noite', tardes: 1, texto: 'Com a roupa do ofício antigo, ouvir o que ninguém diz na frente da coroa. Podem reconhecer você.' },
   saida: { nome: 'Sair de um lugar onde reconheceram você', tardes: 0, texto: '' },
+  viagem: { nome: 'Viajar pelas províncias', tardes: TARDES, texto: 'Duas semanas fora da capital, com um regente no seu lugar. Rende muito mais que uma visita, e a corte fica sem você.' },
+  regente: { nome: 'Escolher o regente', tardes: 0, texto: '' },
+  volta: { nome: 'O que fazer com o que o regente decidiu', tardes: 0, texto: '' },
 };
 /** As ações que aparecem na lista das tardes (a saída só aparece quando reconhecem o soberano). */
-export const ACOES_DA_LISTA: AcaoId[] = ['visitar', 'praca', 'conversa', 'investigar', 'estudar', 'disfarce'];
+export const ACOES_DA_LISTA: AcaoId[] = ['visitar', 'viagem', 'praca', 'conversa', 'investigar', 'estudar', 'disfarce'];
+/** As escolhas que aparecem só quando há algo pendente, com o título que a tela mostra. */
+export const ESCOLHAS: { acao: AcaoId; titulo: string }[] = [
+  { acao: 'saida', titulo: 'Reconheceram você. Como sair?' },
+  { acao: 'regente', titulo: 'Quem governa a capital enquanto você viaja?' },
+  { acao: 'volta', titulo: 'O regente decidiu coisas no seu lugar' },
+];
 
 /** Estado da agenda nesta semana (cria ou vira a semana sem mudar o mundo se não for preciso). */
 export function agendaDe(w: World): AgendaState {
   const wk = w.week.index; // a mesma semana da sala do trono
   const a = w.agenda ?? { week: wk, used: 0, feitos: [] };
-  if (a.week !== wk) { a.week = wk; a.used = 0; a.feitos = []; delete a.reconhecido; }
+  if (a.week !== wk) { a.week = wk; a.used = 0; a.feitos = []; delete a.reconhecido; delete a.planoViagem; }
   w.agenda = a;
   return a;
 }
 export function tardesLivres(w: World) {
+  if (viajando(w)) return 0;
   const a = w.agenda;
   if (!a || a.week !== w.week.index) return TARDES;
   return Math.max(0, TARDES - a.used);
@@ -112,10 +144,73 @@ export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica:
     case 'investigar': return investigacoes(w).map((id) => ({ id, nome: INVESTIGAR_NOME[id], dica: `Teia · ${Math.round(chanceInvestigar(w) * 100)}%` }));
     case 'disfarce': return LUGARES.map((l) => ({ id: l, nome: LUGAR_DATA[l].nome, dica: `${LUGAR_DATA[l].ouve} · reconhecer ${Math.round(chanceReconhecer(w, l) * 100)}%${casaDoOficio(w, l) ? ' · você sabe se misturar aqui' : ''}` }));
     case 'saida': return a.reconhecido ? (['brindar', 'fininho'] as Saida[]).map((id) => ({ id, nome: SAIDA_DATA[id].nome, dica: SAIDA_DATA[id].dica(a.reconhecido!) })) : [];
+    case 'viagem': return PROVS.filter((p) => p !== 'valtheris').map((p) => ({ id: p, nome: PROV_DATA[p].name, dica: alvos(w, 'visitar').find((x) => x.id === p)!.dica }));
+    case 'regente': return a.planoViagem ? [...REGENTES.filter((r) => !gone(w, r) && (r !== 'ysolene' || w.groups['casa:vaelmont']?.present)).map((r) => ({ id: r, nome: PEOPLE_DATA[r].name, dica: dicaRegente(w, r) })), { id: 'desistir', nome: 'Desistir da viagem', dica: 'fica na capital; nada se gasta' }] : [];
+    case 'volta': return w.viagem?.pendente ? [{ id: 'desfazer', nome: 'Desfazer o que foi decidido', dica: `volta tudo como era; ${quem(w.viagem.regente)} fica magoad${PEOPLE_DATA[w.viagem.regente].female ? 'a' : 'o'}` }, { id: 'deixar', nome: 'Deixar como está', dica: `${quem(w.viagem.regente)} agradece a confiança` }] : [];
     case 'estudar': return SKILLS.filter((k) => skillOf(w, k) < SKILL_MAX).map((k) => ({ id: k, nome: SKILL_DATA[k].name, dica: `${a.estudo?.[k] ?? 0} de ${estudoPreciso(skillOf(w, k))} noites para o próximo ponto` }));
     default: return [];
   }
 }
+// ---------- viagem ----------
+const REGENTES: Regente[] = ['ysolene', 'clemencia', 'otaviano', 'brasia'];
+type Efeito = { grupo: GroupId | 'casa:*'; label: string; peso: number };
+/** O que cada regente faz quando puxa para o seu lado (e o que custa escolher a Tia Brásia, que nunca apronta). */
+const REGENTE_DATA: Record<Regente, { lado: string; apronta: Efeito[]; texto: string; ao_escolher?: Efeito[] }> = {
+  ysolene: {
+    lado: 'a Casa Vaelmont', texto: 'A Dama Vaelmont distribuiu cargos da capital entre gente da casa dela, e as outras casas notaram.',
+    apronta: [{ grupo: 'casa:vaelmont', label: 'A Dama governou no lugar do soberano', peso: 5 }, { grupo: 'casa:*', label: 'A Vaelmont mandou no reino', peso: -3 }],
+  },
+  clemencia: {
+    lado: 'a Ordem da Fé', texto: 'A Madre Clemência mandou fechar as tavernas nos dias santos e pôs padres nos tribunais da capital.',
+    apronta: [{ grupo: 'igreja', label: 'A Ordem governou a capital', peso: 5 }, { grupo: 'liga', label: 'A Madre fechou as tavernas e as feiras', peso: -3 }, { grupo: 'povo:valtheris', label: 'Tavernas fechadas nos dias santos', peso: -2 }],
+  },
+  otaviano: {
+    lado: 'a Liga Mercantil', texto: 'Otaviano Lume renovou com a Liga, sem perguntar a ninguém, contratos que só favorecem os banqueiros.',
+    apronta: [{ grupo: 'liga', label: 'O tesoureiro favoreceu a Liga', peso: 4 }, { grupo: 'igreja', label: 'Os banqueiros mandaram enquanto o soberano viajava', peso: -2 }],
+  },
+  brasia: {
+    lado: 'ninguém', texto: '',
+    apronta: [],
+    ao_escolher: [{ grupo: 'casa:*', label: 'Uma cozinheira governando a capital', peso: -2 }, { grupo: 'povo:valtheris', label: 'A Tia Brásia governou a capital', peso: 3 }],
+  },
+};
+/** Chance de o regente puxar para o seu lado: cai com a estima por você. Aparece antes de escolher. */
+export function chanceApronta(w: World, r: Regente) {
+  if (!REGENTE_DATA[r].apronta.length) return 0;
+  return clamp(APRONTA_BASE - disposition(w, r) * APRONTA_ESTIMA, APRONTA_MIN, APRONTA_MAX);
+}
+function dicaRegente(w: World, r: Regente) {
+  const D = REGENTE_DATA[r];
+  if (!D.apronta.length) return 'nunca trai você; as casas acham pouco digno uma cozinheira no trono';
+  return `${Math.round(chanceApronta(w, r) * 100)}% de puxar para ${D.lado}`;
+}
+const aplicar = (w: World, efs: Efeito[], f: string, sinal = 1, prefixo = '') => {
+  for (const e of efs) {
+    const alvosG = e.grupo === 'casa:*' ? Object.values(w.groups).filter((g) => g.id.startsWith('casa:') && g.present && g.id !== 'casa:vaelmont').map((g) => g.id) : [e.grupo];
+    for (const g of alvosG) groupMem(w, g as GroupId, `${prefixo}regente:${e.grupo}`, sinal > 0 ? e.label : `O soberano desfez: ${e.label.charAt(0).toLowerCase()}${e.label.slice(1)}`, e.peso * sinal, f);
+  }
+};
+
+/** Todo dia: se a viagem terminou, o soberano volta e vê o que o regente fez. Chamado por stepDay. */
+export function viagemDiaria(w: World) {
+  const v = w.viagem;
+  if (!v || v.voltou || w.day < v.ate) return;
+  v.voltou = true; v.ultima = v.ate;
+  const D = REGENTE_DATA[v.regente], nome = PROV_DATA[v.prov].name, rq = quem(v.regente);
+  let text: string, f: string;
+  if (v.apronta) {
+    f = fact(w, 'viagem:regente', `${Cap(rq)} puxou para ${D.lado}`, D.apronta.map((e) => ({ label: e.label, amount: e.peso })), { source: 'a corte, na sua volta' });
+    aplicar(w, D.apronta, f);
+    v.pendente = true;
+    text = `Você voltou de ${nome}. ${D.texto} Dá para desfazer, e ${rq} vai ficar magoad${PEOPLE_DATA[v.regente].female ? 'a' : 'o'}. Ou deixar como está.`;
+  } else {
+    f = lembrar(w, v.regente, { id: 'regencia', label: 'Governou bem enquanto você viajava', weight: 3 }, false);
+    text = `Você voltou de ${nome}. ${Cap(rq)} governou a capital sem puxar para lado nenhum, e entregou tudo como você deixou.`;
+  }
+  w.lastAgenda = { day: w.day, acao: 'volta', text };
+  chron(w, { kind: 'reinado', weight: 2, fact: f, title: `A volta de ${nome}`, text });
+}
+
 // ---------- disfarce ----------
 export const LUGARES: Lugar[] = ['taverna', 'quartel', 'cozinhas'];
 export const LUGAR_DATA: Record<Lugar, { nome: string; em: string; ouve: string; casa: Oficio[] }> = {
@@ -149,17 +244,37 @@ export function bloqueio(w: World, acao: AcaoId): string | null {
   const e = podeAgir(w, acao, acao === 'praca' ? undefined : alvos(w, acao)[0]?.id);
   return e === 'Vocês já conversaram esta semana.' ? null : e;
 }
+function podeEscolher(w: World, acao: 'volta' | 'regente', alvo: string | undefined, livres: number): string | null {
+  if (acao === 'volta') return w.viagem?.pendente && (alvo === 'desfazer' || alvo === 'deixar') ? null : 'Não há nada do regente para decidir.';
+  const a = w.agenda && w.agenda.week === w.week.index ? w.agenda : null;
+  if (!a?.planoViagem) return 'Primeiro escolha para onde viajar.';
+  if (!alvos(w, 'regente').some((x) => x.id === alvo)) return 'Essa pessoa não pode governar agora.';
+  if (alvo !== 'desistir' && livres < TARDES) return 'A viagem pede a semana inteira.';
+  return null;
+}
+/** O soberano está fora da capital agora? */
+export function viajando(w: World) { return !!w.viagem && !w.viagem.voltou && w.day < w.viagem.ate; }
+
 /** Motivo para não poder fazer a ação agora, ou null. */
 export function podeAgir(w: World, acao: AcaoId, alvo?: string): string | null {
   const def = ACOES[acao];
   if (!def) return 'Essa ação não existe.';
   const livres = tardesLivres(w);
+  if (acao === 'volta' || acao === 'regente') return podeEscolher(w, acao, alvo, livres);
+  if (viajando(w)) return `Você está em ${PROV_DATA[w.viagem!.prov].name} até ${fmtDate(w.viagem!.ate, false)}. ${Cap(quem(w.viagem!.regente))} governa a capital.`;
+
   if (livres < def.tardes) return livres ? `Isso pede ${def.tardes} tardes, e sobrou ${livres === 1 ? 'uma' : livres}.` : 'As tardes desta semana já estão tomadas. A semana vira logo.';
   const a = w.agenda && w.agenda.week === w.week.index ? w.agenda : null;
   const feito = (k: string) => a?.feitos.includes(k);
   if (acao === 'visitar' && feito('visitar')) return 'Uma viagem por semana já é muito para a comitiva.';
   if (acao === 'praca' && feito('praca')) return 'Você já apareceu na praça esta semana.';
   if (acao === 'estudar' && feito('estudar')) return 'Você já passou uma noite nos livros esta semana.';
+  if (acao === 'viagem') {
+    if (stageOf(w) >= VIAGEM_BLOQUEIO) return `Com o rival em ${AMEACA[stageOf(w)].toLowerCase()}, o soberano não pode sumir da capital.`;
+    const ult = w.viagem?.ultima ?? w.viagem?.ate;
+    if (ult !== undefined && w.day < ult + VIAGEM_INTERVALO) return `A última viagem foi há pouco. A próxima pode sair a partir de ${fmtDate(ult + VIAGEM_INTERVALO, false)}.`;
+    if (w.viagem?.pendente) return 'Antes, decida o que fazer com o que o regente fez.';
+  }
   if (acao === 'disfarce' && feito('disfarce')) return 'Uma noite fora por semana. Mais que isso, a guarda desconfia.';
   if (acao === 'saida' && !a?.reconhecido) return 'Ninguém reconheceu você.';
   if (acao === 'investigar' && feito('investigar')) return 'O Pardal só tem duas pernas. Uma investigação por semana.';
@@ -189,7 +304,8 @@ export function agir(w: World, acao: AcaoId, alvo?: string): string | null {
   const err = podeAgir(w, acao, alvo);
   if (err) return err;
   const a = agendaDe(w);
-  a.used += ACOES[acao].tardes;
+  // escolher o destino não gasta nada: a semana só é gasta quando o regente é escolhido
+  a.used += acao === 'viagem' ? 0 : acao === 'regente' ? (alvo === 'desistir' ? 0 : TARDES) : ACOES[acao].tardes;
   a.feitos.push(acao, ...(alvo ? [`${acao}:${alvo}`] : []));
   const r = FAZER[acao](w, a, alvo as string);
   w.lastAgenda = { day: w.day, acao, text: r.text };
@@ -381,6 +497,55 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
       : ` Você voltou antes do sino da meia-noite, e ninguém soube.`;
     const text = `${entrada} ${ouviu.texto}${fim}`;
     chron(w, { kind: 'reinado', weight: 2, fact: f, title: `${Cap(ppl(w))} disfarçad${w.sovereign.title === 'rainha' ? 'a' : 'o'} ${L.em}`, text });
+    return { text };
+  },
+
+  viagem: (w, a, alvo) => {
+    a.planoViagem = alvo as ProvId;
+    return { text: `A comitiva para ${PROV_DATA[alvo as ProvId].name} pode sair esta semana. Falta escolher quem governa a capital enquanto você estiver fora.` };
+  },
+
+  regente: (w, a, alvo) => {
+    const p = a.planoViagem!;
+    delete a.planoViagem;
+    if (alvo === 'desistir') return { text: 'Você mandou desfazer as malas. A comitiva fica para outra vez.' };
+    const r = alvo as Regente, nome = PROV_DATA[p].name, R = REGENTE_DATA[r];
+    const apronta = rand(w.rng) < chanceApronta(w, r);
+    w.viagem = { prov: p, regente: r, desde: w.day, ate: (w.week.index + VIAGEM_SEMANAS) * WEEK_DAYS, apronta, ultima: w.viagem?.ultima };
+    // o que a visita já dá, e mais: duas semanas na província
+    const visita = FAZER.visitar(w, a, p);
+    w.chronicle.pop(); // a crônica da visita fica dentro da crônica da viagem, mais abaixo
+    const viu = visita.text.replace(/^[^.]*\. /, ''); // tira a frase das "duas tardes" da visita
+    const pr = w.provinces[p];
+    const f = fact(w, `viagem:${p}`, `Duas semanas em ${nome}`, [
+      { label: 'O soberano ficou, não só passou', amount: VIAGEM_PESO },
+      { label: `${Cap(quem(r))} governa a capital` },
+      { label: R.apronta.length ? `Chance de puxar para ${R.lado}: ${Math.round(chanceApronta(w, r) * 100)}%` : 'A Tia Brásia não puxa para lado nenhum' },
+    ], { value: VIAGEM_PESO, unit: 'humor', source: 'você mesmo' });
+    remember(pr.grievances, { id: 'viagem', label: 'O soberano ficou semanas entre nós', weight: VIAGEM_PESO, decay: 0.1, strata: ['camponeses', 'artesaos', 'mercadores', 'clero', 'nobreza'], fact: f });
+    groupMem(w, `povo:${p}`, 'viagem', 'O soberano ficou semanas entre nós', 4, f);
+    groupMem(w, `casa:${PROV_DATA[p].house}`, 'viagem', 'O soberano foi hóspede da casa', 4, f);
+    for (const id of Object.keys(PEOPLE_DATA) as PersonId[]) if (PEOPLE_DATA[id].prov === p && !gone(w, id)) lembrar(w, id, { id: `viagem:${p}`, label: `Você passou semanas em ${nome}`, weight: 3 }, false);
+    lembrar(w, r, { id: 'regente', label: `Você deixou o reino nas mãos ${PEOPLE_DATA[r].female ? 'dela' : 'dele'}`, weight: 4 }, false);
+    if (R.ao_escolher) aplicar(w, R.ao_escolher, f);
+    const text = `A comitiva chegou a ${nome}. ${viu} Você ficou duas semanas, dormiu na casa dos senhores de ${nome} e ouviu quem nunca chega à sala do trono. ${Cap(quem(r))} governa a capital até ${fmtDate(w.viagem.ate, false)}. Os pedidos da sala do trono chegam a você por carta.`;
+    chron(w, { kind: 'reinado', weight: 2, prov: p, fact: f, title: `A comitiva parte para ${nome}`, text });
+    return { text };
+  },
+
+  volta: (w, _a, alvo) => {
+    const v = w.viagem!, R = REGENTE_DATA[v.regente], rq = quem(v.regente);
+    v.pendente = false;
+    if (alvo === 'deixar') {
+      const f = lembrar(w, v.regente, { id: 'regencia', label: `Você confiou no que ${PEOPLE_DATA[v.regente].female ? 'ela' : 'ele'} decidiu como regente`, weight: 2 }, false);
+      const text = `Você deixou como estava. ${Cap(rq)} agradeceu, e as casas entenderam que ${R.lado} saiu ganhando.`;
+      chron(w, { kind: 'reinado', weight: 1, fact: f, title: 'O que o regente fez, fica', text });
+      return { text };
+    }
+    const f = lembrar(w, v.regente, { id: 'regencia', label: `Você desfez o que ${PEOPLE_DATA[v.regente].female ? 'ela' : 'ele'} decidiu como regente`, weight: -4 }, false);
+    aplicar(w, R.apronta, f, -1, 'desfeito:');
+    const text = `Você mandou desfazer tudo. ${Cap(rq)} ouviu calad${PEOPLE_DATA[v.regente].female ? 'a' : 'o'} e saiu sem se curvar muito.`;
+    chron(w, { kind: 'reinado', weight: 2, fact: f, title: 'O soberano desfaz a regência', text });
     return { text };
   },
 
