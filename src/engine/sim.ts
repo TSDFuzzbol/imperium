@@ -14,6 +14,7 @@ import { crisesMensal } from './systems/crises';
 import { conselhoMensal } from './systems/conselho';
 import { treasury } from './systems/treasury';
 import { viagemDiaria } from './systems/agenda';
+import { familiaMensal } from './systems/familia';
 import { forget, introducePeople } from './systems/elenco';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
@@ -36,6 +37,7 @@ export function monthly(w: World) {
   crisesMensal(w);
   conselhoMensal(w);
   forget(w);
+  familiaMensal(w);
   legitimacy(w, c);
   ambicaoMensal(w);
   rungEffects(w);

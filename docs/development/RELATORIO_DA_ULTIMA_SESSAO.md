@@ -129,10 +129,13 @@ Nova ação das tardes: sair disfarçado à noite com a roupa do ofício antigo,
 ## PR 2: viagem pelas províncias
 Duas semanas fora da capital, com um regente escolhido entre 4 pessoas (cada uma puxa para um lado, com a chance mostrada antes; a Tia Brásia nunca trai, mas as casas torcem o nariz). Na volta, se o regente aprontou, você desfaz (com mágoa) ou deixa (com gratidão). Detalhes em `docs/systems/agenda.md` (Viagem). Testes: `tests/viagem.test.ts` (8).
 
+## PR 3: namoro e casamento
+Seis pessoas para cortejar nas tardes (três alianças com casas, três amores de gente comum), cada uma admirando uma habilidade. Namoro assumido ou em segredo, pedido com chance mostrada, casamento com cerimônia, cônjuge que precisa de tempo. Cartão "Coração" no Quarto. Detalhes em `docs/systems/familia.md`. Testes: `tests/familia.test.ts` (7).
+
 ## O que ainda não está bom
 - As audiências continuam durante a viagem ("por carta"). Tirar o soberano da sala do trono mexeria na triagem e daria mágoa de quem ficou de fora, o que pune demais.
 - No começo do jogo as chances de ser reconhecido são baixas (6% a 11% com Faro 3). Sobem quando se repete o lugar. Calibrar jogando.
 - A ação usa uma "tarde", mas o texto fala de noite (igual ao estudo).
 
 ## Próximos PRs (ordem PROPOSTA)
-Namoro/casamento/filhos (sistema completo), tramas da corte, fim do reinado e legado.
+Filhos e berço no quarto, tramas da corte, fim do reinado e legado.
