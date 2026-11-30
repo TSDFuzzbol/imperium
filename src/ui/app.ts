@@ -10,7 +10,7 @@ import { createWorld } from '../engine/world';
 import { migrate } from '../engine/save';
 import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
-import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
+import { antessala, canReceive, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
 import { CONSELHEIROS, placar } from '../engine/systems/conselho';
 import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
@@ -311,9 +311,11 @@ function weekLine(w: World) {
   const got = w.week.received.length;
   const wait = antessala(w).length;
   const turn = fmtDate((w.week.index + 1) * WEEK_DAYS, false);
-  const head = got >= SLOTS
-    ? `Você já recebeu ${SLOTS} pessoas esta semana. Quem sobrou fica de fora em ${turn}, e vai lembrar disso.`
-    : `Esta semana você pode receber ${SLOTS - got === 1 ? 'mais uma pessoa' : `${SLOTS - got} pessoas`}. Quem não for recebido até ${turn} fica de fora e lembra.`;
+  const sala = weekDispatches(w).length;
+  const feito = got ? `Você já recebeu ${got === 1 ? 'uma pessoa' : `${got} pessoas`} esta semana. ` : '';
+  const head = sala
+    ? `${feito}Pode receber todos. Quem não for recebido até ${turn} fica de fora e lembra.`
+    : `${feito}Ninguém mais espera na sala do trono até ${turn}.`;
   const livres = tardesLivres(w);
   return `<p class="semana">${head}${wait ? ` ${wait === 1 ? 'Mais uma pessoa espera' : `Mais ${wait} pessoas esperam`} na antessala.` : ''}</p>
     ${livres ? `<button class="ag-atalho" data-a="toagenda">Suas tardes: ${livres === 1 ? 'uma livre' : `${livres} livres`} ›</button>` : ''}`;

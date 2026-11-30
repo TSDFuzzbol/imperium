@@ -21,7 +21,7 @@ A simulação já produzia fome, motins e guarnições desfeitas, mas isso só a
 - **Piorar sem nenhuma ação da coroa** desde a etapa anterior: quem fala lembra (−5, "Você não fez nada na fome de Veyra") e o povo da província também (−4).
 - **Ações que contam:** distribuir grão, isentar ou taxar a província, importar grão (fome), pagar soldo e mandar tropas (desordem e guarnição), e a visita da agenda.
 - **Acabar:** com ação da coroa, +6 em quem falou e +5 no povo ("A coroa ajudou na hora ruim"). Sem ação, −2 nos dois. A crise encerrada fica 60 dias na tela.
-- **Na tela:** a pior crise aberta mostra o cartão (rosto, etapa, fala, respostas prontas com custo); as outras ficam numa linha que abre ao tocar. As respostas não gastam lugar de audiência; a visita gasta tardes.
+- **Na tela:** a pior crise aberta mostra o cartão (rosto, etapa, fala, respostas prontas com custo); as outras ficam numa linha que abre ao tocar. A visita gasta tardes.
 - Save: `World.crises` é opcional. Sem migração.
 
 ## Lacunas

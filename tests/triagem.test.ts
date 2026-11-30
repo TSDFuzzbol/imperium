@@ -5,7 +5,7 @@ import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDay, stepDays } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
 import { migrate } from '../src/engine/save';
-import { antessala, PER_WEEK, SLOTS, WEEK_DAYS, weekDispatches } from '../src/engine/systems/triagem';
+import { antessala, PER_WEEK, WEEK_DAYS, weekDispatches } from '../src/engine/systems/triagem';
 import { PEOPLE_DATA } from '../src/data/elenco';
 import { SAVE_VERSION } from '../src/engine/types';
 import type { Dispatch, World } from '../src/engine/types';
@@ -32,19 +32,24 @@ test('toda semana chegam no máximo três pedidos à sala do trono, cada pessoa 
   }
 });
 
-test('o soberano recebe no máximo cinco pessoas por semana; dispensar e adiar não gastam lugar', () => {
+test('o soberano pode receber todos que estão na sala; cada um recebido chama o próximo da antessala', () => {
+  // Tales, 30/11/2026: sem limite de respostas por semana (antes eram cinco)
   const w = fresh(4);
   stepDays(w, WEEK_DAYS - (w.day % WEEK_DAYS) + 1); // a primeira semana é só da coroação; a segunda já enche a sala
-  const week = weekDispatches(w);
-  assert.equal(SLOTS, 5);
-  assert.ok(week.length > SLOTS, `${week.length} pedidos na semana`);
-  for (const d of week.slice(0, SLOTS)) assert.equal(answer(w, d), null);
-  assert.equal(w.week.received.length, SLOTS);
-  const third = weekDispatches(w)[0];
-  const err = answer(w, third);
-  assert.match(err ?? '', /já recebeu 5 pessoas/);
-  assert.ok(!third.answered);
-  assert.equal(issue(w, { decree: { verb: 'dispensar', dispatch: third.id }, publico: true }), null, 'dispensar continua possível');
+  const espera = antessala(w).length;
+  let recebidos = 0;
+  for (let d = weekDispatches(w)[0]; d && recebidos < 40; d = weekDispatches(w)[0]) {
+    assert.equal(answer(w, d), null, `não deixou receber a pessoa número ${recebidos + 1}`);
+    recebidos++;
+  }
+  assert.ok(recebidos > 5, `só ${recebidos} recebidos`);
+  assert.equal(weekDispatches(w).length, 0, 'sobrou gente na sala');
+  if (espera) assert.ok(antessala(w).length < espera, 'ninguém da antessala entrou');
+  const people = w.dispatches.filter((d) => w.week.received.includes(d.id)).map((d) => d.person).filter(Boolean);
+  assert.equal(new Set(people).size, people.length, 'a mesma pessoa voltou na mesma semana');
+  // quem foi recebido não fica de fora quando a semana vira
+  stepDays(w, WEEK_DAYS);
+  assert.ok(!w.dispatches.some((d) => w.week.received.includes(d.id) && d.passed));
 });
 
 test('quem fica de fora lembra de quem foi recebido no lugar e volta cobrando pelo nome', () => {

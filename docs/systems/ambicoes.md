@@ -7,7 +7,7 @@
 O Tales achou o jogo "meio sem propósito". Os jogos que prendem dão ao jogador um objetivo que ele mesmo escolhe (as ambições de Crusader Kings) e uma pressão de fora (Frostpunk, King of Dragon Pass). Esta parte é o objetivo; o rival vem em outro PR.
 
 ## Regras
-- A partir do dia 14, o **Escrivão da Crônica** pede audiência: "que rei a Crônica vai lembrar?". Ocupa um lugar da semana. "Ainda não sei" faz ele voltar em 14 dias.
+- A partir do dia 14, o **Escrivão da Crônica** pede audiência: "que rei a Crônica vai lembrar?". "Ainda não sei" faz ele voltar em 14 dias.
 - Quatro ambições, cada uma com **3 etapas** medidas no fim de cada mês. Sem prazo e sem derrota (regra do Tales: nada de timers, fases ou chefe final).
 
 | Ambição | Etapa 1 | Etapa 2 | Etapa 3 | Quem gosta |

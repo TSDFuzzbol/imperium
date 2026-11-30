@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDay } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
-import { SLOTS, weekDispatches } from '../src/engine/systems/triagem';
+import { weekDispatches } from '../src/engine/systems/triagem';
 import { lowerHumor } from '../src/engine/systems/people';
 import type { ProvId, World } from '../src/engine/types';
 import { CONTEXTO, PETICOES } from '../src/data/peticoes';
@@ -19,17 +19,17 @@ function playYear(w: World, days = 365) {
     if (w.day % 7 === 1) {
       const ds = weekDispatches(w);
       if (w.day > 7) sizes.push(ds.length);
-      for (const d of ds.slice(0, SLOTS)) issue(w, { decree: d.options[(k++) % Math.min(2, d.options.length)].decree, publico: true, dispatch: d.id });
+      for (const d of ds.slice(0, 5)) issue(w, { decree: d.options[(k++) % Math.min(2, d.options.length)].decree, publico: true, dispatch: d.id });
     }
     stepDay(w);
   }
   return sizes;
 }
 
-test('com 5 lugares, quase toda semana tem mais gente do que cabe, inclusive no segundo ano', () => {
+test('a sala do trono não fica vazia: quase toda semana tem mais de cinco pedidos, inclusive no segundo ano', () => {
   for (const seed of [3, 7, 11]) {
     const sizes = playYear(fresh(seed), 730);
-    const cheia = sizes.filter((n) => n > SLOTS).length / sizes.length;
+    const cheia = sizes.filter((n) => n > 5).length / sizes.length;
     assert.ok(cheia >= 0.9, `semente ${seed}: só ${Math.round(cheia * 100)}% das semanas com escolha`);
   }
 });

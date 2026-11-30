@@ -16,7 +16,7 @@ const CATS: { id: string; title: string; body: string }[] = [
     <p>No Quarto, a opção "Pausar quando algo exigir o soberano" decide se o jogo para sozinho em cada novidade importante.</p>` },
   { id: 'salao', title: 'Salão e audiências', body: `
     <p>Cada pessoa no Salão pede algo porque algo aconteceu no reino: soldo atrasado, fome, uma tarifa, uma casa ausente. Elas têm nome e <b>lembram</b> do que você fez com elas da última vez.</p>
-    <p>Toda semana, até <b>sete pedidos</b> chegam à sala do trono, e você só consegue <b>receber cinco pessoas</b>. Os outros esperam na antessala e entram nas semanas seguintes.</p>
+    <p>Toda semana, até <b>sete pedidos</b> chegam à sala do trono, e você pode <b>receber todos</b>. Cada pessoa recebida abre lugar para a próxima da antessala. Quem fica na sala sem ser recebido até a semana virar lembra disso.</p>
     <p>Quem estava na sala e não foi recebido até a semana virar <b>fica de fora</b>. Essa pessoa lembra de quem você recebeu no lugar dela e volta dias depois cobrando.</p>
     <p>As respostas já são decretos prontos, com custo. <b>Pedir paciência</b> não custa dinheiro, mas gasta um lugar da semana, e quem pediu lembra.</p>
     <p><b>Adiar 10 dias</b> tira o pedido da sala e dá mais prazo, sem gastar lugar. Quem pediu nota a demora. Cada audiência só pode ser adiada uma vez.</p>
