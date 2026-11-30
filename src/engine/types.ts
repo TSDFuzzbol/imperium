@@ -1,6 +1,7 @@
 import type { RngState } from './rng';
 import type { AcaoId, AgendaState } from './systems/agenda';
 import type { Crise } from './systems/crises';
+import type { Conselho, ConselhoState } from './systems/conselho';
 
 export const GOODS = ['grao', 'sal', 'la', 'tecido', 'ferro', 'madeira'] as const;
 export type GoodId = (typeof GOODS)[number];
@@ -195,6 +196,7 @@ export interface Dispatch {
   amount?: number; // pedido do mundo: o valor calculado quando o pedido nasceu
   opener?: string; // a primeira frase da pessoa, escolhida pela memória dela
   memo?: { label: string; day: number; weight: number }; // a lembrança que ela trouxe ao chegar (combina com a primeira frase)
+  conselho?: Conselho[]; // o que o Conselho defende, nos pedidos grandes (campo opcional)
 }
 
 export interface Report {
@@ -316,6 +318,8 @@ export interface World {
   agenda?: AgendaState;
   /** Crises com rosto: abertas e as que acabaram há pouco (campo opcional: saves antigos não têm). */
   crises?: Crise[];
+  /** O Conselho: decisões esperando veredito e o placar de acertos (campo opcional). */
+  conselho?: ConselhoState;
   /** O que aconteceu na última ação da agenda, para a tela mostrar. */
   lastAgenda?: { day: number; acao: AcaoId; text: string };
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */

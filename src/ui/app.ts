@@ -12,6 +12,7 @@ import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
+import { CONSELHEIROS, placar } from '../engine/systems/conselho';
 import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
 import { ACOES, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
@@ -214,6 +215,7 @@ function dispatchCard(w: World, d: Dispatch) {
       ${who.memo}
       <p class="quote">${esc(quoteText(d))}</p>
       ${voices ? `<div class="voices">${voices}</div>` : ''}
+      ${conselhoBlock(w, d)}
       ${busy ? `<p class="lotado">${esc(busy)}</p>` : ''}
       <div class="opts">${allOpts}</div>
       <div class="disp-act">
@@ -222,6 +224,19 @@ function dispatchCard(w: World, d: Dispatch) {
       </div>
       <footer>${thread(d.fact, 'ver os fios')}<small>espera até ${fmtDate(d.expires, false)}</small></footer>
     </div></article>`;
+}
+
+/** O Conselho discute: quem defende qual opção, e o placar de acertos de cada um. */
+function conselhoBlock(w: World, d: Dispatch) {
+  const cs = (d.conselho ?? []).filter((c) => d.options[c.opcao] && CONSELHEIROS.includes(c.quem));
+  if (!cs.length) return '';
+  const unanime = cs.length > 1 && cs.every((c) => c.opcao === cs[0].opcao);
+  return `<div class="conselho"><p class="eyebrow">O Conselho${unanime ? ' concorda' : ' discute'}</p>${cs.map((c) => {
+    const P = PEOPLE_DATA[c.quem];
+    const [ok, err] = placar(w, c.quem);
+    const face: Face = { ...roleFace(P.name, P.face, disposition(w, c.quem) * 4), female: P.female, age: P.age };
+    return `<div class="cons"><div class="cons-f">${pixelPortrait(face, 1, 'cabeca', `Retrato de ${P.name}`)}</div><p><b>${esc(P.name.replace(/^(Madre|Dama) /, '$1 ').split(' ').slice(0, 2).join(' '))}</b>${ok + err ? ` <small>acertou ${ok} de ${ok + err}</small>` : ''}<br><span class="cons-o">→ ${esc(d.options[c.opcao].label)}</span><br><i>"${esc(c.fala)}"</i></p></div>`;
+  }).join('')}</div>`;
 }
 
 function legitimacyBlock(w: World) {

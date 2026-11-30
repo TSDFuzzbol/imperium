@@ -19,6 +19,7 @@ import { mundoSpecs } from './systems/mundo';
 import { peticaoSpecs } from './systems/peticoes';
 import { RIVAL_PRECOS, rivalOf, stageOf, tributoPreco } from './systems/karsk';
 import { AMBICOES, AMBICAO_IDS } from './systems/ambicoes';
+import { aconselhar } from './systems/conselho';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -110,6 +111,8 @@ export function makeDispatches(w: World) {
       if (m) disp.memo = { label: m.label, day: m.day, weight: m.weight };
     }
     attachVoices(w, disp);
+    const cs = aconselhar(w, disp, disp.options.map((o) => cost(w, o.decree)));
+    if (cs.length) disp.conselho = cs;
     w.dispatches.push(disp);
     if (d.urgent) w.pauseRequest = d.title;
   };

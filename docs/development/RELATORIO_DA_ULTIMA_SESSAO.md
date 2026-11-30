@@ -99,7 +99,12 @@ Depois do diagnóstico "o rei nunca toma a iniciativa", ele escolheu os 3 caminh
 - Fome, desordem e guarnição viram crises em 3 etapas, medidas no fim do mês pelo estado do mundo, cada uma com alguém que fala por ela e respostas prontas no Salão. Quem fala lembra se a coroa agiu. Detalhes em `docs/systems/crises.md`.
 - Testes: `tests/crises.test.ts` (5). Jogado na tela até o segundo ano sem agir: 6 crises abertas em junho de 1428.
 
+## PR 3: o Conselho discute
+- Nos pedidos grandes, Otaviano, a Dama Vaelmont e a Madre Clemência defendem opções diferentes, cada um pelo que quer. Seguir agrada quem defendeu; dois meses depois, a Crônica diz quem tinha razão, e o cartão mostra o placar. Detalhes em `docs/systems/conselho.md`.
+- Testes: `tests/conselho.test.ts` (4).
+
 ## O que ainda não está bom
+- O cartão de um pedido grande ficou mais alto (o Conselho ocupa uns 300 pixels).
 - Sem fazer nada, no segundo ano há 5 ou 6 crises abertas ao mesmo tempo. É a simulação sendo dura, mas a tela só mostra uma aberta por vez para não afogar o Salão.
 - A viagem é instantânea: o soberano não sai da capital.
 - Conversar a sós com a mesma pessoa toda semana ainda rende +1 de estima; dá para "farmar" devagar.
