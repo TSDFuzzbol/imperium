@@ -16,6 +16,7 @@ import { CONSELHEIROS, placar } from '../engine/systems/conselho';
 import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
 import { PRETENDENTES, PRET_IDS, type PretId } from '../data/pretendentes';
 import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
+import { pista } from '../engine/systems/tramas';
 import { ACOES, acoesDaLista, ESCOLHAS, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
@@ -393,6 +394,7 @@ function agendaBlock(w: World) {
   return `<section class="card agenda" id="agenda"><h2>Suas tardes <span class="count">${livres}</span></h2>
     <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.` : fora ?? 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
     ${ultimo ? `<p class="ag-feito">${esc(ultimo.text)}</p>` : ''}
+    ${pista(w) ? `<p class="ag-trama">${esc(pista(w)!)}</p>` : ''}
     ${escolhas}
     ${livres ? `<div class="ag-lista">${rows}</div>` : ''}</section>`;
 }

@@ -15,6 +15,7 @@ import { conselhoMensal } from './systems/conselho';
 import { treasury } from './systems/treasury';
 import { viagemDiaria } from './systems/agenda';
 import { familiaDiaria, familiaMensal } from './systems/familia';
+import { tramaDiaria, tramaMensal } from './systems/tramas';
 import { forget, introducePeople } from './systems/elenco';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
@@ -38,6 +39,7 @@ export function monthly(w: World) {
   conselhoMensal(w);
   forget(w);
   familiaMensal(w);
+  tramaMensal(w);
   legitimacy(w, c);
   ambicaoMensal(w);
   rungEffects(w);
@@ -80,6 +82,7 @@ export function stepDay(w: World): boolean {
   expireDispatches(w);
   viagemDiaria(w);
   familiaDiaria(w);
+  tramaDiaria(w);
   let cycled = false;
   if (isMonthEnd(w.day)) { monthly(w); cycled = true; fillWeek(w); }
   w.day += 1;

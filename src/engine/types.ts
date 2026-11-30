@@ -1,6 +1,7 @@
 import type { RngState } from './rng';
 import type { AcaoId, AgendaState, Viagem } from './systems/agenda';
 import type { Familia } from './systems/familia';
+import type { Trama } from './systems/tramas';
 import type { Crise } from './systems/crises';
 import type { Conselho, ConselhoState } from './systems/conselho';
 
@@ -329,6 +330,8 @@ export interface World {
   viagem?: Viagem;
   /** Namoro, casamento e (depois) filhos do soberano (campo opcional: saves antigos não têm). */
   familia?: Familia;
+  /** A trama da corte aberta ou a última (campo opcional: saves antigos não têm). */
+  trama?: Trama;
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };
 }
