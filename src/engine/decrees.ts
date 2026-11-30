@@ -8,6 +8,8 @@ import { fmt } from './systems/economy';
 import { runCheck } from './skills';
 import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from './systems/elenco';
 import { canReceive, fillWeek, receive } from './systems/triagem';
+import { ACOES, agir } from './systems/agenda';
+import { seguiu } from './systems/conselho';
 
 const dist: Record<string, number> = {};
 function shortest(a: ProvId, b: ProvId): number {
@@ -66,6 +68,7 @@ export function describe(d: Decree): string {
     case 'adiar': return 'Adiar a audiência';
     case 'dispensar': return 'Dispensar a audiência';
     case 'gesto': return 'Responder pessoalmente';
+    case 'agenda': return ACOES[d.acao]?.nome ?? 'Uma tarde do soberano';
   }
 }
 
@@ -125,6 +128,11 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
 function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
   const d = cmd.decree;
   w.log.push({ ...cmd, day: w.day });
+  if (d.verb === 'agenda') {
+    const e = agir(w, d.acao, d.alvo);
+    if (e) w.log.pop();
+    return e;
+  }
   if (d.verb === 'persuadir') {
     w.log.pop();
     const e = runCheck(w, d.dispatch, d.check);
@@ -159,6 +167,7 @@ function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
     const disp = w.dispatches.find((x) => x.id === d.dispatch);
     if (disp && !disp.answered) {
       disp.answered = true;
+      seguiu(w, disp, disp.options.findIndex((o) => o.decree.verb === 'esperar'));
       if (disp.group) remember(w.groups[disp.group].memory, { id: 'paciencia', label: 'Pediu paciência', weight: -1, decay: 0.2, strata: [] });
       onAnswer(w, disp, disp.options.find((o) => o.decree.verb === 'esperar')?.mem ?? DEFAULT_MEM.esperar, 'esperar');
     }
@@ -168,6 +177,7 @@ function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
     const disp = w.dispatches.find((x) => x.id === d.dispatch && !x.answered)!;
     w.treasury.coin -= cost(w, d);
     disp.answered = true;
+    seguiu(w, disp, disp.options.findIndex((o) => JSON.stringify(o.decree) === JSON.stringify(d)));
     onAnswer(w, disp, null, 'gesto');
     GESTURES[d.gesture].apply(w, disp);
     return null;
@@ -202,6 +212,7 @@ function markAnswered(w: World, d: Decree) {
 }
 /** Lembrança de quem pediu: a da opção escolhida, ou a padrão. */
 function answeredWith(w: World, disp: Dispatch, i: number) {
+  seguiu(w, disp, i);
   onAnswer(w, disp, disp.options[i].mem ?? DEFAULT_MEM.atendeu, `opcao${i}`);
 }
 

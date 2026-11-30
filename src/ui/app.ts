@@ -12,6 +12,9 @@ import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
+import { CONSELHEIROS, placar } from '../engine/systems/conselho';
+import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
+import { ACOES, ACOES_DA_LISTA, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
@@ -49,6 +52,9 @@ const S = {
   skOpen: false,
   lastMonth: -1,
   recap: [] as RecapItem[], // "Enquanto você estava fora", mostrado ao abrir
+  agenda: null as AcaoId | null, // ação da agenda aberta, esperando o alvo
+  crise: null as string | null, // crise aberta no Salão (as outras ficam em uma linha)
+  criseTodas: false,
 };
 
 // ---------------- salvamento ----------------
@@ -209,6 +215,7 @@ function dispatchCard(w: World, d: Dispatch) {
       ${who.memo}
       <p class="quote">${esc(quoteText(d))}</p>
       ${voices ? `<div class="voices">${voices}</div>` : ''}
+      ${conselhoBlock(w, d)}
       ${busy ? `<p class="lotado">${esc(busy)}</p>` : ''}
       <div class="opts">${allOpts}</div>
       <div class="disp-act">
@@ -217,6 +224,21 @@ function dispatchCard(w: World, d: Dispatch) {
       </div>
       <footer>${thread(d.fact, 'ver os fios')}<small>espera até ${fmtDate(d.expires, false)}</small></footer>
     </div></article>`;
+}
+
+/** O Conselho discute: uma linha por conselheiro (quem, o que defende, placar); o porquê abre ao tocar. */
+function conselhoBlock(w: World, d: Dispatch) {
+  const cs = (d.conselho ?? []).filter((c) => d.options[c.opcao] && CONSELHEIROS.includes(c.quem));
+  if (!cs.length) return '';
+  const unanime = cs.length > 1 && cs.every((c) => c.opcao === cs[0].opcao);
+  const linha = (c: (typeof cs)[number]) => {
+    const P = PEOPLE_DATA[c.quem];
+    const [ok, err] = placar(w, c.quem);
+    const face: Face = { ...roleFace(P.name, P.face, disposition(w, c.quem) * 4), female: P.female, age: P.age };
+    return `<div class="cons"><div class="cons-f">${pixelPortrait(face, 1, 'cabeca', `Retrato de ${P.name}`)}</div><p><b>${esc(P.name.split(' ')[0] === 'Dama' || P.name.split(' ')[0] === 'Madre' ? P.name.split(' ').slice(0, 2).join(' ') : P.name.split(' ')[0])}</b> → ${esc(d.options[c.opcao].label)}${ok + err ? ` <small>· acertou ${ok} de ${ok + err}</small>` : ''}</p></div>`;
+  };
+  return `<details class="conselho"><summary><span class="eyebrow">O Conselho ${unanime ? 'concorda' : 'discute'}</span>${cs.map(linha).join('')}<span class="cons-mais">por quê?</span></summary>
+    ${cs.map((c) => `<p class="cons-fala"><b>${esc(PEOPLE_DATA[c.quem].name.split(' ').slice(0, PEOPLE_DATA[c.quem].name.startsWith('Otaviano') ? 1 : 2).join(' '))}:</b> <i>"${esc(c.fala)}"</i></p>`).join('')}</details>`;
 }
 
 function legitimacyBlock(w: World) {
@@ -257,7 +279,9 @@ function weekLine(w: World) {
   const head = got >= SLOTS
     ? `Você já recebeu ${SLOTS} pessoas esta semana. Quem sobrou fica de fora em ${turn}, e vai lembrar disso.`
     : `Esta semana você pode receber ${SLOTS - got === 1 ? 'mais uma pessoa' : `${SLOTS - got} pessoas`}. Quem não for recebido até ${turn} fica de fora e lembra.`;
-  return `<p class="semana">${head}${wait ? ` ${wait === 1 ? 'Mais uma pessoa espera' : `Mais ${wait} pessoas esperam`} na antessala.` : ''}</p>`;
+  const livres = tardesLivres(w);
+  return `<p class="semana">${head}${wait ? ` ${wait === 1 ? 'Mais uma pessoa espera' : `Mais ${wait} pessoas esperam`} na antessala.` : ''}</p>
+    ${livres ? `<button class="ag-atalho" data-a="toagenda">Suas tardes: ${livres === 1 ? 'uma livre' : `${livres} livres`} ›</button>` : ''}`;
 }
 
 /** A ambição do reinado e a próxima etapa, para o jogador saber para onde está levando o reino. */
@@ -285,6 +309,7 @@ function renderSalao(w: World) {
   const later = w.dispatches.filter((d) => !d.answered && (d.hiddenUntil ?? 0) > w.day);
   const open = visibleDispatches(w).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
   return `${cena('trono', w, `Sala do trono · ${esc(title(w))}`)}
+    ${crisesBlock(w)}
     <section class="card"><h2>Pedem audiência <span class="count">${open.length}</span></h2>
       ${weekLine(w)}
       ${ambicaoLine(w)}
@@ -292,8 +317,80 @@ function renderSalao(w: World) {
       ${open.length ? open.map((d) => dispatchCard(w, d)).join('') : '<p class="empty">Ninguém espera por você agora. Deixe o tempo correr.</p>'}
       ${later.length ? `<p class="later">${later.length === 1 ? `Uma audiência adiada volta em ${fmtDate(later[0].hiddenUntil!, false)}` : `${later.length} audiências adiadas. A primeira volta em ${fmtDate(Math.min(...later.map((d) => d.hiddenUntil!)), false)}`}.</p>` : ''}
     </section>
+    ${agendaBlock(w)}
     ${ordersBlock(w)}
     ${legitimacyBlock(w)}`;
+}
+
+/** Crises com rosto: o que está pegando fogo no reino, quem fala por isso e o que dá para fazer agora. */
+function crisesBlock(w: World) {
+  const abertas = crisesAbertas(w).sort((a, b) => b.etapa - a.etapa || a.desde - b.desde);
+  const fim = crisesRecentes(w);
+  if (!abertas.length && !fim.length) return '';
+  return `<section class="card crises"><h2>Crises no reino <span class="count">${abertas.length}</span></h2>
+    ${abertas.length ? '' : '<p class="semana">Nenhuma crise aberta agora.</p>'}
+    ${(() => {
+      // a aberta primeiro; depois as outras, até 5 linhas, para não afogar o Salão
+      const sel = abertas.find((c) => c.id === S.crise) ?? abertas[0];
+      const resto = abertas.filter((c) => c !== sel);
+      const mais = S.criseTodas ? 0 : Math.max(0, resto.length - 5);
+      return (sel ? criseCard(w, sel) : '') + resto.slice(0, resto.length - mais).map((c, i) => criseLinha(w, c, i)).join('')
+        + (mais ? `<button class="ag-atalho" data-a="crisetodas">Ver mais ${mais} ${mais === 1 ? 'crise' : 'crises'}</button>` : '');
+    })()}
+    ${fim.length ? `<ul class="crise-fim">${fim.map((c) => `<li>${thread(c.fact, `Acabou ${fmtDate(c.fim!, false)}`)} ${esc(nomeCrise({ ...c, etapa: 0 }))}${c.acoes ? ', com a coroa ajudando' : ', sem a coroa'}.</li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+/** Crise fechada: uma linha que abre o cartão ao tocar. */
+function criseLinha(w: World, c: Crise, _i: number) {
+  const r = rostoDe(c, w);
+  return `<button class="crise-linha e${c.etapa}" data-a="crise" data-v="${esc(c.id)}"><span class="etapas">${[0, 1, 2].map((i) => `<i class="${i <= c.etapa ? 'on' : ''}"></i>`).join('')}</span><b>${esc(nomeCrise(c))}</b><small>${esc(r.nome)}${c.acoes ? '' : ' · a coroa não fez nada'}</small></button>`;
+}
+function criseCard(w: World, c: Crise) {
+  const r = rostoDe(c, w);
+  const P = r.person ? PEOPLE_DATA[r.person] : null;
+  const face: Face = P ? { ...roleFace(P.name, P.face, -40), female: P.female, age: P.age } : roleFace(r.nome, r.face, -40);
+  const btns = respostas(w, c).map((o) => {
+    if (o.decree.verb === 'agenda') {
+      const err = podeAgir(w, o.decree.acao, o.decree.alvo);
+      return `<button class="opt" ${err ? `disabled title="${esc(err)}"` : ''} data-a="agir" data-v="${o.decree.acao}" ${o.decree.alvo ? `data-p="${esc(o.decree.alvo)}"` : ''}>${esc(o.label)}<small>${err ? esc(err) : `${ACOES[o.decree.acao].tardes} tarde${ACOES[o.decree.acao].tardes > 1 ? 's' : ''}`}</small></button>`;
+    }
+    const err = validate(w, o.decree), c0 = cost(w, o.decree);
+    const preco = o.decree.verb === 'distribuir_grao' ? `sai do celeiro real (${n0(w.granary)} sacas)` : o.decree.verb === 'isentar' ? 'o tesouro perde o imposto de lá' : o.decree.verb === 'enviar_tropas' ? 'sai da guarda da capital' : c0 ? `${n0(c0)} coroas` : 'sem custo';
+    return `<button class="opt" ${err ? 'disabled' : ''} data-a="decree" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}<small>${err ? esc(err) : preco}</small></button>`;
+  }).join('');
+  return `<article class="disp crise e${c.etapa}">
+    <div class="disp-face">${pixelPortrait(face, 2, 'cabeca', `Retrato de ${r.nome}`)}</div>
+    <div class="disp-body">
+      <header><small>${esc(r.nome)} · ${esc(r.papel)}</small><h3>${esc(nomeCrise(c))}</h3>
+        <p class="etapas" aria-label="Etapa ${c.etapa + 1} de 3">${[0, 1, 2].map((i) => `<i class="${i <= c.etapa ? 'on' : ''}"></i>`).join('')}<span>etapa ${c.etapa + 1} de 3 · desde ${esc(fmtMonth(c.desde))}${c.motins ? ' · com motins' : ''}</span></p></header>
+      <p class="quote">"${esc(c.fala)}"</p>
+      <p class="lotado">${c.acoes ? `A coroa agiu ${c.acoes === 1 ? 'uma vez' : `${c.acoes} vezes`} até agora. Só acaba quando ${c.tipo === 'fome' ? 'a fome baixar' : c.tipo === 'desordem' ? 'a ordem voltar' : 'a moral subir'} por dois meses.` : `A coroa ainda não fez nada. Se piorar assim, ${esc(r.nome)} vai lembrar.`}</p>
+      <div class="opts">${btns}</div>
+      <footer>${thread(c.fact, 'ver os fios')}</footer>
+    </div></article>`;
+}
+
+/** As tardes do soberano: o que ele escolhe fazer, além de ouvir quem pede. */
+function agendaBlock(w: World) {
+  const livres = tardesLivres(w);
+  const ultimo = w.lastAgenda && Math.floor(w.lastAgenda.day / WEEK_DAYS) === w.week.index ? w.lastAgenda : null;
+  const saidas = alvos(w, 'saida'); // reconheceram o soberano disfarçado: ele escolhe como sair
+  const rows = ACOES_DA_LISTA.map((id) => {
+    const def = ACOES[id];
+    const err = bloqueio(w, id);
+    const open = S.agenda === id && !err;
+    const extra = id === 'praca' ? ` · Encanto ${Math.round(chancePraca(w) * 100)}%` : '';
+    const head = id === 'praca'
+      ? `<button class="ag-acao" data-a="agir" data-v="praca" ${err ? 'disabled' : ''}><b>${esc(def.nome)}</b><small>${def.tardes} tarde${extra}. ${esc(err ?? def.texto)}</small></button>`
+      : `<button class="ag-acao${open ? ' on' : ''}" data-a="agopen" data-v="${id}" ${err ? 'disabled' : ''} aria-expanded="${open}"><b>${esc(def.nome)}</b><small>${def.tardes} tarde${def.tardes > 1 ? 's' : ''}. ${esc(err ?? def.texto)}</small></button>`;
+    const list = open ? `<div class="ag-alvos">${alvos(w, id).map((a) => `<button class="opt" ${podeAgir(w, id, a.id) ? 'disabled' : ''} data-a="agir" data-v="${id}" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>` : '';
+    return head + list;
+  }).join('');
+  return `<section class="card agenda" id="agenda"><h2>Suas tardes <span class="count">${livres}</span></h2>
+    <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.` : 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
+    ${ultimo ? `<p class="ag-feito">${esc(ultimo.text)}</p>` : ''}
+    ${saidas.length ? `<div class="ag-alvos ag-saida" role="group" aria-label="Como sair">${saidas.map((a) => `<button class="opt" data-a="agir" data-v="saida" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>` : ''}
+    ${livres ? `<div class="ag-lista">${rows}</div>` : ''}</section>`;
 }
 
 // ---------------- Reino ----------------
@@ -703,6 +800,19 @@ function onClick(e: Event) {
       const err = issue(w, { decree: d, publico: true, ...(el.dataset.d ? { dispatch: el.dataset.d } : {}) });
       if (d.verb === 'persuadir' && !err && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
       S.toast = err ?? (d.verb === 'esperar' ? 'Você pediu paciência.' : d.verb === 'adiar' ? `Audiência adiada por ${POSTPONE_DAYS} dias.` : d.verb === 'dispensar' ? 'Audiência dispensada. Quem pediu não gostou.' : `Assinado: ${describe(d)}.`);
+      save();
+      break;
+    }
+    case 'toagenda': document.getElementById('agenda')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+    case 'crise': S.crise = v; break;
+    case 'crisetodas': S.criseTodas = true; break;
+    case 'agopen': S.agenda = S.agenda === v ? null : v as AcaoId; break;
+    case 'agir': {
+      if (!w) return;
+      const err = issue(w, { decree: { verb: 'agenda', acao: v as AcaoId, ...(el.dataset.p ? { alvo: el.dataset.p } : {}) }, publico: true });
+      S.agenda = null;
+      if (!err && (v === 'praca' || v === 'investigar') && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
+      S.toast = err ?? (v === 'disfarce' ? (w.agenda?.reconhecido ? 'Reconheceram você! Escolha como sair.' : 'Ninguém reconheceu você.') : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;
     }

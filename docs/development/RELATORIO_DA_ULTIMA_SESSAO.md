@@ -82,3 +82,53 @@ Consertos achados jogando um ano de novo:
 - **30/11/2026, ajustes:** (1) rival equilibrado: trégua de 12 meses depois da guerra, recrutamento na fronteira com soldo em dia, e 4.500 soldados (antes 3.500) levados de Rhovan para a fronteira do rival. Recusando tudo por 3 anos: 1 guerra, vencida, em 6 de 6 sementes (antes 2 a 4, quase sempre perdidas fora de Rhovan). (2) Petições que mudam com a província: 6 casos novos que só chegam numa situação (pão caro, fome, saque, fronteira, soldo, ano farto) e uma frase sobre a província em metade das outras. (3) Cada pessoa do elenco tem a própria frase de volta, mais 10 gerais. (4) Laço "Eu salvei a sua vida": CONFIRMADO como está.
 - Ainda não está bom: recusando tudo agora a guerra é vencida sempre; pode ter ficado fácil demais. Só perde quem atrasa o soldo da fronteira. Precisa de partidas jogadas para ajustar.
 - Visto nas capturas em 360×640: na barra de cima, a dívida e o celeiro encostam um no outro quando os números são grandes ("780.00016.000"). Já existia; fica para a thread de arte ou um PR de polimento.
+
+---
+
+# Thread "Achar o que falta no núcleo do jogo" · branch `claude/project-thread-59sqjj`
+
+## Pedido do Tales (30/11/2026)
+Depois do diagnóstico "o rei nunca toma a iniciativa", ele escolheu os 3 caminhos: **agenda do rei**, **crises com rosto** e **conselho que discute**, nessa ordem, em PRs separados.
+
+## PR 1: a agenda do rei
+- 3 tardes por semana, além das 5 audiências da manhã: visitar uma província (2 tardes), aparecer na praça, conversar a sós, mandar o Pardal investigar, estudar à noite. Detalhes em `docs/systems/agenda.md`.
+- Tudo mexe em estado que outros sistemas usam: humor e memória do povo, estima do elenco, relatório visto, segredo do tesoureiro, estimativa do rival, habilidades.
+- Tela: bloco "Suas tardes" no Salão, com atalho logo abaixo da linha da semana. Tutorial ganhou "Suas tardes".
+- Testes: `tests/agenda.test.ts` (7). Jogado na tela por 26 semanas com as 5 ações.
+- Consertos achados jogando: a semana da agenda virava um dia antes da sala do trono (agora usa a mesma); falas repetidas (agora variam); "Faltam 1 noite"; nome da Dama sem artigo; aspas dentro de aspas.
+
+## PR 2: crises com rosto
+- Fome, desordem e guarnição viram crises em 3 etapas, medidas no fim do mês pelo estado do mundo, cada uma com alguém que fala por ela e respostas prontas no Salão. Quem fala lembra se a coroa agiu. Detalhes em `docs/systems/crises.md`.
+- Testes: `tests/crises.test.ts` (5). Jogado na tela até o segundo ano sem agir: 6 crises abertas em junho de 1428.
+
+## PR 3: o Conselho discute
+- Nos pedidos grandes, Otaviano, a Dama Vaelmont e a Madre Clemência defendem opções diferentes, cada um pelo que quer. Seguir agrada quem defendeu; dois meses depois, a Crônica diz quem tinha razão, e o cartão mostra o placar. Detalhes em `docs/systems/conselho.md`.
+- Testes: `tests/conselho.test.ts` (4).
+
+## PR 4: polimento
+- O Conselho no cartão encolheu de ~300 para ~125 pixels: uma linha por conselheiro; o porquê abre ao tocar.
+- Crises: a primeira etapa precisa durar dois meses; fome e motins na mesma província viram uma crise só. Sem agir, o segundo ano caiu de 1 a 7 crises abertas para 0 a 3.
+
+## O que ainda não está bom
+- A viagem é instantânea: o soberano não sai da capital.
+- Conversar a sós com a mesma pessoa toda semana ainda rende +1 de estima; dá para "farmar" devagar.
+
+---
+
+# Thread "Adicionar disfarce, tramas, herdeiro, viagens e legado" · branch `claude/project-thread-rx2yri`
+
+## Pedido do Tales (30/11/2026)
+Aprovou 5 ideias: disfarce do rei, tramas da corte, casamento e herdeiro, viagem pelas províncias, fim do reinado e legado. "Algumas talvez estejam muito apegadas a punir o jogador, porém uma certa punição seria legal." Depois: "também crie um sistema onde pode namorar, casar, ter filhos".
+
+## Regra para os riscos (PROPOSTA)
+Todo risco tem aviso (chance em % antes), saída (recuar ou consertar) e troco (até o fracasso rende algo). O pior resultado é um revés que se conserta em semanas. Morte só rara e anunciada.
+
+## PR 1: disfarce
+Nova ação das tardes: sair disfarçado à noite com a roupa do ofício antigo, em 3 lugares, para ouvir verdades que o relatório esconde. Reconhecido, o soberano escolhe entre pagar uma rodada e sair de fininho. Detalhes em `docs/systems/agenda.md` (Disfarce). Testes: `tests/disfarce.test.ts` (6). Capturas 390x844 e 360x640 conferidas, auditoria sem avisos, macaco com 7, 21 e 99 sem erros.
+
+## O que ainda não está bom
+- No começo do jogo as chances de ser reconhecido são baixas (6% a 11% com Faro 3). Sobem quando se repete o lugar. Calibrar jogando.
+- A ação usa uma "tarde", mas o texto fala de noite (igual ao estudo).
+
+## Próximos PRs (ordem PROPOSTA)
+Viagem pelas províncias (regente e ausência real da capital), namoro/casamento/filhos (sistema completo), tramas da corte, fim do reinado e legado.

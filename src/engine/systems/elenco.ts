@@ -20,6 +20,8 @@ const LINK_SHARE = 0.35; // quanto chega a quem conhece a pessoa
 const GROUP_SHARE = 0.5; // quanto da disposição entra na aceitação do grupo (antes da suavização mensal)
 const MOOD_STEP = 2; // a partir de quanto a pessoa volta grata ou ressentida
 const SAID_KEEP = 4; // falas recentes que a pessoa não repete
+/** O save guarda só uma marca curta de cada fala dita (saves antigos têm a frase inteira, e as duas formas valem). */
+const saidKey = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return `#${h.toString(36)}`; };
 const CHECK_STEP = 6; // cada tantos pontos de disposição valem +1 nos testes, até ±2
 
 /** Respostas sem lembrança própria escrita no pedido. PROPOSTA. */
@@ -192,9 +194,9 @@ export function opener(w: World, id: PersonId): string {
   const said = (w.people[id].said ??= []);
   const start = back ? 0 : (w.people[id].met + w.people[id].memory.length) % L.length; // na volta, a frase própria vem primeiro
   let pick = '';
-  for (let k = 0; k < L.length; k++) { const c = L[(start + k) % L.length]; if (!said.includes(c)) { pick = c; break; } }
+  for (let k = 0; k < L.length; k++) { const c = L[(start + k) % L.length]; if (!said.includes(saidKey(c)) && !said.includes(c)) { pick = c; break; } }
   if (!pick) return ''; // já disse tudo o que tinha para este humor: melhor calar do que repetir
-  said.push(pick);
+  said.push(saidKey(pick));
   if (cobra) w.people[id].cobrou = w.day;
   if (said.length > SAID_KEEP) said.splice(0, said.length - SAID_KEEP);
   return forSovereign(w, pick);
