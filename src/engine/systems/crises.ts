@@ -24,6 +24,9 @@ const DESCASO_POVO = -4;
 const AJUDA = 6; // quem fala pela crise, quando ela acaba e a coroa agiu
 const AJUDA_POVO = 5;
 const LEMBRA_FIM = 60; // dias que uma crise encerrada continua na tela
+// Para não afogar o Salão (Tales, 30/11/2026: quem não faz nada acumulava 5 ou 6 no segundo ano):
+// a primeira etapa só vira crise se durar dois meses seguidos, e motins numa província que já tem
+// crise de fome entram nela (a fome é a causa), em vez de abrir outra.
 
 export interface Crise {
   id: string;
@@ -36,6 +39,7 @@ export interface Crise {
   boa: number; // meses seguidos de melhora
   meses: number; // meses em revolta (desordem)
   acoes: number; // ações da coroa desde que a crise abriu
+  motins?: boolean; // fome que já virou motim (a desordem entrou nesta crise)
   fala: string;
   fact?: string;
   fim?: number; // dia em que acabou
@@ -69,7 +73,9 @@ function medir(w: World, tipo: CriseTipo, p: ProvId, meses: number): { nivel: nu
   const pr = w.provinces[p];
   if (tipo === 'fome') {
     const h = lowerHunger(pr);
-    return { nivel: h >= FOME[2] ? 2 : h >= FOME[1] ? 1 : h >= FOME[0] ? 0 : -1, bom: h < FOME_FIM, n: Math.round(h * 100), ref: latest(w, `fome:${p}:camponeses`) };
+    const base = h >= FOME[2] ? 2 : h >= FOME[1] ? 1 : h >= FOME[0] ? 0 : -1;
+    const briga = base >= 0 && (pr.unrest === 'motins' || pr.unrest === 'revolta'); // fome com motins: o pão já virou briga
+    return { nivel: briga ? Math.min(2, base + 1) : base, bom: h < FOME_FIM, n: Math.round(h * 100), ref: latest(w, `fome:${p}:camponeses`) };
   }
   if (tipo === 'desordem') {
     const u = pr.unrest;
@@ -108,12 +114,30 @@ function registrar(w: World, c: Crise, m: { n: number; ref?: string }, extra: { 
 /** Mede as crises no fim do mês: abre, piora, melhora ou encerra. */
 export function crisesMensal(w: World) {
   const list = (w.crises ??= []);
+  const quase = new Set(w.crisesQuase ?? []);
+  const agora: string[] = [];
   for (let i = list.length - 1; i >= 0; i--) if (list[i].fim !== undefined && w.day - list[i].fim! > LEMBRA_FIM) list.splice(i, 1);
-  for (const p of PROVS) for (const tipo of ['fome', 'desordem', 'guarnicao'] as CriseTipo[]) {
+  for (const p of PROVS) for (const tipo of ['fome', 'guarnicao', 'desordem'] as CriseTipo[]) {
     const c = list.find((x) => x.prov === p && x.tipo === tipo && x.fim === undefined);
     const m = medir(w, tipo, p, c?.meses ?? 0);
     if (!c) {
       if (m.nivel < 0) continue;
+      const fome = tipo === 'desordem' && list.find((x) => x.prov === p && x.tipo === 'fome' && x.fim === undefined);
+      if (fome) {
+        // a desordem nasce da fome: entra na crise de fome (que já sobe uma etapa com motins, em medir)
+        fome.motins = true;
+        continue;
+      }
+      const des = tipo === 'fome' && list.find((x) => x.prov === p && x.tipo === 'desordem' && x.fim === undefined);
+      if (des) {
+        // os motins já abertos ganham a causa: a crise passa a ser de fome, com a mesma história
+        des.tipo = 'fome'; des.motins = true; des.etapa = Math.max(des.etapa, m.nivel); des.pior = Math.max(des.pior, des.etapa);
+        des.fala = fala(w, des, m.n);
+        registrar(w, des, m, [{ label: 'Os motins eram de fome' }]);
+        continue;
+      }
+      const k = `${tipo}:${p}`;
+      if (m.nivel === 0 && !quase.has(k)) { agora.push(k); continue; } // primeira etapa: espera mais um mês para ver se é crise
       const nova: Crise = { id: `${tipo}:${p}:${w.day}`, tipo, prov: p, etapa: m.nivel, pior: m.nivel, desde: w.day, etapaDia: w.day, boa: 0, meses: 0, acoes: 0, fala: '' };
       nova.fala = fala(w, nova, m.n);
       list.push(nova);
@@ -150,6 +174,7 @@ export function crisesMensal(w: World) {
       registrar(w, c, m);
     }
   }
+  w.crisesQuase = agora;
 }
 
 function encerrar(w: World, c: Crise, m: { n: number; ref?: string }) {
