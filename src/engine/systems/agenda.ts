@@ -15,7 +15,7 @@ import { lowerHumor, lowerHunger, totalPop } from './people';
 import { groupName, RUNG_NAMES } from './politics';
 import { AMEACA, rivalOf, stageOf } from './karsk';
 import { WEEK_DAYS } from './triagem';
-import { casarAlvos, corteAlvos, cortejar, escolherNamoro, namoroAlvos, pedirCasamento } from './familia';
+import { casarAlvos, corteAlvos, cortejar, escolherNamoro, escolherNome, escolherParteira, filhoAlvos, namoroAlvos, nomeAlvos, partoAlvos, pedirCasamento, tardeComFilho, tardesPerdidas } from './familia';
 import { PRETENDENTES } from '../../data/pretendentes';
 import type { PretId } from '../../data/pretendentes';
 import { fmt } from './economy';
@@ -47,7 +47,7 @@ const VIAGEM_PESO = 8; // humor a mais na província, além do da visita
 const VIAGEM_BLOQUEIO = 3; // a partir do Ultimato, o soberano não sai da capital
 const APRONTA_BASE = 0.35, APRONTA_ESTIMA = 0.03, APRONTA_MIN = 0.05, APRONTA_MAX = 0.6; // chance do regente puxar para o seu lado
 
-export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro';
+export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro' | 'filho' | 'parto' | 'nome';
 /** Onde o soberano vai disfarçado. */
 export type Lugar = 'taverna' | 'quartel' | 'cozinhas';
 /** O que fazer quando o reconhecem. */
@@ -93,6 +93,9 @@ export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string
   cortejar: { nome: 'Cortejar alguém', tardes: 1, texto: 'Uma tarde para conquistar alguém. Cada pessoa admira uma coisa diferente.' },
   casar: { nome: 'Pedir em casamento', tardes: 1, texto: 'Só com quem já gosta muito de você. Um não esfria, mas não fecha a porta.' },
   namoro: { nome: 'Assumir ou esconder o namoro', tardes: 0, texto: '' },
+  filho: { nome: 'Uma tarde com um filho', tardes: 1, texto: 'Crianças crescem com quem passa tempo com elas. Você ensina o que sabe.' },
+  parto: { nome: 'Quem cuida do parto', tardes: 0, texto: '' },
+  nome: { nome: 'O nome do bebê', tardes: 0, texto: '' },
 };
 /** O nome da ação nesta partida (casado, cortejar vira uma tarde com o cônjuge). */
 export function nomeAcao(w: World, acao: AcaoId) {
@@ -106,13 +109,17 @@ export function textoAcao(w: World, acao: AcaoId) {
   return ACOES[acao].texto;
 }
 /** As ações que aparecem na lista das tardes (a saída só aparece quando reconhecem o soberano). */
-export const ACOES_DA_LISTA: AcaoId[] = ['visitar', 'viagem', 'praca', 'conversa', 'investigar', 'estudar', 'disfarce', 'cortejar', 'casar'];
+export const ACOES_DA_LISTA: AcaoId[] = ['visitar', 'viagem', 'praca', 'conversa', 'investigar', 'estudar', 'disfarce', 'cortejar', 'casar', 'filho'];
+/** As ações que aparecem agora (a de filhos só depois do primeiro filho). */
+export const acoesDaLista = (w: World) => ACOES_DA_LISTA.filter((a) => a !== 'filho' || (w.familia?.filhos?.length ?? 0) > 0);
 /** As escolhas que aparecem só quando há algo pendente, com o título que a tela mostra. */
 export const ESCOLHAS: { acao: AcaoId; titulo: string }[] = [
   { acao: 'saida', titulo: 'Reconheceram você. Como sair?' },
   { acao: 'regente', titulo: 'Quem governa a capital enquanto você viaja?' },
   { acao: 'volta', titulo: 'O regente decidiu coisas no seu lugar' },
   { acao: 'namoro', titulo: 'Agora é namoro. E a corte?' },
+  { acao: 'parto', titulo: 'Um bebê a caminho. Quem cuida do parto?' },
+  { acao: 'nome', titulo: 'Que nome vai ter?' },
 ];
 
 /** Estado da agenda nesta semana (cria ou vira a semana sem mudar o mundo se não for preciso). */
@@ -125,9 +132,10 @@ export function agendaDe(w: World): AgendaState {
 }
 export function tardesLivres(w: World) {
   if (viajando(w)) return 0;
+  const total = TARDES - tardesPerdidas(w); // um parto difícil tira uma tarde por algumas semanas
   const a = w.agenda;
-  if (!a || a.week !== w.week.index) return TARDES;
-  return Math.max(0, TARDES - a.used);
+  if (!a || a.week !== w.week.index) return total;
+  return Math.max(0, total - a.used);
 }
 
 // ---------- quem e o quê ----------
@@ -168,6 +176,9 @@ export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica:
     case 'cortejar': return corteAlvos(w);
     case 'casar': return casarAlvos(w);
     case 'namoro': return namoroAlvos(w);
+    case 'filho': return filhoAlvos(w);
+    case 'parto': return partoAlvos(w);
+    case 'nome': return nomeAlvos(w);
     case 'estudar': return SKILLS.filter((k) => skillOf(w, k) < SKILL_MAX).map((k) => ({ id: k, nome: SKILL_DATA[k].name, dica: `${a.estudo?.[k] ?? 0} de ${estudoPreciso(skillOf(w, k))} noites para o próximo ponto` }));
     default: return [];
   }
@@ -283,6 +294,8 @@ export function podeAgir(w: World, acao: AcaoId, alvo?: string): string | null {
   const livres = tardesLivres(w);
   if (acao === 'volta' || acao === 'regente') return podeEscolher(w, acao, alvo, livres);
   if (acao === 'namoro') return namoroAlvos(w).some((x) => x.id === alvo) ? null : 'Não há namoro para decidir.';
+  if (acao === 'parto') return partoAlvos(w).some((x) => x.id === alvo) ? null : 'Não há parto para decidir.';
+  if (acao === 'nome') return nomeAlvos(w).some((x) => x.id === alvo) ? null : 'Não há nome para escolher.';
   if (viajando(w)) return `Você está em ${PROV_DATA[w.viagem!.prov].name} até ${fmtDate(w.viagem!.ate, false)}. ${Cap(quem(w.viagem!.regente))} governa a capital.`;
 
   if (livres < def.tardes) return livres ? `Isso pede ${def.tardes} tardes, e sobrou ${livres === 1 ? 'uma' : livres}.` : 'As tardes desta semana já estão tomadas. A semana vira logo.';
@@ -297,6 +310,7 @@ export function podeAgir(w: World, acao: AcaoId, alvo?: string): string | null {
     if (ult !== undefined && w.day < ult + VIAGEM_INTERVALO) return `A última viagem foi há pouco. A próxima pode sair a partir de ${fmtDate(ult + VIAGEM_INTERVALO, false)}.`;
     if (w.viagem?.pendente) return 'Antes, decida o que fazer com o que o regente fez.';
   }
+  if (acao === 'filho' && feito('filho')) return 'Uma tarde por semana com os filhos. O reino também chora.';
   if (acao === 'cortejar' && feito('cortejar')) return w.familia?.conjuge ? 'Vocês já passaram uma tarde juntos esta semana.' : 'Uma tarde de corte por semana. Mais que isso vira cerco.';
   if (acao === 'casar' && w.familia?.conjuge) return 'Você já é casad' + (w.sovereign.title === 'rainha' ? 'a.' : 'o.');
   if (acao === 'casar' && !casarAlvos(w).length) return 'Ninguém gosta de você o bastante para um pedido, ainda.';
@@ -577,6 +591,9 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
   cortejar: (w, _a, alvo) => cortejar(w, alvo as PretId),
   casar: (w, _a, alvo) => pedirCasamento(w, alvo as PretId),
   namoro: (w, _a, alvo) => escolherNamoro(w, alvo),
+  filho: (w, _a, alvo) => tardeComFilho(w, alvo),
+  parto: (w, _a, alvo) => escolherParteira(w, alvo as 'casa' | 'corte'),
+  nome: (w, _a, alvo) => escolherNome(w, alvo),
 
   saida: (w, a, alvo) => {
     const l = a.reconhecido!, L = LUGAR_DATA[l];

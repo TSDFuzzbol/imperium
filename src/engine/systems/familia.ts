@@ -8,7 +8,8 @@ import type { PretId } from '../../data/pretendentes';
 import { chron, clamp, fact, remember } from '../core';
 import { rand, talkRng } from '../rng';
 import { chanceOf, SKILL_DATA, skillOf } from '../skills';
-import type { CheckResult, GroupId, World } from '../types';
+import { SKILLS } from '../types';
+import type { CheckResult, GroupId, SkillId, World } from '../types';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const CORTE_DC = 8;
@@ -24,6 +25,19 @@ export const VAZA = 0.15; // chance por mês de um namoro escondido virar notíc
 export const CERIMONIA = 2000; // coroas da cerimônia
 const DESGASTE = 3; // afeto que o cônjuge perde por mês sem atenção
 export const BRIGA = 30; // abaixo disso, o casal briga (e se resolve com uma tarde)
+// Filhos (PROPOSTA, 30/11/2026)
+const ANO = 360;
+const FILHO_CHANCE = 0.12; // por mês, casados e bem (afeto 50+), sem bebê de menos de um ano
+const FILHO_AFETO = 50;
+const FILHOS_MAX = 4;
+const GESTACAO = 270, ADOCAO = 90; // dias até o bebê chegar
+export const PARTO: Record<'casa' | 'corte', { nome: string; custo: number; risco: number }> = {
+  casa: { nome: 'A parteira do castelo', custo: 0, risco: 0.12 },
+  corte: { nome: 'O médico e a parteira da corte', custo: 1500, risco: 0.04 },
+};
+const CONVALESCE = 42; // dias de repouso depois de um parto difícil (sem morte: regra do Tales)
+const BERCO = 2 * ANO; // até que idade o berço fica no quarto
+const NOMES = { f: ['Isolda', 'Aurélia', 'Brites', 'Leonor', 'Teodora', 'Inês', 'Mafalda', 'Clara'], m: ['Teodoro', 'Afonso', 'Bento', 'Henrique', 'Rodrigo', 'Martim', 'Tomás', 'Duarte'] };
 
 export interface Familia {
   afeto: Partial<Record<PretId, number>>;
@@ -32,6 +46,18 @@ export interface Familia {
   recusa?: Partial<Record<PretId, number>>; // dia até quando a pessoa não aceita outro pedido
   pendente?: PretId; // o afeto chegou a namoro e falta escolher: assumir ou esconder
   brigados?: boolean;
+  filhos?: Filho[];
+  espera?: { ate: number; adocao: boolean; parteira?: 'casa' | 'corte'; desde: number };
+  nomes?: { filho: string; opcoes: string[] }; // nasceu e falta confirmar o nome
+  convalesce?: number; // até que dia o soberano se recupera de um parto difícil
+}
+export interface Filho {
+  id: string;
+  nome: string;
+  female: boolean;
+  nasceu: number;
+  tardes: number; // tardes que o soberano passou com a criança
+  ensino: Partial<Record<SkillId, number>>; // o que aprendeu com o soberano
 }
 
 export function familiaDe(w: World): Familia {
@@ -170,6 +196,7 @@ export function pedirCasamento(w: World, id: PretId): { text: string } {
 export function familiaMensal(w: World) {
   const fam = w.familia;
   if (!fam) return;
+  talvezFilho(w);
   if (fam.conjuge) {
     const id = fam.conjuge.id, nome = PRETENDENTES[id].name.split(' ')[0];
     setAfeto(w, id, afetoDe(w, id) - DESGASTE);
@@ -188,4 +215,113 @@ export function familiaMensal(w: World) {
     groupMem(w, P.grupo, 'namoro', 'O soberano escondia o namoro', 1, f);
     chron(w, { kind: 'reinado', weight: 2, fact: f, title: 'O segredo vazou', text: `Um criado viu as cartas, e a cidade soube: o soberano namora ${P.name}. Ninguém ficou ofendido, mas todo mundo ficou sabendo.` });
   }
+}
+
+// ---------- filhos ----------
+const quemCarrega = (w: World): 'soberano' | 'conjuge' | null => {
+  const c = w.familia?.conjuge; if (!c) return null;
+  const sovF = w.sovereign.title === 'rainha', conF = PRETENDENTES[c.id].female;
+  return sovF === conF ? null : sovF ? 'soberano' : 'conjuge';
+};
+export const idadeDe = (w: World, f: Filho) => Math.floor((w.day - f.nasceu) / ANO);
+export function fase(w: World, f: Filho) {
+  const i = idadeDe(w, f);
+  return i < 3 ? 'bebê' : i < 12 ? (f.female ? 'menina' : 'menino') : i < 16 ? 'jovem' : 'adult' + (f.female ? 'a' : 'o');
+}
+export const temBebe = (w: World) => !!w.familia?.filhos?.some((f) => w.day - f.nasceu < BERCO);
+/** O herdeiro: o filho mais velho (PROPOSTA; a lei da sucessão ainda não existe). */
+export const herdeiro = (w: World) => w.familia?.filhos?.[0];
+/** Tardes perdidas na semana: o soberano se recupera de um parto difícil. */
+export const tardesPerdidas = (w: World) => ((w.familia?.convalesce ?? -1) > w.day ? 1 : 0);
+/** O que o soberano ensina numa tarde: a habilidade em que ele é melhor. */
+const melhorHabilidade = (w: World): SkillId => [...SKILLS].sort((a, b) => skillOf(w, b) - skillOf(w, a))[0];
+
+export function filhoAlvos(w: World) {
+  return (w.familia?.filhos ?? []).map((f) => {
+    const i = idadeDe(w, f);
+    const ens = Object.entries(f.ensino).sort((a, b) => b[1]! - a[1]!)[0];
+    return { id: f.id, nome: f.nome, dica: `${fase(w, f)}${i ? `, ${i} ano${i > 1 ? 's' : ''}` : ''} · ${f.tardes} tarde${f.tardes === 1 ? '' : 's'} com você${ens ? ` · aprende ${SKILL_DATA[ens[0] as SkillId].name}` : ''}` };
+  });
+}
+export function partoAlvos(w: World) {
+  const e = w.familia?.espera;
+  if (!e || e.adocao || e.parteira) return [];
+  return (['casa', 'corte'] as const).map((k) => ({ id: k, nome: PARTO[k].nome, dica: `${PARTO[k].custo ? `${PARTO[k].custo.toLocaleString('pt-BR')} coroas · ` : 'sem custo · '}${Math.round(PARTO[k].risco * 100)}% de parto difícil (nunca mortal)` }));
+}
+export function nomeAlvos(w: World) {
+  const n = w.familia?.nomes;
+  return n ? n.opcoes.map((o) => ({ id: o, nome: o, dica: o === n.opcoes[0] ? 'o nome que a família sugeriu' : 'outro nome' })) : [];
+}
+
+/** Uma tarde com um filho: tempo junto e o que o soberano ensina. */
+export function tardeComFilho(w: World, id: string): { text: string } {
+  const f = w.familia!.filhos!.find((x) => x.id === id)!;
+  f.tardes += 1;
+  const k = melhorHabilidade(w);
+  const bebe = idadeDe(w, f) < 3;
+  if (!bebe) f.ensino[k] = (f.ensino[k] ?? 0) + 1;
+  const fa = fact(w, `filho:${f.id}`, `Uma tarde com ${f.nome}`, [{ label: `${f.tardes} tardes juntos` }, ...(bebe ? [] : [{ label: `Aprende com você: ${SKILL_DATA[k].name}` }])], { source: 'você mesmo' });
+  const text = bebe
+    ? uma(w, [`${f.nome} dormiu no seu colo a tarde inteira. O reino esperou.`, `Você tentou fazer ${f.nome} rir com caretas. Deu certo na terceira.`])
+    : `Você passou a tarde com ${f.nome} e ensinou o que sabe de ${SKILL_DATA[k].name.toLowerCase()}. ${uma(w, ['Aprende rápido.', 'Fez mais perguntas do que você sabia responder.', 'No fim, pediu para voltar amanhã.'])}`;
+  chron(w, { kind: 'reinado', weight: 1, fact: fa, title: `Uma tarde com ${f.nome}`, text });
+  return { text };
+}
+export function escolherParteira(w: World, k: 'casa' | 'corte'): { text: string } {
+  const e = w.familia!.espera!;
+  const pode = w.treasury.coin >= PARTO[k].custo;
+  e.parteira = pode ? k : 'casa';
+  if (pode) w.treasury.coin -= PARTO[k].custo;
+  return { text: pode ? `${PARTO[k].nome} vai cuidar do parto.${k === 'corte' ? ' O cofre pagou, e o risco caiu.' : ''}` : 'O cofre não tinha para o médico da corte. A parteira do castelo cuida do parto.' };
+}
+export function escolherNome(w: World, nome: string): { text: string } {
+  const n = w.familia!.nomes!, f = w.familia!.filhos!.find((x) => x.id === n.filho)!;
+  delete w.familia!.nomes;
+  const antes = f.nome;
+  f.nome = nome;
+  return { text: nome === antes ? `${nome}, então. A capela registrou.` : `Não vai ser ${antes}: vai ser ${nome}. A capela registrou.` };
+}
+
+/** Todo mês: com o casal bem, pode vir um filho (gravidez ou adoção, anunciada meses antes). */
+function talvezFilho(w: World) {
+  const fam = w.familia!, c = fam.conjuge;
+  if (!c || fam.espera || afetoDe(w, c.id) < FILHO_AFETO || (fam.filhos?.length ?? 0) >= FILHOS_MAX) return;
+  if (fam.filhos?.some((f) => w.day - f.nasceu < ANO)) return;
+  if (rand(w.rng) >= FILHO_CHANCE) return;
+  const quem = quemCarrega(w), adocao = quem === null, nome = PRETENDENTES[c.id].name.split(' ')[0];
+  fam.espera = { ate: w.day + (adocao ? ADOCAO : GESTACAO), adocao, desde: w.day };
+  const text = adocao
+    ? `Você e ${nome} foram ao orfanato da Rua das Velas e saíram decididos: uma criança vai morar no castelo. Os papéis levam uns três meses.`
+    : `${quem === 'soberano' ? `${w.sovereign.title === 'rainha' ? 'A rainha' : 'O rei'} está esperando um filho` : `${nome} está esperando um filho`}. O bebê nasce em uns nove meses. Falta escolher quem cuida do parto.`;
+  const f = fact(w, 'familia:espera', adocao ? 'Uma criança vem para o castelo' : 'Um bebê a caminho', [{ label: adocao ? 'Adoção: uns 3 meses' : 'Nasce em uns 9 meses' }], { source: 'você mesmo' });
+  for (const g of Object.values(w.groups)) if (g.id.startsWith('povo:')) groupMem(w, g.id, 'espera', 'O soberano vai ter um filho', 1, f);
+  chron(w, { kind: 'reinado', weight: 3, fact: f, title: adocao ? 'Uma criança para o castelo' : 'Um herdeiro a caminho', text });
+}
+
+/** Todo dia: chega a hora do bebê. Parto difícil é anunciado na escolha da parteira e nunca mata (regra do Tales). */
+export function familiaDiaria(w: World) {
+  const fam = w.familia, e = fam?.espera;
+  if (!fam || !e || w.day < e.ate) return;
+  delete fam.espera;
+  const female = rand(w.rng) < 0.5;
+  const lista = female ? NOMES.f : NOMES.m;
+  const ini = Math.floor(rand(talkRng(w)) * lista.length);
+  const opcoes = [0, 3, 5].map((d) => lista[(ini + d) % lista.length]);
+  const filhos = (fam.filhos ??= []);
+  const f: Filho = { id: `f${filhos.length + 1}`, nome: opcoes[0], female, nasceu: w.day, tardes: 0, ensino: {} };
+  filhos.push(f);
+  fam.nomes = { filho: f.id, opcoes };
+  const risco = e.adocao ? 0 : PARTO[e.parteira ?? 'casa'].risco;
+  const dificil = !e.adocao && rand(w.rng) < risco;
+  const quem = quemCarrega(w), c = fam.conjuge ? PRETENDENTES[fam.conjuge.id].name.split(' ')[0] : '';
+  if (dificil && quem === 'soberano') fam.convalesce = w.day + CONVALESCE;
+  const primeiro = filhos.length === 1;
+  const fa = fact(w, `filho:${f.id}`, `${e.adocao ? 'Chegou' : 'Nasceu'} ${f.female ? 'uma menina' : 'um menino'}`, [
+    ...(e.adocao ? [{ label: 'Adoção' }] : [{ label: `${PARTO[e.parteira ?? 'casa'].nome}` }, { label: `Chance de parto difícil: ${Math.round(risco * 100)}%${dificil ? ' · foi difícil' : ''}` }]),
+    ...(primeiro ? [{ label: 'O primeiro filho: o reino tem herdeiro', amount: 3 }] : []),
+  ], { source: 'você mesmo' });
+  if (primeiro) for (const g of Object.values(w.groups)) groupMem(w, g.id, 'herdeiro', 'O reino tem herdeiro', g.id.startsWith('povo:') ? 3 : 2, fa);
+  const text = `${e.adocao ? `${f.female ? 'A menina' : 'O menino'} chegou ao castelo com uma trouxa de roupa e olhos enormes.` : `${f.female ? 'Nasceu uma menina' : 'Nasceu um menino'}, e chorou alto o bastante para a guarda ouvir.`}${dificil ? (quem === 'soberano' ? ' O parto foi difícil: você vai precisar de repouso, e terá uma tarde a menos por semana durante seis semanas.' : ` O parto foi difícil, e ${c} vai passar semanas de cama. Os dois vão ficar bem.`) : ''} O berço já está no quarto.${primeiro ? ' Eldoria tem herdeiro.' : ''} Falta só confirmar o nome.`;
+  chron(w, { kind: 'reinado', weight: 3, fact: fa, title: primeiro ? 'Nasce o herdeiro' : `${e.adocao ? 'Chega' : 'Nasce'} mais um filho`, text });
+  w.lastAgenda = { day: w.day, acao: 'nome', text };
 }

@@ -15,8 +15,8 @@ import { ambicaoAtual } from '../engine/systems/ambicoes';
 import { CONSELHEIROS, placar } from '../engine/systems/conselho';
 import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
 import { PRETENDENTES, PRET_IDS, type PretId } from '../data/pretendentes';
-import { afetoTexto } from '../engine/systems/familia';
-import { ACOES, ACOES_DA_LISTA, ESCOLHAS, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
+import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
+import { ACOES, acoesDaLista, ESCOLHAS, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
@@ -379,7 +379,7 @@ function agendaBlock(w: World) {
   // escolhas pendentes: reconheceram o disfarce, falta o regente da viagem, o regente decidiu coisas
   const escolhas = ESCOLHAS.map((e) => ({ ...e, ops: alvos(w, e.acao) })).filter((e) => e.ops.length).map((e) => `<p class="ag-pergunta">${esc(e.titulo)}</p><div class="ag-alvos ag-saida" role="group" aria-label="${esc(e.titulo)}">${e.ops.map((a) => `<button class="opt" data-a="agir" data-v="${e.acao}" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>`).join('');
   const fora = viajando(w) ? bloqueio(w, 'praca') : null;
-  const rows = ACOES_DA_LISTA.map((id) => {
+  const rows = acoesDaLista(w).map((id) => {
     const def = ACOES[id];
     const err = bloqueio(w, id);
     const open = S.agenda === id && !err;
@@ -632,8 +632,11 @@ function familiaBlock(w: World) {
     ? `<p>Casad${w.sovereign.title === 'rainha' ? 'a' : 'o'} com <b>${esc(nome(f.conjuge.id))}</b> desde ${fmtDate(f.conjuge.desde)}. ${esc(cap(afetoTexto(w, f.conjuge.id)))}${f.brigados ? '. Vocês brigaram: uma tarde juntos resolve.' : '.'}</p>`
     : f?.namoro ? `<p>Namora <b>${esc(nome(f.namoro.id))}</b>${f.namoro.segredo ? ', em segredo' : ''}.</p>` : '<p>Ninguém ainda. Nas tardes do Salão, dá para cortejar alguém.</p>';
   const conhecidos = PRET_IDS.filter((id) => f?.afeto[id] !== undefined && id !== f?.conjuge?.id);
-  return `<section class="card"><h2>Coração</h2>${linhas}
-    ${conhecidos.length ? `<div class="rows">${conhecidos.map((id) => `<div class="row" role="text"><span>${esc(nome(id))}</span><b>${esc(afetoTexto(w, id))}</b></div>`).join('')}</div>` : ''}</section>`;
+  const filhos = f?.filhos ?? [];
+  const espera = f?.espera ? `<p>${f.espera.adocao ? 'Uma criança vem morar no castelo' : 'Um bebê a caminho'}: chega por volta de ${fmtDate(f.espera.ate)}.</p>` : '';
+  const prole = filhos.length ? `<h4>Filhos</h4><div class="rows">${filhos.map((c, i) => `<div class="row" role="text"><span>${esc(c.nome)}${i === 0 ? ' · herdeir' + (c.female ? 'a' : 'o') : ''}</span><b>${esc(fase(w, c))}${idadeDe(w, c) ? `, ${idadeDe(w, c)}` : ''}</b></div>`).join('')}</div>` : '';
+  return `<section class="card"><h2>Coração</h2>${linhas}${espera}${prole}
+    ${conhecidos.length ? `<h4>Quem você conhece</h4><div class="rows">${conhecidos.map((id) => `<div class="row" role="text"><span>${esc(nome(id))}</span><b>${esc(afetoTexto(w, id))}</b></div>`).join('')}</div>` : ''}</section>`;
 }
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 

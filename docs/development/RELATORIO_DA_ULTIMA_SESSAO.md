@@ -132,10 +132,14 @@ Duas semanas fora da capital, com um regente escolhido entre 4 pessoas (cada uma
 ## PR 3: namoro e casamento
 Seis pessoas para cortejar nas tardes (três alianças com casas, três amores de gente comum), cada uma admirando uma habilidade. Namoro assumido ou em segredo, pedido com chance mostrada, casamento com cerimônia, cônjuge que precisa de tempo. Cartão "Coração" no Quarto. Detalhes em `docs/systems/familia.md`. Testes: `tests/familia.test.ts` (7).
 
+## PR 4: filhos
+Casados e bem, um bebê é anunciado 9 meses antes (casal do mesmo sexo adota em 3 meses). O jogador escolhe quem cuida do parto, vendo o risco; parto difícil nunca mata. O bebê nasce, o jogador escolhe entre 3 nomes, o berço aparece no quarto até os 2 anos, e o primeiro filho é o herdeiro. Uma tarde por semana com os filhos ensina a habilidade em que o soberano é melhor. Testes: `tests/filhos.test.ts` (6).
+
 ## O que ainda não está bom
+- O berço no quarto é pequeno e parece um baú com manta; quem faz a arte pode deixá-lo mais claro.
 - As audiências continuam durante a viagem ("por carta"). Tirar o soberano da sala do trono mexeria na triagem e daria mágoa de quem ficou de fora, o que pune demais.
 - No começo do jogo as chances de ser reconhecido são baixas (6% a 11% com Faro 3). Sobem quando se repete o lugar. Calibrar jogando.
 - A ação usa uma "tarde", mas o texto fala de noite (igual ao estudo).
 
 ## Próximos PRs (ordem PROPOSTA)
-Filhos e berço no quarto, tramas da corte, fim do reinado e legado.
+Tramas da corte, fim do reinado e legado.

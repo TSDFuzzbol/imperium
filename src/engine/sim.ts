@@ -14,7 +14,7 @@ import { crisesMensal } from './systems/crises';
 import { conselhoMensal } from './systems/conselho';
 import { treasury } from './systems/treasury';
 import { viagemDiaria } from './systems/agenda';
-import { familiaMensal } from './systems/familia';
+import { familiaDiaria, familiaMensal } from './systems/familia';
 import { forget, introducePeople } from './systems/elenco';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
@@ -79,6 +79,7 @@ export function stepDay(w: World): boolean {
   if (isWeekStart(w.day) && w.day > 0) { closeWeek(w); makeDispatches(w); openWeek(w); }
   expireDispatches(w);
   viagemDiaria(w);
+  familiaDiaria(w);
   let cycled = false;
   if (isMonthEnd(w.day)) { monthly(w); cycled = true; fillWeek(w); }
   w.day += 1;
