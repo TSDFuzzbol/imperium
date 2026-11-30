@@ -21,11 +21,13 @@ export interface PersonData {
   lines: { first: string[]; good: string[]; bad: string[] };
   /** Como cobra quando ficou de fora da semana: {quem} vira quem foi recebido no lugar (com artigo). Sem isto, usa as frases formais. */
   passed?: string;
+  back?: string; // como a pessoa volta depois de ficar de fora uma vez, sem acusar ninguém (PROPOSTA)
 }
 
 export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   ulric: {
     id: 'ulric', name: 'Ulric Daskar', short: 'o Meia-Orelha', role: 'Capitão da guarnição de Rhovan', prov: 'rhovan', face: 'soldado', female: false, age: 47,
+    back: 'Fiquei de fora semana passada. Na fronteira a gente aprende a esperar, mas o soldo não espera.',
     group: 'exercito', wants: 'O soldo dos homens em dia', fears: 'Que os homens desertem para Karsk', links: ['vhalmar'],
     lines: {
       first: ['Majestade. Ulric Daskar, de Rhovan. A orelha que falta ficou do outro lado do Dorn.'],
@@ -35,6 +37,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   isaura: {
     id: 'isaura', name: 'Isaura Penhalva', short: 'a intendente', role: 'Intendente de Veyra', prov: 'veyra', face: 'intendente', female: true, age: 41,
+    back: 'Trouxe as mesmas contas da semana passada, Majestade. Só estão mais pesadas.',
     wants: 'Grão guardado antes de agosto', fears: 'Ser culpada pela fome', links: ['bento'],
     lines: {
       first: ['Isaura Penhalva, intendente de Veyra. Trago números, Majestade, e nenhum é bom.'],
@@ -44,6 +47,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   teseu: {
     id: 'teseu', name: 'Teseu Marravel', short: 'o armador', role: 'Mestre dos armadores de Altamar', prov: 'altamar', face: 'mercador', female: false, age: 52,
+    back: 'Os navios não esperam maré, mas eu esperei o senhor. Volto ao assunto.',
     group: 'casa:avarenne', wants: 'Tarifa menor no porto', fears: 'Ver os navios irem para outros portos', links: [],
     lines: {
       first: ['Teseu Marravel, de Altamar. Quarenta navios, Majestade, e metade deles parados.'],
@@ -53,6 +57,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   lisandro: {
     id: 'lisandro', name: 'Lisandro Quell', short: 'o banqueiro', role: 'Banqueiro da Liga Mercantil', prov: 'merovan', face: 'mercador', female: false, age: 58,
+    back: 'Não cobro juros pela espera, Majestade. Desta vez.',
     group: 'liga', wants: 'A Coroa devendo à Liga', fears: 'Perder os privilégios', links: ['otaviano'],
     lines: {
       first: ['Lisandro Quell, da Liga. Conheci Teodoro por trinta anos. Ele nunca recusou uma boa oferta.'],
@@ -62,6 +67,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   clemencia: {
     id: 'clemencia', name: 'Madre Clemência de Vey', short: 'a madre', role: 'Voz da Ordem da Fé na corte', prov: 'esteren', face: 'clerigo', female: true, age: 63,
+    back: 'A Ordem tem paciência, e eu também. Mas a paciência também é contada.',
     group: 'igreja', wants: 'A Ordem dentro do governo', fears: 'Um soberano sem unção fazendo leis', links: [],
     lines: {
       first: ['Clemência, do Mosteiro de Vey. Venho em nome dos que rezam, e eles não têm pressa nenhuma.'],
@@ -71,6 +77,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   otaviano: {
     id: 'otaviano', name: 'Otaviano Lume', short: 'o tesoureiro', role: 'Tesoureiro herdado de Teodoro III', prov: 'valtheris', face: 'tesoureiro', female: false, age: 60,
+    back: 'As contas que eu trouxe semana passada ainda estão aqui. Infelizmente, todas.',
     wants: 'Manter o cargo', fears: 'Que descubram as dívidas dele com a Liga', links: ['lisandro'],
     lines: {
       first: ['Otaviano Lume, tesoureiro. Servi Teodoro por vinte anos. As contas, Majestade, não perdoam ninguém.'],
@@ -80,6 +87,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   brasia: {
     id: 'brasia', name: 'Tia Brásia', short: 'a Tia Brásia', role: 'Cozinheira do castelo, amiga antiga', prov: 'valtheris', face: 'campones', female: true, age: 57,
+    back: 'Esquentei o caldo de novo. Senta, que agora é a minha vez.',
     group: 'povo:valtheris', rede: true, wants: 'Que o soberano não esqueça de onde veio', fears: 'Ser mandada embora do castelo', links: ['pardal', 'rosalva'],
     passed: 'Você recebeu {quem} e eu fiquei na porta com o caldo esfriando.',
     lines: {
@@ -90,6 +98,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   pardal: {
     id: 'pardal', name: 'Pardal', short: 'o Pardal', role: 'Menino de recados do castelo (Tomé)', prov: 'valtheris', face: 'campones', female: false, age: 12,
+    back: 'Voltei! O guarda disse que hoje eu entro.',
     rede: true, wants: 'Subir na vida', fears: 'Apanhar de um nobre', links: ['brasia'],
     passed: 'Eu vi {quem} entrar. Fiquei no corredor até o guarda me mandar embora.',
     lines: {
@@ -100,6 +109,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   rosalva: {
     id: 'rosalva', name: 'Rosalva', short: 'a Muda', role: 'Lavadeira do castelo, a que ouve tudo', prov: 'valtheris', face: 'campones', female: true, age: 38,
+    back: 'Esperei a semana inteira, Majestade. E enquanto esperava, ouvi coisas que o senhor vai querer saber.',
     rede: true, wants: 'Pagar o remédio da filha', fears: 'Ser pega escutando atrás das portas', links: ['brasia'],
     passed: 'Esperei atrás da porta enquanto {quem} falava. Ouvi tudo, aliás.',
     lines: {
@@ -110,6 +120,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   bento: {
     id: 'bento', name: 'Bento Cardo', short: 'o Bento de Três Moinhos', role: 'Camponês de Três Moinhos, em Veyra', prov: 'veyra', face: 'campones', female: false, age: 44,
+    back: 'Fiquei mais uns dias em Valtheris, dormindo no estábulo. Valeu a pena se o senhor me ouvir hoje.',
     group: 'povo:veyra', rede: true, wants: 'Que a aldeia coma no inverno', fears: 'A fome e o fiscal', links: ['isaura'],
     passed: 'Andei três dias até Valtheris, Majestade, e {quem} passou na minha frente.',
     lines: {
@@ -120,6 +131,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   vhalmar: {
     id: 'vhalmar', name: 'Duque Vhalmar Rhovar', short: 'o duque de Rhovan', role: 'Chefe da Casa Rhovar, que não veio à coroação', prov: 'rhovan', face: 'nobre', female: false, age: 55,
+    back: 'Um duque esperando na antessala. Em Rhovan vão rir disso por um ano. Vamos ao assunto.',
     group: 'casa:rhovar', wants: 'Autonomia militar para Rhovan', fears: 'Um plebeu mandando nos soldados dele', links: ['ulric'],
     lines: {
       first: ['Vhalmar Rhovar, duque de Rhovan. Não vim para me curvar. Vim para ver de perto quem Teodoro escolheu.'],
@@ -129,6 +141,7 @@ export const PEOPLE_DATA: Record<PersonId, PersonData> = {
   },
   ysolene: {
     id: 'ysolene', name: 'Dama Ysolène Vaelmont', short: 'a Dama Vaelmont', role: 'Chefe da Casa Vaelmont, a mais forte na corte', prov: 'valtheris', face: 'nobre', female: true, age: 46,
+    back: 'Esperar me deu tempo de pensar melhor no que vou pedir. O senhor vai gostar menos.',
     group: 'casa:vaelmont', wants: 'Influência sobre o soberano', fears: 'Ser trocada por gente de baixo', links: [],
     lines: {
       first: ['Ysolène Vaelmont. Minha casa serve a este trono há nove gerações, Majestade. Eu sirvo a quem souber usá-la.'],

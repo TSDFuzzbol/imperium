@@ -1,7 +1,7 @@
 import { RIVAIS, RIVAL_IDS } from '../data/rivais';
 
 /** Soldados que Teodoro tirou de Rhovan para a fronteira do rival, quando o rival não é Karsk (PROPOSTA). */
-const FRONTEIRA_MOVIDA = 3500;
+const FRONTEIRA_MOVIDA = 4500;
 import { GOOD_DATA, HOUSES, NEEDS, PROV_DATA, WAGE } from '../data/eldoria';
 import { fact, remember } from './core';
 import { seedRng, gauss } from './rng';

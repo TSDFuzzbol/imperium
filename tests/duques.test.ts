@@ -156,3 +156,21 @@ test('ficar de fora uma vez não vira cobrança pelo nome; a segunda vez vira, e
   w.day += 42; P.memory[0].day = w.day; P.said = [];
   assert.match(opener(w, 'teseu'), /Ulric Daskar/, 'a pausa não acabou');
 });
+
+// pedido do Tales (30/11/2026): as frases de volta de quem ficou de fora uma vez repetiam entre pessoas
+test('quem volta depois de ficar de fora uma vez fala com a própria voz, e cada um diferente', () => {
+  const w = fresh(4);
+  const first = new Set<string>();
+  for (const id of PEOPLE) {
+    w.people[id].memory = [{ id: `preterido:${id}`, day: w.day, label: 'x', weight: -4, other: id === 'ysolene' ? 'vhalmar' : 'ysolene' }];
+    w.people[id].met = 1; // a volta neutra vem uma visita sim, outra não
+    const o = opener(w, id);
+    assert.equal(o, PEOPLE_DATA[id].back, `${id}: ${o}`);
+    first.add(o);
+    w.people[id].met = 3; // na próxima volta, uma frase geral (a própria já foi dita)
+    const o2 = opener(w, id);
+    assert.ok(o2 && o2 !== o, `${id} repetiu: ${o2}`);
+    assert.doesNotMatch(o2, /\{quem\}/);
+  }
+  assert.equal(first.size, PEOPLE.length);
+});

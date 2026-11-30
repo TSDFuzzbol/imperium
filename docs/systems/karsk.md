@@ -24,7 +24,11 @@ Guarnição da província de fronteira (defesa percebida), inquietação das pro
 - **Ultimato:** pedido urgente (`rival:ultimato`). Resgate (25.000, pressão −0,2 e 10 meses de alívio), mobilizar (12.000, +1.500 soldados e moral na fronteira) ou recusar.
 - **Guerra:** uma batalha grande. Exército do rival 35–50% das tropas contra soldados × moral × 1,3 (o forte e o rio). Vitória: rival perde metade da força, pressão −0,75, memórias boas. Derrota: mortos, grão levado, até 15.000 de resgate, pressão −0,6, mágoa longa na província.
 
-Calibração com 3 anos e 30 sementes: quem paga e presenteia fica quase sempre entre vigia e exigência; quem recusa tudo enfrenta uma guerra a cada ano, mais ou menos.
+**Trégua (30/11/2026):** depois de uma guerra, por 12 meses a pressão não sobe (o rival se refaz). **Recrutamento:** a guarnição da fronteira com soldo em dia recruta 6% do que falta para 5.000 soldados por mês, tirando gente dos camponeses da província (Fio `recrutas:<província>`). Sem soldo, não recruta. **Fronteira armada por Teodoro:** quando o rival não é Karsk, 4.500 soldados (antes 3.500) saem de Rhovan para a fronteira dele.
+
+Calibração de 30/11/2026, 3 anos, 6 sementes, recusando tudo: 1 guerra em 3 anos, e a fronteira resistiu em todas (antes: 2 a 4 guerras, com a guarnição fora de Rhovan chegando a zero). Pagando e presenteando: nenhuma guerra, ameaça quase sempre entre vigia e exigência.
+
+Calibração antiga (29/11/2026) com 3 anos e 30 sementes: quem paga e presenteia fica quase sempre entre vigia e exigência; quem recusa tudo enfrenta uma guerra a cada ano, mais ou menos.
 ## 6. Entradas e saídas
 Saída: fatos `karsk`, `rival:degrau`, `rival:guerra`, `incursao`, `rival:tributo`, `rival:recusa`, `rival:mobilizar`; perdas na fronteira; pausa automática.
 ## 7. Interações

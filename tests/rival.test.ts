@@ -135,3 +135,26 @@ test('o português contrai a linha da fronteira: "do Dorn", "das Montanhas de Mo
   const w = fresh(seedFor('mordane'));
   assert.ok(!w.chronicle.some((c) => / de (o|as) /.test(c.title + ' ' + c.text)), 'sobrou "de o" ou "de as" na Crônica');
 });
+
+// equilíbrio (30/11/2026): quem recusava tudo tinha uma guerra por ano e a fronteira chegava a zero soldados
+test('depois da guerra vem um ano de trégua: a pressão não sobe nem com a fronteira fraca', () => {
+  const w = fresh(seedFor('theryn'));
+  w.karsk.pressure = 0.9; w.karsk.stage = 3;
+  karsk(w);
+  assert.equal(w.karsk.wars, 1);
+  const g = w.provinces.merovan.garrison;
+  let p = w.karsk.pressure!;
+  for (let m = 0; m < 11; m++) { g.soldiers = 300; g.morale = 0.3; karsk(w); assert.ok(w.karsk.pressure! <= p + 0.04, `mês ${m}: ${p} → ${w.karsk.pressure}`); p = w.karsk.pressure!; }
+});
+
+test('a fronteira com soldo em dia recruta gente da terra; sem soldo, não', () => {
+  const pago = fresh(seedFor('edria')), devendo = fresh(seedFor('edria'));
+  for (const w of [pago, devendo]) { w.provinces.veyra.garrison.soldiers = 1000; w.karsk.pressure = 0.1; }
+  devendo.provinces.veyra.garrison.monthsUnpaid = 2;
+  const camp = pago.provinces.veyra.strata.camponeses.pop;
+  karsk(pago); karsk(devendo);
+  assert.ok(pago.provinces.veyra.garrison.soldiers > 1000);
+  assert.ok(pago.provinces.veyra.strata.camponeses.pop < camp, 'recrutas não saíram da gente da terra');
+  assert.ok(pago.factIndex['recrutas:veyra']);
+  assert.ok(devendo.provinces.veyra.garrison.soldiers <= 1000);
+});

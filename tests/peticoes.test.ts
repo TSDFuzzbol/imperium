@@ -7,7 +7,9 @@ import { issue } from '../src/engine/decrees';
 import { SLOTS, weekDispatches } from '../src/engine/systems/triagem';
 import { lowerHumor } from '../src/engine/systems/people';
 import type { ProvId, World } from '../src/engine/types';
-import { PETICOES } from '../src/data/peticoes';
+import { CONTEXTO, PETICOES } from '../src/data/peticoes';
+import { PROV_DATA } from '../src/data/eldoria';
+import { peticaoSpecs, situacoes } from '../src/engine/systems/peticoes';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
 function playYear(w: World, days = 365) {
@@ -62,4 +64,39 @@ test('responder uma petição muda o humor da província e deixa Fio', () => {
 test('as petições não mexem no sorteio do mundo e repetem com a mesma semente', () => {
   const run = () => { const w = fresh(12); playYear(w, 120); return JSON.stringify([w.rng, w.dispatches.filter((d) => d.topic?.startsWith('peticao:')).map((d) => [d.topic, d.title])]); };
   assert.equal(run(), run());
+});
+
+// pedido do Tales (30/11/2026): o texto das petições muda com a situação da província
+test('fome numa província traz a mãe pedindo pão de lá, e o romeiro "o pão não faltou" não vem de lá', () => {
+  const w = fresh(7);
+  for (let i = 0; i < 20; i++) stepDay(w);
+  for (const id of Object.keys(w.provinces) as ProvId[]) w.provinces[id].strata.camponeses.hunger = 0;
+  w.provinces.esteren.strata.camponeses.hunger = 0.2;
+  assert.deepEqual(situacoes(w, 'esteren').includes('fome'), true);
+  let mae = false;
+  for (let wk = 0; wk < 12; wk++) {
+    w.day += 7;
+    const specs = peticaoSpecs(w);
+    const m = specs.find((s) => s.topic!.startsWith('peticao:maefome:'));
+    if (m) { mae = true; assert.equal(m.target, 'esteren'); assert.ok(specs.indexOf(m) < 2, 'caso de situação não veio na frente'); }
+    assert.ok(!specs.some((s) => s.topic === 'peticao:promessa:esteren'), 'romeiro agradecendo o pão numa província com fome');
+  }
+  assert.ok(mae, 'a mãe nunca veio em 12 semanas');
+});
+
+test('metade das petições de uma província em situação traz uma frase sobre ela, com o nome certo', () => {
+  const w = fresh(3);
+  for (let i = 0; i < 20; i++) stepDay(w);
+  for (const id of Object.keys(w.provinces) as ProvId[]) w.provinces[id].price.grao = 2; // pão caro em todo lugar
+  let com = 0, total = 0;
+  for (let wk = 0; wk < 20; wk++) {
+    w.day += 7;
+    for (const s of peticaoSpecs(w)) {
+      if (PETICOES.find((p) => s.topic!.startsWith(`peticao:${p.id}:`))?.quando) continue;
+      total++;
+      if (CONTEXTO.caro.some((c) => s.text!.includes(c.replace('{prov}', PROV_DATA[s.target as ProvId].name)))) com++;
+      assert.doesNotMatch(s.text!, /\{(prov|rival|linha|tropa|nome)\}/);
+    }
+  }
+  assert.ok(com / total > 0.3 && com / total < 0.7, `${com} de ${total}`);
 });

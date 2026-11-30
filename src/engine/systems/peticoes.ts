@@ -1,17 +1,24 @@
 // Petições do povo (PROPOSTA de 29/11/2026). Com 5 lugares por semana, o elenco e os pedidos do mundo
 // não enchiam a sala. As petições são casos pequenos de gente comum, com nome e província.
 // Sem sorteio do mundo: a escolha vem de um hash da semente e da semana, para não mexer no clima nem em Karsk.
-import { NOMES, PETICOES, SOBRENOMES, type Peticao } from '../../data/peticoes';
+import { CONTEXTO, NOMES, PETICOES, SOBRENOMES, type Peticao, type Situacao } from '../../data/peticoes';
+import { deLinha } from '../../data/rivais';
 import { PROV_DATA } from '../../data/eldoria';
 import { chron, fact, remember } from '../core';
 import { PROVS } from '../types';
 import type { GroupId, ProvId, World } from '../types';
 import { GESTURES, forSovereign } from './elenco';
+import { rivalOf, stageOf } from './karsk';
+import { lowerHumor } from './people';
 import type { Spec } from './mundo';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const POVO_DECAY = 0.1; // quanto a lembrança do povo enfraquece por mês
 const MESMO_CASO = 21; // dias até o mesmo tipo de caso voltar, em qualquer província (para não repetir)
+const SITUACAO_POR_SEMANA = 2; // casos de situação (pão caro, saque...) que passam na frente por semana
+const SITUACAO_PAUSA = 56; // dias até o mesmo caso de situação voltar (são fortes e cansam se repetem)
+const FOME = 0.05, PRECO_CARO = 1.35, IRADO = -30, FARTO_HUMOR = 15, FARTO_COBERTURA = 6; // limiares das situações
+const SAQUE_PESO = -5; // mágoa de saque ainda viva na província
 
 /** Hash inteiro simples e estável (não usa o RNG do mundo). */
 function hash(...xs: number[]) {
@@ -22,30 +29,66 @@ function hash(...xs: number[]) {
   }
   return h >>> 0;
 }
-const fill = (s: string, nome: string, prov: ProvId) => s.replace(/\{nome\}/g, nome).replace(/\{prov\}/g, PROV_DATA[prov].name);
+const fill = (w: World, s: string, nome: string, prov: ProvId) => {
+  const rv = rivalOf(w);
+  return s.replace(/\{nome\}/g, nome).replace(/\{prov\}/g, PROV_DATA[prov].name)
+    .replace(/\{rival\}/g, rv.name).replace(/\{linha\}/g, deLinha(rv)).replace(/\{tropa\}/g, rv.tropa);
+};
 
-/** As petições que poderiam chegar nesta semana, na ordem (mais do que cabem: as que descansam ficam de fora). */
+/** As situações em que a província está agora, da mais forte para a mais fraca. */
+export function situacoes(w: World, prov: ProvId): Situacao[] {
+  const p = w.provinces[prov];
+  const out: Situacao[] = [];
+  if (p.grievances.some((g) => g.id === 'saque' && g.weight <= SAQUE_PESO)) out.push('saque');
+  if (p.strata.camponeses.hunger >= FOME) out.push('fome');
+  if (p.price.grao >= PRECO_CARO) out.push('caro');
+  if (p.garrison.monthsUnpaid >= 1 && p.garrison.soldiers > 0) out.push('soldo');
+  if (prov === rivalOf(w).border && stageOf(w) >= 1) out.push('fronteira');
+  if (lowerHumor(p) <= IRADO) out.push('irado');
+  if (!out.length && lowerHumor(p) >= FARTO_HUMOR && p.stock.grao >= p.demandAvg.grao * FARTO_COBERTURA) out.push('farto');
+  return out;
+}
+
+/** As petições que poderiam chegar nesta semana, na ordem (mais do que cabem: as que descansam ficam de fora).
+ *  Primeiro, até 2 casos que só existem por causa da situação de uma província (pão caro, saque...). */
 export function peticaoSpecs(w: World): Spec[] {
   const week = Math.floor(w.day / 7);
+  const sit = Object.fromEntries(PROVS.map((id) => [id, situacoes(w, id)])) as Record<ProvId, Situacao[]>;
+  const descansa = (p: Peticao) => w.dispatches.some((d) => d.topic?.startsWith(`peticao:${p.id}:`) && w.day - d.day < (p.quando ? SITUACAO_PAUSA : MESMO_CASO));
+  const nomeK = (k: number) => `${NOMES[hash(w.seed, week, k, 3) % NOMES.length]} ${SOBRENOMES[hash(w.seed, week, k, 4) % SOBRENOMES.length]}`;
   const out: Spec[] = [];
   const used = new Set<string>();
-  for (let k = 0; out.length < PETICOES.length && k < PETICOES.length * 4; k++) {
-    const p = PETICOES[hash(w.seed, week, k, 1) % PETICOES.length];
-    if (used.has(p.id)) continue;
-    if (w.dispatches.some((d) => d.topic?.startsWith(`peticao:${p.id}:`) && w.day - d.day < MESMO_CASO)) continue;
+  // 1) casos de situação
+  for (let k = 0; k < PETICOES.length && out.length < SITUACAO_POR_SEMANA; k++) {
+    const p = PETICOES[hash(w.seed, week, k, 5) % PETICOES.length];
+    if (!p.quando || used.has(p.id) || descansa(p)) continue;
+    const start = hash(w.seed, week, k, 6) % PROVS.length;
+    const prov = [...PROVS.slice(start), ...PROVS.slice(0, start)].find((id) => sit[id].includes(p.quando!));
+    if (!prov) continue;
     used.add(p.id);
+    out.push(spec(w, p, prov, nomeK(100 + k), null));
+  }
+  // 2) casos de sempre, com uma frase sobre a província quando ela está numa situação
+  for (let k = 0; k < PETICOES.length * 4; k++) {
+    const p = PETICOES[hash(w.seed, week, k, 1) % PETICOES.length];
+    if (p.quando || used.has(p.id) || descansa(p)) continue;
     const prov = PROVS[hash(w.seed, week, k, 2) % PROVS.length];
-    const nome = `${NOMES[hash(w.seed, week, k, 3) % NOMES.length]} ${SOBRENOMES[hash(w.seed, week, k, 4) % SOBRENOMES.length]}`;
-    out.push(spec(p, prov, nome));
+    if (p.nao?.some((s) => sit[prov].includes(s))) continue;
+    used.add(p.id);
+    const s0 = sit[prov][0];
+    const h = hash(w.seed, week, k, 7); // metade das vezes a pessoa fala só do caso dela
+    out.push(spec(w, p, prov, nomeK(k), s0 && h % 2 ? CONTEXTO[s0][(h >>> 1) % CONTEXTO[s0].length] : null));
   }
   return out;
 }
 
-function spec(p: Peticao, prov: ProvId, nome: string): Spec {
+function spec(w: World, p: Peticao, prov: ProvId, nome: string, extra: string | null): Spec {
+  let text = fill(w, p.text, nome, prov);
+  if (extra) text = text.replace(/"$/, ` ${fill(w, extra, nome, prov)}"`);
   return {
     severity: 0, topic: `peticao:${p.id}:${prov}`, target: prov, petitioner: nome,
     who: p.who, face: p.face, prov, group: `povo:${prov}` as GroupId, urgent: false,
-    title: fill(p.title, nome, prov), text: fill(p.text, nome, prov),
+    title: fill(w, p.title, nome, prov), text,
     options: [
       ...p.options.map((o, i) => ({ label: o.label, decree: { verb: 'gesto' as const, dispatch: '', gesture: `peticao:${p.id}:${i}` } })),
       { label: 'Mandar dizer que não pode agora', decree: { verb: 'esperar' as const, dispatch: '' } },
@@ -60,7 +103,7 @@ for (const p of PETICOES) p.options.forEach((o, i) => {
     apply: (w, d) => {
       const prov = d.target as ProvId;
       const nome = d.petitioner ?? 'Alguém';
-      const f = fact(w, `peticao:${p.id}:${prov}`, fill(p.title, nome, prov), [
+      const f = fact(w, `peticao:${p.id}:${prov}`, fill(w, p.title, nome, prov), [
         { label: o.label },
         ...(o.cost ? [{ label: 'Saiu do cofre', amount: -o.cost }] : []),
         { label: `O povo de ${PROV_DATA[prov].name} lembra: ${o.povoLabel.charAt(0).toLowerCase()}${o.povoLabel.slice(1)}`, amount: o.povo },
@@ -69,7 +112,7 @@ for (const p of PETICOES) p.options.forEach((o, i) => {
       if (o.grain) w.granary = Math.max(0, w.granary + o.grain);
       remember(w.provinces[prov].grievances, { id: `peticao:${p.id}`, label: o.povoLabel, weight: o.povo, decay: POVO_DECAY, strata: ['camponeses', 'artesaos'], fact: f });
       for (const [g, label, weight] of o.groups ?? []) if (w.groups[g]) remember(w.groups[g].memory, { id: `peticao:${p.id}`, label, weight, decay: POVO_DECAY, strata: [], fact: f });
-      if (o.chron) chron(w, { kind: 'reinado', weight: 1, fact: f, prov, title: fill(p.title, nome, prov), text: forSovereign(w, fill(o.chron, nome, prov)) });
+      if (o.chron) chron(w, { kind: 'reinado', weight: 1, fact: f, prov, title: fill(w, p.title, nome, prov), text: forSovereign(w, fill(w, o.chron, nome, prov)) });
     },
   };
 });
