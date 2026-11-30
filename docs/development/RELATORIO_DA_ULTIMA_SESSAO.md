@@ -80,3 +80,21 @@ Consertos achados jogando um ano de novo:
 - **Rival que cresce** (PR seguinte): a ameaça tem 5 degraus (vigia, exigência, escaramuças, ultimato, guerra) e sobe com a fraqueza de Eldoria; cai com guarnição forte, tributo e depois de uma guerra. Enviado e ultimato pedem audiência com escolhas (tributo, presentes, recusa, resgate, mobilizar). As tropas do rival agora têm limite (corrige a falha de 150 a 340 mil soldados). Nova ambição "Paz pela força na fronteira". Linha do rival no Salão. Spec em `docs/systems/karsk.md`. Testes: 6 novos em `tests/rival.test.ts`.
 - Ainda não está bom no rival: quem recusa tudo enfrenta guerra mais ou menos uma vez por ano, e fora de Rhovan a guarnição costuma perder. Calibração PROPOSTA, precisa de mais partidas jogadas.
 - Visto nas capturas em 360×640: na barra de cima, a dívida e o celeiro encostam um no outro quando os números são grandes ("780.00016.000"). Já existia; fica para a thread de arte ou um PR de polimento.
+
+---
+
+# Thread "Achar o que falta no núcleo do jogo" · branch `claude/project-thread-59sqjj`
+
+## Pedido do Tales (30/11/2026)
+Depois do diagnóstico "o rei nunca toma a iniciativa", ele escolheu os 3 caminhos: **agenda do rei**, **crises com rosto** e **conselho que discute**, nessa ordem, em PRs separados.
+
+## PR 1: a agenda do rei
+- 3 tardes por semana, além das 5 audiências da manhã: visitar uma província (2 tardes), aparecer na praça, conversar a sós, mandar o Pardal investigar, estudar à noite. Detalhes em `docs/systems/agenda.md`.
+- Tudo mexe em estado que outros sistemas usam: humor e memória do povo, estima do elenco, relatório visto, segredo do tesoureiro, estimativa do rival, habilidades.
+- Tela: bloco "Suas tardes" no Salão, com atalho logo abaixo da linha da semana. Tutorial ganhou "Suas tardes".
+- Testes: `tests/agenda.test.ts` (7). Jogado na tela por 26 semanas com as 5 ações.
+- Consertos achados jogando: a semana da agenda virava um dia antes da sala do trono (agora usa a mesma); falas repetidas (agora variam); "Faltam 1 noite"; nome da Dama sem artigo; aspas dentro de aspas.
+
+## O que ainda não está bom
+- A viagem é instantânea: o soberano não sai da capital.
+- Conversar a sós com a mesma pessoa toda semana ainda rende +1 de estima; dá para "farmar" devagar.

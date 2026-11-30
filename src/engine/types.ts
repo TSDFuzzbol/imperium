@@ -1,4 +1,5 @@
 import type { RngState } from './rng';
+import type { AcaoId, AgendaState } from './systems/agenda';
 
 export const GOODS = ['grao', 'sal', 'la', 'tecido', 'ferro', 'madeira'] as const;
 export type GoodId = (typeof GOODS)[number];
@@ -141,7 +142,8 @@ export type Decree =
   | { verb: 'persuadir'; dispatch: string; check: string }
   | { verb: 'adiar'; dispatch: string }
   | { verb: 'dispensar'; dispatch: string }
-  | { verb: 'gesto'; dispatch: string; gesture: string };
+  | { verb: 'gesto'; dispatch: string; gesture: string }
+  | { verb: 'agenda'; acao: AcaoId; alvo?: string };
 
 export interface Command {
   day: number;
@@ -309,6 +311,10 @@ export interface World {
   flows: { a: ProvId | 'mar'; b: ProvId | 'mar'; g: GoodId; qty: number }[];
   /** O elenco: gente com nome que lembra o que o soberano fez (versão 2 do save). */
   people: Record<PersonId, Person>;
+  /** A agenda do rei: as tardes da semana (campo opcional: saves antigos não têm). */
+  agenda?: AgendaState;
+  /** O que aconteceu na última ação da agenda, para a tela mostrar. */
+  lastAgenda?: { day: number; acao: AcaoId; text: string };
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };
 }

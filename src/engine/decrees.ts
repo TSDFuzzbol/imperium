@@ -8,6 +8,7 @@ import { fmt } from './systems/economy';
 import { runCheck } from './skills';
 import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from './systems/elenco';
 import { canReceive, fillWeek, receive } from './systems/triagem';
+import { ACOES, agir } from './systems/agenda';
 
 const dist: Record<string, number> = {};
 function shortest(a: ProvId, b: ProvId): number {
@@ -66,6 +67,7 @@ export function describe(d: Decree): string {
     case 'adiar': return 'Adiar a audiência';
     case 'dispensar': return 'Dispensar a audiência';
     case 'gesto': return 'Responder pessoalmente';
+    case 'agenda': return ACOES[d.acao]?.nome ?? 'Uma tarde do soberano';
   }
 }
 
@@ -125,6 +127,11 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
 function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
   const d = cmd.decree;
   w.log.push({ ...cmd, day: w.day });
+  if (d.verb === 'agenda') {
+    const e = agir(w, d.acao, d.alvo);
+    if (e) w.log.pop();
+    return e;
+  }
   if (d.verb === 'persuadir') {
     w.log.pop();
     const e = runCheck(w, d.dispatch, d.check);
