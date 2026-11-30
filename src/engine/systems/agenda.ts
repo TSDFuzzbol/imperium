@@ -1,0 +1,312 @@
+// A agenda do rei (direção CONFIRMADA pelo Tales em 30/11/2026: "quero o 1 2 e 3"; ações e números são PROPOSTA).
+// As audiências são de manhã. As tardes da semana são do soberano: ele escolhe o que fazer com elas.
+// É assim que o rei toma a iniciativa: ir ver uma província, aparecer na praça, chamar alguém para conversar,
+// mandar a rede dos de baixo descobrir algo, estudar à noite. Cada ação lê e escreve estado que outros sistemas usam.
+// Só regras: a tela lê `tardesLivres`, `acoes` e `alvos`, e emite o decreto { verb: 'agenda' }.
+import { PROV_DATA } from '../../data/eldoria';
+import { PEOPLE_DATA } from '../../data/elenco';
+import { chron, clamp, fact, remember } from '../core';
+import { rand, talkRng } from '../rng';
+import { chanceOf, SKILL_DATA, SKILL_MAX, skillOf, baseSkills } from '../skills';
+import { PROVS, SKILLS } from '../types';
+import type { CheckResult, GroupId, PersonId, ProvId, SkillId, World } from '../types';
+import { disposition, gone, knows, lembrar, quem, SECRET_OTAVIANO } from './elenco';
+import { lowerHumor, lowerHunger, totalPop } from './people';
+import { groupName, RUNG_NAMES } from './politics';
+import { rivalOf } from './karsk';
+import { fmt } from './economy';
+
+// ---------- calibração (todas PROPOSTA) ----------
+export const TARDES = 3; // tardes livres por semana (as audiências ficam nas manhãs)
+const VISITA_TARDES = 2; // ir e voltar de uma província come duas tardes
+const VISITA_PESO = 8; // humor do povo da província visitada (some aos poucos)
+const VISITA_DE_NOVO = 60; // dias: voltar antes disso vale um terço
+const PRACA_DC = 9;
+const CONVERSA_PESO = 4; // estima de quem foi chamado a sós
+const CONVERSA_DE_NOVO = 30; // dias: chamar de novo antes disso vale pouco
+const CONFIA = 6; // estima a partir da qual a Muda conta o que ouviu (uma conversa só não basta)
+const INVESTIGAR_DC = 9; // Teia
+const estudoPreciso = (nivel: number) => nivel * 2; // noites de estudo para subir um ponto (do 2 para o 3: 4 noites)
+
+export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar';
+
+export interface AgendaState {
+  week: number;
+  used: number;
+  feitos: string[]; // ações feitas nesta semana (acao ou acao:alvo)
+  estudo?: Partial<Record<SkillId, number>>;
+  visitas?: Partial<Record<ProvId, number>>; // último dia em que esteve lá
+  conversas?: Partial<Record<PersonId, number>>; // último dia de conversa a sós
+}
+
+export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string }> = {
+  visitar: { nome: 'Visitar uma província', tardes: VISITA_TARDES, texto: 'Ver com os próprios olhos. O povo de lá não esquece um soberano que aparece.' },
+  praca: { nome: 'Aparecer na praça de Valtheris', tardes: 1, texto: 'Falar com a capital sem intermediários. Pode dar muito certo, ou não.' },
+  conversa: { nome: 'Conversar a sós com alguém', tardes: 1, texto: 'Sem corte em volta, as pessoas contam o que querem e o que temem.' },
+  investigar: { nome: 'Mandar o Pardal descobrir algo', tardes: 1, texto: 'A rede dos de baixo ouve o que os nobres não dizem na sua frente.' },
+  estudar: { nome: 'Estudar à noite', tardes: 1, texto: 'Ler, praticar, perguntar. Um soberano também aprende a ser soberano.' },
+};
+
+/** Estado da agenda nesta semana (cria ou vira a semana sem mudar o mundo se não for preciso). */
+export function agendaDe(w: World): AgendaState {
+  const wk = w.week.index; // a mesma semana da sala do trono
+  const a = w.agenda ?? { week: wk, used: 0, feitos: [] };
+  if (a.week !== wk) { a.week = wk; a.used = 0; a.feitos = []; }
+  w.agenda = a;
+  return a;
+}
+export function tardesLivres(w: World) {
+  const a = w.agenda;
+  if (!a || a.week !== w.week.index) return TARDES;
+  return Math.max(0, TARDES - a.used);
+}
+
+// ---------- quem e o quê ----------
+/** Quem está na corte e pode ser chamado a sós. */
+const NA_CORTE: PersonId[] = ['otaviano', 'brasia', 'pardal', 'rosalva', 'ysolene', 'clemencia', 'lisandro'];
+export function naCorte(w: World): PersonId[] {
+  const out = NA_CORTE.filter((id) => !gone(w, id));
+  if (w.groups['casa:rhovar']?.present) out.push('vhalmar');
+  return out;
+}
+export type Investigacao = 'tesoureiro' | 'fronteira' | 'inimigos';
+export function investigacoes(w: World): Investigacao[] {
+  const out: Investigacao[] = [];
+  if (!knows(w, SECRET_OTAVIANO) && !gone(w, 'otaviano')) out.push('tesoureiro');
+  out.push('fronteira', 'inimigos');
+  return out;
+}
+export const INVESTIGAR_NOME: Record<Investigacao, string> = { tesoureiro: 'As contas do tesoureiro', fronteira: 'Quantos homens há do outro lado', inimigos: 'Quem fala mal de você' };
+
+/** O que pode ir no alvo de cada ação, com uma linha que ajuda a escolher. */
+export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica: string }[] {
+  const a = agendaDe(w);
+  switch (acao) {
+    case 'visitar': return PROVS.filter((p) => p !== 'valtheris').map((p) => {
+      // a dica vem do último relatório que chegou, não da verdade: o soberano só sabe o que lhe contaram
+      const r = w.reports[p];
+      const dica = (a.visitas?.[p] ?? -1e9) > w.day - VISITA_DE_NOVO ? 'você esteve lá há pouco'
+        : !r ? 'sem notícias' : r.hunger > 0.05 ? 'dizem que há fome' : r.unrest === 'motins' || r.unrest === 'revolta' ? 'dizem que há motins' : r.humor < 0 ? 'povo descontente' : 'calmo, pelo que se sabe';
+      return { id: p, nome: PROV_DATA[p].name, dica };
+    });
+    case 'conversa': return naCorte(w).map((id) => ({ id, nome: PEOPLE_DATA[id].name, dica: (a.conversas?.[id] ?? -1e9) > w.day - CONVERSA_DE_NOVO ? 'conversaram há pouco' : PEOPLE_DATA[id].role }));
+    case 'investigar': return investigacoes(w).map((id) => ({ id, nome: INVESTIGAR_NOME[id], dica: `Teia · ${Math.round(chanceInvestigar(w) * 100)}%` }));
+    case 'estudar': return SKILLS.filter((k) => skillOf(w, k) < SKILL_MAX).map((k) => ({ id: k, nome: SKILL_DATA[k].name, dica: `${a.estudo?.[k] ?? 0} de ${estudoPreciso(skillOf(w, k))} noites para o próximo ponto` }));
+    default: return [];
+  }
+}
+export function chancePraca(w: World) { return chanceOf(skillOf(w, 'encanto'), modPovo(w, 'valtheris'), PRACA_DC); }
+export function chanceInvestigar(w: World) { return chanceOf(skillOf(w, 'teia'), clamp(Math.round(disposition(w, 'pardal') / 6), -2, 2), INVESTIGAR_DC); }
+const modPovo = (w: World, p: ProvId) => clamp(Math.round((w.groups[`povo:${p}`]?.acceptance ?? 0) / 25), -3, 3);
+
+/** Motivo para não poder abrir esta ação agora (antes de escolher o alvo), ou null. */
+export function bloqueio(w: World, acao: AcaoId): string | null {
+  const e = podeAgir(w, acao, acao === 'praca' ? undefined : alvos(w, acao)[0]?.id);
+  return e === 'Vocês já conversaram esta semana.' ? null : e;
+}
+/** Motivo para não poder fazer a ação agora, ou null. */
+export function podeAgir(w: World, acao: AcaoId, alvo?: string): string | null {
+  const def = ACOES[acao];
+  if (!def) return 'Essa ação não existe.';
+  const livres = tardesLivres(w);
+  if (livres < def.tardes) return livres ? `Isso pede ${def.tardes} tardes, e sobrou ${livres === 1 ? 'uma' : livres}.` : 'As tardes desta semana já estão tomadas. A semana vira logo.';
+  const a = w.agenda && w.agenda.week === w.week.index ? w.agenda : null;
+  const feito = (k: string) => a?.feitos.includes(k);
+  if (acao === 'visitar' && feito('visitar')) return 'Uma viagem por semana já é muito para a comitiva.';
+  if (acao === 'praca' && feito('praca')) return 'Você já apareceu na praça esta semana.';
+  if (acao === 'estudar' && feito('estudar')) return 'Você já passou uma noite nos livros esta semana.';
+  if (acao === 'investigar' && feito('investigar')) return 'O Pardal só tem duas pernas. Uma investigação por semana.';
+  if (acao !== 'praca' && !alvos(w, acao).length) return acao === 'estudar' ? 'Não há mais o que aprender nos livros.' : 'Não há ninguém para isso agora.';
+  if (acao !== 'praca' && !alvo) return 'Falta escolher.';
+  if (alvo && acao !== 'praca' && !alvos(w, acao).some((x) => x.id === alvo)) return 'Isso não está ao alcance agora.';
+  if (acao === 'conversa' && feito(`conversa:${alvo}`)) return 'Vocês já conversaram esta semana.';
+  return null;
+}
+
+// ---------- fazer ----------
+const roll2d6 = (w: World) => 1 + Math.floor(rand(w.rng) * 6) + 1 + Math.floor(rand(w.rng) * 6);
+const passa = (w: World, skill: SkillId, mod: number, dc: number) => { const r = roll2d6(w); return r === 12 || (r !== 2 && r + skillOf(w, skill) + mod >= dc); };
+/** Uma das falas, pelo sorteio de apresentação (não mexe no clima nem na colheita). */
+const uma = (w: World, xs: string[]) => xs[Math.floor(rand(talkRng(w)) * xs.length)];
+/** "a Ordem da Fé", "a Casa Merrow", "o Exército", "o povo de Veyra". */
+const oGrupo = (id: string) => id === 'exercito' ? 'o Exército' : id.startsWith('povo:') ? `o povo de ${PROV_DATA[id.slice(5) as ProvId].name}` : `a ${groupName(id)}`;
+const Cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+const ppl = (w: World): string => (w.sovereign.title === 'rainha' ? 'a rainha' : 'o rei');
+const groupMem = (w: World, g: GroupId, id: string, label: string, weight: number, f?: string) => { if (w.groups[g]) remember(w.groups[g].memory, { id, label, weight, decay: 0.12, strata: [], fact: f }); };
+
+/** O resultado de uma ação: o texto para a tela e, se teve teste, o resultado do teste. */
+export interface Feito { text: string; check?: CheckResult }
+
+/** Faz a ação. Retorna o erro, ou null. O texto do que aconteceu fica em `w.lastAgenda`. Chamado por issue(). */
+export function agir(w: World, acao: AcaoId, alvo?: string): string | null {
+  const err = podeAgir(w, acao, alvo);
+  if (err) return err;
+  const a = agendaDe(w);
+  a.used += ACOES[acao].tardes;
+  a.feitos.push(acao, ...(alvo ? [`${acao}:${alvo}`] : []));
+  const r = FAZER[acao](w, a, alvo as string);
+  w.lastAgenda = { day: w.day, acao, text: r.text };
+  if (r.check) w.lastCheck = r.check;
+  return null;
+}
+
+const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> = {
+  visitar: (w, a, alvo) => {
+    const p = alvo as ProvId, pr = w.provinces[p], nome = PROV_DATA[p].name;
+    const recente = (a.visitas?.[p] ?? -1e9) > w.day - VISITA_DE_NOVO;
+    const peso = recente ? Math.round(VISITA_PESO / 3) : VISITA_PESO;
+    (a.visitas ??= {})[p] = w.day;
+    const fome = lowerHunger(pr), hum = lowerHumor(pr);
+    const f = fact(w, `visita:${p}`, `${ppl(w).replace(/^./, (c) => c.toUpperCase())} esteve em ${nome}`, [
+      { label: recente ? 'Voltou pouco depois da última visita: o efeito é menor' : 'Primeira visita em muito tempo', amount: peso },
+      { label: `Fome que ${ppl(w)} viu com os próprios olhos: ${Math.round(fome * 100)}%` },
+      { label: `Humor do povo: ${Math.round(hum)}` },
+    ], { value: peso, unit: 'humor', source: 'você mesmo' });
+    remember(pr.grievances, { id: 'visita', label: 'O soberano veio em pessoa', weight: peso, decay: 0.15, strata: ['camponeses', 'artesaos', 'mercadores'], fact: f });
+    groupMem(w, `povo:${p}`, 'visita', 'O soberano veio nos ver', Math.ceil(peso / 2), f);
+    // o que se vê de perto não tem erro de relatório
+    w.reports[p] = {
+      prov: p, madeDay: w.day, arrives: w.day, source: 'o que você mesmo viu', certainty: 'visto',
+      pop: totalPop(pr), hunger: fome, humor: hum, grainStock: pr.stock.grao, grainMonths: pr.stock.grao / Math.max(1, pr.demandAvg.grao),
+      grainPrice: pr.price.grao, unrest: pr.unrest, soldiers: pr.garrison.soldiers, morale: pr.garrison.morale,
+      facts: { ...(w.reports[p]?.facts ?? {}), visita: f },
+    };
+    if (pr.garrison.soldiers > 0) pr.garrison.morale = clamp(pr.garrison.morale + (recente ? 0.01 : 0.03), 0.05, 1);
+    for (const id of Object.keys(PEOPLE_DATA) as PersonId[]) {
+      if (PEOPLE_DATA[id].prov !== p || gone(w, id) || recente) continue;
+      lembrar(w, id, { id: `visita:${p}`, label: `Você veio a ${nome} em pessoa`, weight: 4 }, false);
+    }
+    const preco = pr.price.grao.toFixed(2).replace('.', ',');
+    const viu = fome > 0.05
+      ? uma(w, [
+        `Você viu filas na porta das igrejas e crianças magras demais. O grão custa ${preco} a saca, e ${Math.round(fome * 100)}% dos camponeses não comem o bastante.`,
+        `Numa aldeia perto da estrada, uma mulher mostrou a panela vazia sem dizer nada. O grão custa ${preco} a saca. ${Math.round(fome * 100)}% dos camponeses passam fome.`,
+        `Os padeiros de ${nome} fecham ao meio-dia: acaba a farinha. O grão custa ${preco} a saca, e ${Math.round(fome * 100)}% dos camponeses comem menos do que precisam.`,
+      ])
+      : pr.unrest === 'motins' || pr.unrest === 'revolta' ? uma(w, [
+        'Você viu portas fechadas e homens armados de pau nas esquinas. A cidade parou para ver você passar, sem aplaudir.',
+        'Alguém tinha pichado um insulto no muro da igreja. A guarda quis apagar antes de você ver. Você viu.',
+      ])
+      : hum < 0 ? uma(w, [
+        'O povo veio ver você passar, mas de braços cruzados. Ninguém jogou flor, ninguém jogou pedra.',
+        'Na feira, os mercadores pararam de gritar o preço quando a comitiva passou. Voltaram a gritar logo depois.',
+        'Um velho perguntou, alto, se o soberano tinha vindo cobrar imposto. Ninguém riu.',
+      ])
+      : uma(w, [
+        'O povo saiu às ruas. Uma velha tocou na sua capa e disse que nunca tinha visto um soberano de perto.',
+        'As crianças correram atrás da comitiva até a ponte. Um ferreiro ofereceu cerveja, e você aceitou.',
+        'Na praça, tocaram música de festa. Ninguém tinha avisado que você vinha, e mesmo assim tinha bandeira.',
+      ]);
+    const text = `${recente ? `Você voltou a ${nome}. Desta vez, menos gente na estrada para ver.` : `A comitiva levou duas tardes até ${nome} e de volta.`} ${viu}`;
+    chron(w, { kind: 'reinado', weight: 2, prov: p, fact: f, title: `${ppl(w).replace(/^./, (c) => c.toUpperCase())} em ${nome}`, text });
+    return { text };
+  },
+
+  praca: (w) => {
+    const chance = chancePraca(w), ok = passa(w, 'encanto', modPovo(w, 'valtheris'), PRACA_DC);
+    const peso = ok ? 6 : -3;
+    const f = fact(w, 'praca', `Na praça de Valtheris: ${ok ? 'aplausos' : 'vaias'}`, [
+      { label: `Encanto: ${skillOf(w, 'encanto')}` }, { label: `Dificuldade: ${PRACA_DC}` }, { label: `Chance: ${Math.round(chance * 100)}%` },
+    ], { value: peso, unit: 'humor', source: 'você mesmo' });
+    remember(w.provinces.valtheris.grievances, { id: 'praca', label: ok ? 'O soberano falou com o povo na praça' : 'O soberano foi vaiado na praça', weight: peso, decay: 0.2, strata: ['camponeses', 'artesaos', 'mercadores'], fact: f });
+    groupMem(w, 'povo:valtheris', 'praca', ok ? 'Um soberano que desce à praça' : 'Vaiado na praça', ok ? 3 : -2, f);
+    const text = ok
+      ? uma(w, [
+        'Você subiu na escada do chafariz e falou como se fala na cozinha, sem floreio. Riram nas horas certas. Um padeiro gritou seu nome e a praça repetiu.',
+        'Você parou para ouvir uma vendedora de peixe reclamar do pedágio, e respondeu na língua dela. Na hora do jantar, a cidade inteira sabia.',
+        'Um menino subiu no seu cavalo sem pedir. Você riu, e a praça riu junto. Às vezes basta isso.',
+      ])
+      : uma(w, [
+        'Você subiu na escada do chafariz e a voz saiu fina. Alguém lá de trás perguntou quanto custa o pão no castelo. A guarda achou melhor voltar.',
+        'Você falou de dever e de coroa. A praça queria ouvir de pão. Foram saindo antes do fim.',
+        'Uma fruta podre passou perto da sua cabeça. Ninguém viu quem jogou, e todo mundo viu que você se abaixou.',
+      ]);
+    chron(w, { kind: 'reinado', weight: 1, prov: 'valtheris', fact: f, title: ok ? 'A praça aplaude' : 'Vaias na praça', text });
+    return { text, check: { id: `praca:${w.day}`, day: w.day, skill: 'encanto', chance, success: ok, title: 'Aparecer na praça de Valtheris', text } };
+  },
+
+  conversa: (w, a, alvo) => {
+    const id = alvo as PersonId, D = PEOPLE_DATA[id];
+    const recente = (a.conversas?.[id] ?? -1e9) > w.day - CONVERSA_DE_NOVO;
+    (a.conversas ??= {})[id] = w.day;
+    const ela = D.female ? 'ela' : 'ele';
+    const disp = disposition(w, id);
+    const f = lembrar(w, id, { id: 'a-sos', label: D.female ? 'Você a chamou para conversar a sós' : 'Você o chamou para conversar a sós', weight: recente ? 1 : CONVERSA_PESO });
+    let segredo = '';
+    // quem já confia no soberano conta o que sabe: a Muda conta o que ouviu do tesoureiro
+    if (id === 'rosalva' && disposition(w, id) >= CONFIA && !knows(w, SECRET_OTAVIANO) && !gone(w, 'otaviano')) {
+      w.people.rosalva.known.push(SECRET_OTAVIANO);
+      fact(w, 'segredo:otaviano', 'O tesoureiro deve à Liga', [{ label: 'Rosalva contou numa conversa a sós', ref: f }, { label: 'Boato de criada: ninguém mais confirmou' }], { source: 'Rosalva, lavadeira', text: 'Otaviano Lume deve dinheiro à Liga Mercantil. É por isso que defende o crédito.' });
+      segredo = ' Antes de sair, baixou a voz: o tesoureiro deve dinheiro à Liga. Ela ouviu atrás da porta da lavanderia. Da próxima vez que ele pedir audiência, você pode cobrar.';
+    }
+    const nome = Cap(quem(id));
+    const quer = D.wants.charAt(0).toLowerCase() + D.wants.slice(1);
+    const teme = /^Que /.test(D.fears) ? `de que ${D.fears.slice(4)}` : `de ${D.fears.charAt(0).toLowerCase() + D.fears.slice(1)}`;
+    // o que ela mais lembra do soberano, de bom ou de ruim (sem contar esta conversa)
+    const forte = w.people[id].memory.filter((m) => m.id !== 'a-sos' && !m.id.startsWith('soube:') && m.label.length <= 90).sort((x, y) => Math.abs(y.weight) - Math.abs(x.weight))[0];
+    const primeira = (w.people[id].memory.find((m) => m.id === 'a-sos')?.weight ?? 0) <= CONVERSA_PESO && !recente;
+    const dito = forte ? `“${forte.label.replace(/"([^"]*)"/g, '‘$1’')}.”` : '';
+    let fala: string;
+    if (disp < -6) fala = `${nome} veio porque não se recusa um chamado do soberano. Respondeu o que foi perguntado e nada mais.${forte && forte.weight < 0 ? ` Antes de sair, disse só: ${dito}` : ` Deu para ver o que ${ela} quer: ${quer}.`}`;
+    else if (primeira) fala = `Sem a corte em volta, ${quem(id)} falou mais do que nas audiências. Quer ${quer}. Tem medo ${teme}.`;
+    else if (forte) fala = forte.weight > 0
+      ? `${nome} falou de coisas pequenas, e no meio delas lembrou: ${dito} Disse isso como quem guarda.`
+      : `${nome} ouviu mais do que falou. Quando você perguntou o que pesava, respondeu: ${dito} Não sorriu.`;
+    else fala = `${nome} falou de ${uma(w, ['tempo', 'gente da corte', 'comida', 'Teodoro', 'quem anda dizendo o quê'])}, e você ouviu. Nem tudo numa conversa precisa ter assunto.`;
+    const text = `${recente ? 'Vocês tinham conversado há pouco. ' : ''}${fala}${segredo}`;
+    chron(w, { kind: 'reinado', weight: segredo ? 2 : 1, fact: f, title: `A sós com ${quem(id)}`, text });
+    return { text };
+  },
+
+  investigar: (w, _a, alvo) => {
+    const inv = alvo as Investigacao, chance = chanceInvestigar(w);
+    const ok = passa(w, 'teia', clamp(Math.round(disposition(w, 'pardal') / 6), -2, 2), INVESTIGAR_DC);
+    let text: string;
+    let f: string;
+    if (!ok) {
+      f = fact(w, `investigar:${inv}`, 'O Pardal voltou sem nada', [{ label: `Teia: ${skillOf(w, 'teia')}` }, { label: `Dificuldade: ${INVESTIGAR_DC}` }, { label: `Chance: ${Math.round(chance * 100)}%` }], { source: 'o Pardal' });
+      text = inv === 'tesoureiro' ? 'O Pardal passou a tarde perto do tesouro e só ouviu o barulho das moedas. Um escrivão perguntou o que ele fazia ali.' : 'O Pardal voltou de mãos vazias e com fome. "Ninguém falou nada que preste, Majestade."';
+      lembrar(w, 'pardal', { id: 'missao', label: 'Você confiou uma missão a ele', weight: 1 }, false);
+    } else if (inv === 'tesoureiro') {
+      w.people.pardal.known.push(SECRET_OTAVIANO);
+      f = fact(w, 'segredo:otaviano', 'O tesoureiro deve à Liga', [{ label: 'O Pardal viu cartas da Liga na mesa do tesoureiro' }, { label: 'Visto por um menino: ninguém mais confirmou' }], { source: 'o Pardal', text: 'Otaviano Lume deve dinheiro à Liga Mercantil. É por isso que defende o crédito.' });
+      lembrar(w, 'pardal', { id: 'missao', label: 'Você confiou uma missão a ele', weight: 3 }, false);
+      text = 'O Pardal levou um recado falso ao tesouro e demorou para sair. Na mesa de Otaviano Lume, cartas da Liga cobrando juros de uma dívida dele, não da coroa. Da próxima vez que o tesoureiro pedir audiência, você pode cobrar.';
+    } else if (inv === 'fronteira') {
+      const rv = rivalOf(w);
+      w.karsk.estimate = w.karsk.troops;
+      f = fact(w, 'karsk', `Tropas de ${rv.name} na fronteira`, [{ label: 'O Pardal pagou bebida a um tropeiro que cruza a fronteira' }, { label: 'Contagem de quem viu os acampamentos' }], { value: w.karsk.troops, unit: 'soldados', source: 'tropeiro, pelo Pardal' });
+      lembrar(w, 'pardal', { id: 'missao', label: 'Você confiou uma missão a ele', weight: 3 }, false);
+      text = `Um tropeiro que cruza a fronteira bebeu por conta da coroa e contou: são cerca de ${fmt(Math.round(w.karsk.troops / 100) * 100)} homens de ${rv.name} do outro lado. Desta vez, não é estimativa.`;
+    } else {
+      const pior = Object.values(w.groups).filter((g) => !g.id.startsWith('povo:')).sort((x, y) => x.acceptance - y.acceptance)[0];
+      const queixas = [...new Set([...pior.memory].filter((m) => m.weight < 0).sort((x, y) => x.weight - y.weight).map((m) => `"${m.label}"`))].slice(0, 2);
+      f = fact(w, `investigar:inimigos`, `Quem fala mal do soberano: ${groupName(pior.id)}`, [
+        { label: `Aceitação: ${Math.round(pior.acceptance)} (${RUNG_NAMES[pior.rung].toLowerCase()})`, amount: pior.acceptance },
+        ...pior.memory.filter((m) => m.weight < 0).slice(0, 3).map((m) => ({ label: m.label, amount: m.weight, ref: m.fact })),
+      ], { source: 'o Pardal' });
+      lembrar(w, 'pardal', { id: 'missao', label: 'Você confiou uma missão a ele', weight: 3 }, false);
+      text = `Quem mais fala mal de você nos corredores é ${oGrupo(pior.id)}. ${queixas.length ? `Repetem ${queixas.join(' e ')}.` : 'Não dizem por quê. Só torcem o nariz.'} ${pior.rung >= 3 ? 'E já falam de outro nome para o trono.' : ''}`.trim();
+    }
+    chron(w, { kind: 'politica', weight: ok ? 2 : 1, fact: f, title: ok ? `O que o Pardal descobriu` : 'O Pardal voltou sem nada', text });
+    return { text, check: { id: `investigar:${w.day}`, day: w.day, skill: 'teia', chance, success: ok, title: INVESTIGAR_NOME[inv], text } };
+  },
+
+  estudar: (w, a, alvo) => {
+    const k = alvo as SkillId, nivel = skillOf(w, k), precisa = estudoPreciso(nivel);
+    const est = (a.estudo ??= {});
+    est[k] = (est[k] ?? 0) + 1;
+    const nome = SKILL_DATA[k].name;
+    if (est[k]! >= precisa) {
+      w.sovereign.skills ??= baseSkills(w.sovereign.oficio, w.sovereign.laco);
+      w.sovereign.skills[k] = Math.min(SKILL_MAX, nivel + 1);
+      est[k] = 0;
+      const f = fact(w, `estudo:${k}`, `${nome} subiu para ${nivel + 1}`, [{ label: `${precisa} noites de estudo` }], { value: nivel + 1, source: 'você mesmo' });
+      const text = `${precisa} noites com vela acesa. ${nome} agora é ${nivel + 1}. Amanhã, na sala do trono, isso vai pesar.`;
+      chron(w, { kind: 'reinado', weight: 2, fact: f, title: `${nome}: ${nivel + 1}`, text });
+      return { text };
+    }
+    const falta = precisa - est[k]!;
+    return { text: `${uma(w, ['Uma noite de livros e vela acesa', 'Uma noite inteira de prática, até a vela acabar', 'Uma noite perguntando a quem sabe'])}: ${nome}. ${falta === 1 ? 'Falta uma noite' : `Faltam ${falta} noites`} para o próximo ponto.` };
+  },
+};

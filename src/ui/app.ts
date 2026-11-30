@@ -12,6 +12,7 @@ import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { antessala, canReceive, SLOTS, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
+import { ACOES, alvos, bloqueio, chancePraca, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
@@ -49,6 +50,7 @@ const S = {
   skOpen: false,
   lastMonth: -1,
   recap: [] as RecapItem[], // "Enquanto você estava fora", mostrado ao abrir
+  agenda: null as AcaoId | null, // ação da agenda aberta, esperando o alvo
 };
 
 // ---------------- salvamento ----------------
@@ -257,7 +259,9 @@ function weekLine(w: World) {
   const head = got >= SLOTS
     ? `Você já recebeu ${SLOTS} pessoas esta semana. Quem sobrou fica de fora em ${turn}, e vai lembrar disso.`
     : `Esta semana você pode receber ${SLOTS - got === 1 ? 'mais uma pessoa' : `${SLOTS - got} pessoas`}. Quem não for recebido até ${turn} fica de fora e lembra.`;
-  return `<p class="semana">${head}${wait ? ` ${wait === 1 ? 'Mais uma pessoa espera' : `Mais ${wait} pessoas esperam`} na antessala.` : ''}</p>`;
+  const livres = tardesLivres(w);
+  return `<p class="semana">${head}${wait ? ` ${wait === 1 ? 'Mais uma pessoa espera' : `Mais ${wait} pessoas esperam`} na antessala.` : ''}</p>
+    ${livres ? `<button class="ag-atalho" data-a="toagenda">Suas tardes: ${livres === 1 ? 'uma livre' : `${livres} livres`} ›</button>` : ''}`;
 }
 
 /** A ambição do reinado e a próxima etapa, para o jogador saber para onde está levando o reino. */
@@ -292,8 +296,30 @@ function renderSalao(w: World) {
       ${open.length ? open.map((d) => dispatchCard(w, d)).join('') : '<p class="empty">Ninguém espera por você agora. Deixe o tempo correr.</p>'}
       ${later.length ? `<p class="later">${later.length === 1 ? `Uma audiência adiada volta em ${fmtDate(later[0].hiddenUntil!, false)}` : `${later.length} audiências adiadas. A primeira volta em ${fmtDate(Math.min(...later.map((d) => d.hiddenUntil!)), false)}`}.</p>` : ''}
     </section>
+    ${agendaBlock(w)}
     ${ordersBlock(w)}
     ${legitimacyBlock(w)}`;
+}
+
+/** As tardes do soberano: o que ele escolhe fazer, além de ouvir quem pede. */
+function agendaBlock(w: World) {
+  const livres = tardesLivres(w);
+  const ultimo = w.lastAgenda && Math.floor(w.lastAgenda.day / WEEK_DAYS) === w.week.index ? w.lastAgenda : null;
+  const rows = (Object.keys(ACOES) as AcaoId[]).map((id) => {
+    const def = ACOES[id];
+    const err = bloqueio(w, id);
+    const open = S.agenda === id && !err;
+    const extra = id === 'praca' ? ` · Encanto ${Math.round(chancePraca(w) * 100)}%` : '';
+    const head = id === 'praca'
+      ? `<button class="ag-acao" data-a="agir" data-v="praca" ${err ? 'disabled' : ''}><b>${esc(def.nome)}</b><small>${def.tardes} tarde${extra}. ${esc(err ?? def.texto)}</small></button>`
+      : `<button class="ag-acao${open ? ' on' : ''}" data-a="agopen" data-v="${id}" ${err ? 'disabled' : ''} aria-expanded="${open}"><b>${esc(def.nome)}</b><small>${def.tardes} tarde${def.tardes > 1 ? 's' : ''}. ${esc(err ?? def.texto)}</small></button>`;
+    const list = open ? `<div class="ag-alvos">${alvos(w, id).map((a) => `<button class="opt" ${podeAgir(w, id, a.id) ? 'disabled' : ''} data-a="agir" data-v="${id}" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>` : '';
+    return head + list;
+  }).join('');
+  return `<section class="card agenda" id="agenda"><h2>Suas tardes <span class="count">${livres}</span></h2>
+    <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.` : 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
+    ${ultimo ? `<p class="ag-feito">${esc(ultimo.text)}</p>` : ''}
+    ${livres ? `<div class="ag-lista">${rows}</div>` : ''}</section>`;
 }
 
 // ---------------- Reino ----------------
@@ -703,6 +729,17 @@ function onClick(e: Event) {
       const err = issue(w, { decree: d, publico: true, ...(el.dataset.d ? { dispatch: el.dataset.d } : {}) });
       if (d.verb === 'persuadir' && !err && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
       S.toast = err ?? (d.verb === 'esperar' ? 'Você pediu paciência.' : d.verb === 'adiar' ? `Audiência adiada por ${POSTPONE_DAYS} dias.` : d.verb === 'dispensar' ? 'Audiência dispensada. Quem pediu não gostou.' : `Assinado: ${describe(d)}.`);
+      save();
+      break;
+    }
+    case 'toagenda': document.getElementById('agenda')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+    case 'agopen': S.agenda = S.agenda === v ? null : v as AcaoId; break;
+    case 'agir': {
+      if (!w) return;
+      const err = issue(w, { decree: { verb: 'agenda', acao: v as AcaoId, ...(el.dataset.p ? { alvo: el.dataset.p } : {}) }, publico: true });
+      S.agenda = null;
+      if (!err && (v === 'praca' || v === 'investigar') && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
+      S.toast = err ?? (w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;
     }

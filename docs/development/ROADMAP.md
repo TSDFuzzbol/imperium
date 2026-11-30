@@ -43,7 +43,7 @@ flowchart TD
 | M3 | **Ordens executadas por agentes** ("ordenar não é ser obedecido") | M2, P2 | PROPOSTA | BLOQUEADO |
 | M4 | **Casas nobres como agentes** (chefes, recursos, objetivos, conspiração com rosto) | M1 | PROPOSTA (Memória Mestra §10.1) | BLOQUEADO |
 | M5 | **Karsk com economia e política próprias** | P3 | PENDENTE | BLOQUEADO |
-| M6 | **Audiências e agenda do rei** (o tempo do rei como recurso escasso) | M3, M4 | PROPOSTA (§3.1) | BLOQUEADO |
+| M6 | **Audiências e agenda do rei** (o tempo do rei como recurso escasso) | M3, M4 | Direção CONFIRMADA (30/11/2026) | EM DESENVOLVIMENTO (branch `claude/project-thread-59sqjj`): 5 audiências de manhã e 3 tardes por semana com 5 ações (PR 1). Próximo: crises com rosto e conselho que discute |
 | M7 | **Vida privada e família** | P5 | PENDENTE | BLOQUEADO |
 | M8 | **Texto livre por IA** convertido em decreto estruturado | P7 | CONFIRMADO como extra (D3) | BLOQUEADO |
 | V | **Fatia vertical "O Primeiro Ano"**: critério de aceitação da Memória Mestra §14.1 (partida de 2 a 4 horas com uma cadeia longa sem roteiro, explicável pelos Fios) | M1 a M8 | Escopo CONFIRMADO (D2) | PENDENTE |

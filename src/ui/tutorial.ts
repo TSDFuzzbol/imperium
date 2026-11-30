@@ -3,6 +3,7 @@ const CATS: { id: string; title: string; body: string }[] = [
   { id: 'inicio', title: 'Primeiros passos', body: `
     <p>Você é o novo soberano de Eldoria. Não há missão nem fim marcado: o reino vive sozinho, e você decide onde mexer.</p>
     <ol><li>Abra o <b>Salão</b> e responda quem pede audiência.</li>
+    <li>Embaixo do Salão, use <b>suas tardes</b>: visitar, conversar, investigar, estudar.</li>
     <li>Toque <b>▶</b> no alto para o tempo correr. O jogo pausa sozinho quando algo exige você.</li>
     <li>No <b>Reino</b>, olhe o mapa e toque numa província para ver como ela está.</li>
     <li>Na <b>Mesa</b>, monte decretos seus, além das respostas do Salão.</li>
@@ -21,6 +22,13 @@ const CATS: { id: string; title: string; body: string }[] = [
     <p><b>Adiar 10 dias</b> tira o pedido da sala e dá mais prazo, sem gastar lugar. Quem pediu nota a demora. Cada audiência só pode ser adiada uma vez.</p>
     <p><b>Dispensar</b> encerra na hora e abre espaço para o próximo da antessala. Quem pediu fica ofendido, mas menos do que se ficasse de fora.</p>
     <p>Depois de encerrado, o mesmo assunto demora a voltar: a colheita, por exemplo, só pede audiência uma vez por estação.</p>` },
+  { id: 'tardes', title: 'Suas tardes', body: `
+    <p>As manhãs são das audiências. As <b>tardes</b> são suas: toda semana você tem <b>três</b> para fazer o que quiser, e elas não acumulam.</p>
+    <ul><li><b>Visitar uma província</b> (duas tardes): o povo de lá não esquece, e você vê tudo sem erro de relatório.</li>
+    <li><b>Aparecer na praça</b>: um teste de Encanto. Pode render aplausos ou vaias.</li>
+    <li><b>Conversar a sós</b>: quem está na corte conta o que quer, o que teme e o que lembra de você. Quem confia em você pode contar segredos.</li>
+    <li><b>Mandar o Pardal descobrir algo</b>: um teste de Teia. As contas do tesoureiro, os homens do outro lado da fronteira, quem fala mal de você.</li>
+    <li><b>Estudar à noite</b>: algumas noites de estudo sobem uma habilidade em um ponto.</li></ul>` },
   { id: 'habilidades', title: 'Habilidades e vozes interiores', body: `
     <p>Você tem 12 habilidades em quatro atributos: <b>Voz</b>, <b>Olho</b>, <b>Alma</b> e <b>Sangue</b>. Os pontos vêm do seu ofício, do laço com Teodoro e do que você escolheu na criação.</p>
     <p>Nas audiências, as habilidades <b>falam com você</b>. Uma voz só aparece se você for bom o bastante naquilo. Ela pode trazer o que ninguém disse em voz alta.</p>
