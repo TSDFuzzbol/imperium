@@ -11,6 +11,7 @@ import { demography, garrisons, lowerHumor, mood, totalPop, unrest } from './sys
 import { legitimacy, rungEffects } from './systems/politics';
 import { ambicaoMensal } from './systems/ambicoes';
 import { crisesMensal } from './systems/crises';
+import { conselhoMensal } from './systems/conselho';
 import { treasury } from './systems/treasury';
 import { forget, introducePeople } from './systems/elenco';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
@@ -32,6 +33,7 @@ export function monthly(w: World) {
   karsk(w);
   nationalPovo(w);
   crisesMensal(w);
+  conselhoMensal(w);
   forget(w);
   legitimacy(w, c);
   ambicaoMensal(w);
