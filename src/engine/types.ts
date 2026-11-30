@@ -1,5 +1,6 @@
 import type { RngState } from './rng';
 import type { AcaoId, AgendaState } from './systems/agenda';
+import type { Crise } from './systems/crises';
 
 export const GOODS = ['grao', 'sal', 'la', 'tecido', 'ferro', 'madeira'] as const;
 export type GoodId = (typeof GOODS)[number];
@@ -313,6 +314,8 @@ export interface World {
   people: Record<PersonId, Person>;
   /** A agenda do rei: as tardes da semana (campo opcional: saves antigos não têm). */
   agenda?: AgendaState;
+  /** Crises com rosto: abertas e as que acabaram há pouco (campo opcional: saves antigos não têm). */
+  crises?: Crise[];
   /** O que aconteceu na última ação da agenda, para a tela mostrar. */
   lastAgenda?: { day: number; acao: AcaoId; text: string };
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
