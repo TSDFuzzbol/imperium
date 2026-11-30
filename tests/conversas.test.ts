@@ -176,3 +176,104 @@ test('sem cena nova, a conversa ainda tem a voz da pessoa (o bordão)', () => {
   assert.equal(papoAberto(w), null);
   assert.match(w.lastAgenda!.text, /Juro pela minha mãe/);
 });
+
+// ---------- fora da corte e assuntos do momento (PROPOSTA, 30/11/2026) ----------
+import { CONVERSAS_PRET, RUA } from '../src/data/conversas-fora';
+import { ASSUNTOS } from '../src/data/assuntos';
+import { afetoDe } from '../src/engine/systems/familia';
+import { assuntosAgora, falante } from '../src/engine/systems/conversas';
+import { rivalOf } from '../src/engine/systems/karsk';
+import type { Cena } from '../src/data/conversas';
+
+test('depois de cortejar, a pessoa fala com a voz dela; a resposta mexe no afeto e o próximo encontro é outro', () => {
+  const w = fresh(4);
+  assert.equal(agir(w, 'cortejar', 'tobias'), null);
+  const p = papoAberto(w)!;
+  assert.ok(p && p.de === 'pret' && p.cena === 'tobias:1', 'o encontro não abriu');
+  assert.match(podeAgir(w, 'conversa', 'brasia') ?? '', /responda ao Tobias Frade/);
+  const antes = afetoDe(w, 'tobias');
+  const c = cenaPorId(p.cena)!.cena, i = Number(melhor(w));
+  assert.equal(agir(w, 'responder', String(i)), null);
+  assert.equal(afetoDe(w, 'tobias') - antes, c.respostas[i].peso * 2);
+  assert.ok(w.facts[w.factIndex['familia:tobias']], 'sem Fio do afeto');
+  assert.equal(w.familia!.papos!.tobias, 1);
+  proximaSemana(w);
+  agir(w, 'cortejar', 'tobias');
+  assert.equal(papoAberto(w)!.cena, 'tobias:2');
+});
+
+test('casados, a tarde com o cônjuge tem cenas de casal', () => {
+  const w = fresh(5);
+  w.familia = { afeto: { lia: 70 }, conjuge: { id: 'lia', desde: w.day } };
+  agir(w, 'cortejar', 'lia');
+  const p = papoAberto(w)!;
+  assert.equal(p.cena, 'lia:c1');
+  assert.equal(falante(w, p).sobre, 'Vida de casados');
+  agir(w, 'responder', melhor(w));
+  assert.equal(w.familia.paposCasados, 1);
+});
+
+test('disfarçado e sem ser reconhecido, o freguês do lugar puxa conversa, e o que você diz corre pela cidade', () => {
+  let w: World | null = null;
+  for (let s = 1; s < 60 && !w; s++) {
+    const t = fresh(s);
+    agir(t, 'disfarce', 'cozinhas');
+    if (papoAberto(t)) w = t;
+  }
+  assert.ok(w, 'nenhuma semente deixou o soberano passar sem ser reconhecido');
+  const p = papoAberto(w)!;
+  assert.equal(p.de, 'rua');
+  assert.equal(p.cena, 'cozinhas:1');
+  assert.equal(falante(w, p).nome, RUA.cozinhas.nome);
+  const c = cenaPorId(p.cena)!.cena;
+  const i = c.respostas.reduce((b, r, k) => (!r.teste && r.peso > (c.respostas[b].teste ? -99 : c.respostas[b].peso) ? k : b), 0);
+  agir(w, 'responder', String(i));
+  const g = w.groups['povo:valtheris'].memory.find((m) => m.id === 'rua:cozinhas');
+  assert.ok(g && g.weight > 0 && g.fact && w.facts[g.fact], 'a cozinha da cidade não comentou nada');
+  assert.ok(w.people.brasia.memory.some((m) => m.id === 'rua:cozinhas'), 'o Joca não contou para a Tia Brásia');
+  assert.equal(w.agenda!.rua!.cozinhas, 1);
+});
+
+test('quando a historinha acaba, a pessoa fala do que está acontecendo agora, e não repete o assunto toda semana', () => {
+  const w = fresh(12);
+  const C = CONVERSAS.otaviano!;
+  w.people.otaviano.papo = { cap: 3, soltas: C.soltas.map((s) => s.id) };
+  w.karsk.stage = 2;
+  assert.ok(assuntosAgora(w).includes('rival'));
+  agir(w, 'conversa', 'otaviano');
+  agir(w, 'conversa', 'otaviano');
+  tardesDeNovo(w);
+  agir(w, 'conversa', 'otaviano');
+  const p = papoAberto(w)!;
+  assert.equal(p.cena, 'otaviano:rival');
+  assert.match(abertura(w, cenaPorId(p.cena)!.cena), new RegExp(`com ${rivalOf(w).name}`));
+  agir(w, 'responder', melhor(w));
+  tardesDeNovo(w);
+  agir(w, 'conversa', 'otaviano');
+  assert.notEqual(papoAberto(w)?.cena, 'otaviano:rival', 'o mesmo assunto voltou na semana seguinte');
+});
+
+test('os textos de fora da corte e dos assuntos: três respostas curtas, tons diferentes, nenhuma marca sem troca', () => {
+  const w = fresh(1);
+  w.karsk.stage = 2;
+  w.familia = { afeto: {}, conjuge: { id: 'celene', desde: 0 }, filhos: [{ id: 'f1', nome: 'Tomás', female: false, nasceu: 0, tardes: 0, ensino: {} }] };
+  w.reports.veyra = { ...(w.reports.veyra ?? {}), hunger: 0.3 } as World['reports']['veyra'];
+  const cenas: [string, Cena][] = [];
+  for (const [p, C] of Object.entries(CONVERSAS_PRET)) for (const c of [...C.encontros, ...C.casados]) cenas.push([p, c]);
+  for (const [l, g] of Object.entries(RUA)) for (const c of g.cenas) cenas.push([l, c]);
+  for (const [p, A] of Object.entries(ASSUNTOS)) for (const c of Object.values(A!)) cenas.push([p, c]);
+  assert.equal(Object.keys(ASSUNTOS).length, 8);
+  const ids = new Set<string>();
+  for (const [p, c] of cenas) {
+    assert.ok(!ids.has(c.id), `cena repetida ${c.id}`); ids.add(c.id);
+    assert.ok(c.id.startsWith(`${p}:`), c.id);
+    assert.equal(c.respostas.length, 3, c.id);
+    assert.equal(new Set(c.respostas.map((r) => r.tom)).size, 3, `${c.id}: tons repetidos`);
+    assert.ok(cenaPorId(c.id), `${c.id} não se acha pelo id`);
+    for (const r of c.respostas) {
+      assert.ok(textoDe(w, r.texto).length <= 52, `${c.id}: resposta longa para um botão: ${textoDe(w, r.texto)}`);
+      for (const s of [r.texto, r.reage, r.teste?.falha ?? '', c.abre, c.cena ?? '']) assert.ok(!/\{|\}/.test(textoDe(w, s)), `${c.id}: marca sem troca em "${textoDe(w, s)}"`);
+    }
+  }
+  for (const g of Object.values(RUA)) assert.ok(!/\{/.test(textoDe(w, g.mania)));
+});

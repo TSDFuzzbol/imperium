@@ -125,6 +125,10 @@ const CHECK = (W) => {
   await p.evaluate(() => [...document.querySelectorAll('.sheet.papo [data-v=responder]')].find((b) => /%/.test(b.textContent))?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   await p.waitForTimeout(1300); await shot('22d-conversa-teste-resultado');
   await click('[data-a=closecheck]'); await shot('22e-conversa-depois-do-teste'); await click('.sheet.papo [data-a=closepapo]');
+  // cortejar: o teste aparece por cima e, depois, o encontro com a voz da pessoa
+  await click('[data-a=agopen][data-v=cortejar]'); await click('[data-a=agir][data-v=cortejar][data-p=tobias]');
+  await p.waitForTimeout(1300); await click('[data-a=closecheck]'); await shot('22f-encontro');
+  await click('.sheet.papo [data-v=responder]'); await shot('22g-encontro-reacao'); await click('.sheet.papo [data-a=closepapo]');
 
   // resumo agrupado
   const agg = { small: {}, tap: {}, contrast: {}, overflow: {}, words: new Set(), pageW: new Set() };

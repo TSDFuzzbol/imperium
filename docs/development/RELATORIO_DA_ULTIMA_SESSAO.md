@@ -1,27 +1,23 @@
 # Relatório da última sessão
 
-**30/11/2026 · Thread "Deixar os personagens caricatos e marcantes"** · branch `claude/project-thread-pg5lwb`
+**30/11/2026 · Thread "Deixar os personagens caricatos e marcantes" (segunda parte)** · branch `claude/project-thread-pg5lwb`
 
 ## Pedido do Tales
-"acho q os personagens tb tem q ser bem caricatos, tem q ser legal e pessoal conversar com as pessoas na corte, de bastante cuidado pros npcs e as interações com eles na corte ou fora dela"
+"acho q os personagens tb tem q ser bem caricatos, tem q ser legal e pessoal conversar com as pessoas na corte, de bastante cuidado pros npcs e as interações com eles na corte ou fora dela". A primeira parte (PR #39) deu voz e historinha à corte. Esta parte cuida do "fora dela" e do assunto que acabava em uns 4 meses.
 
 ## O que foi feito (tudo PROPOSTA)
-- **Voz dos 12:** mania e bordão para cada pessoa do elenco (`src/data/conversas.ts`). A mania aparece na primeira audiência e no topo de cada conversa.
-- **Conversa a sós de verdade:** folha com retrato, mania, cena, fala e três respostas de tons diferentes; algumas com teste de habilidade em %. A pessoa reage do jeito dela e a estima muda pelo gosto dela.
-- **8 historinhas em 3 capítulos** (uma por pessoa da corte), com prêmio no fim que outros sistemas leem (grupo +3, o Pardal lê e investiga melhor, Otaviano confessa a dívida).
-- **40 cenas** no total: 24 capítulos, 16 soltas (8 delas falam da vida do soberano: solteiro ou casado), 8 cenas de mágoa.
-- Spec: `docs/systems/personagens.md` §14. Testes: `tests/conversas.test.ts` (12). Auditoria ganhou 5 capturas de conversa (22 a 22e).
+- **Pretendentes com voz:** os 6 (Celene, Dário, Mirela, Tobias, Lia, Gaspar) ganharam mania, bordão, 3 encontros e 2 cenas de casados. Depois de cortejar, a pessoa fala e você responde; a resposta mexe no afeto (2 por ponto) e pode virar namoro.
+- **Gente da rua no disfarce:** Dona Fausta (taverna), Sargento Brum (cantina do quartel) e Joca (cozinhas) puxam conversa quando ninguém reconhece o soberano. O que você diz vira uma lembrança pequena no povo da capital ou no Exército; o Joca conta para a Tia Brásia.
+- **Assuntos do momento:** cada um dos 8 da corte tem uma cena sobre a fome numa província, sobre o rival e sobre o filho do soberano. Voltam a cada 6 semanas enquanto o mundo continuar assim, e a agenda avisa ("quer falar da fome em Veyra").
+- Spec: `docs/systems/personagens.md` §15. Testes novos em `tests/conversas.test.ts` (17 no arquivo).
 
-## Testes
-- `npm test` passa. Auditoria 390x844 sem avisos. Teste do macaco com 7, 21 e 99 sem erros (o macaco não usa a agenda; a conversa foi conferida pela auditoria e pelos testes).
-- Simulação de um ano conversando 3 vezes por semana (sementes 3, 7, 11): todos os capítulos das historinhas saem, menos o da Madre, que fica magoada pelas audiências.
+## O que foi testado
+- `npm run typecheck`, `npm test` (169 testes, todos passando), `npm run build`.
+- `node tools/audit.cjs` sem erros nem alertas; capturas novas 22f e 22g (encontro com o Tobias e a reação).
+- `node tools/playtest.cjs` nas sementes 7, 21 e 99, sem erros.
 
 ## O que ainda não está bom
-- Quem conversa com todo mundo toda semana esgota as cenas em uns 4 meses; depois a conversa volta ao resumo (agora com o bordão).
-- Ulric, Isaura, Teseu e Bento têm voz, mas não conversa. Os pretendentes do namoro, o disfarce e a viagem ainda não ganharam o mesmo cuidado.
-- Achado de passagem (não mexi): o pedido do Ulric fala de Karsk mesmo quando o rival sorteado é outro (semente da auditoria: Theryn).
-
-## Próximos passos
-1. Pretendentes com voz e conversa no namoro.
-2. Gente de fora da corte: quem você encontra no disfarce e na viagem.
-3. Assuntos do momento nas conversas (fome, rival, filhos).
+- A viagem pelas províncias ainda não tem gente com voz.
+- Só 3 assuntos do momento. Faltam outros (o que você decidiu na semana, revolta, dívida).
+- Os retratos dos pretendentes e da gente da rua usam os rostos genéricos por ofício.
+- Personalidades e pessoas novas são invenção de Claude e esperam o Tales (ver `PENDENCIAS.md`).

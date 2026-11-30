@@ -50,6 +50,8 @@ export interface Familia {
   espera?: { ate: number; adocao: boolean; parteira?: 'casa' | 'corte'; desde: number };
   nomes?: { filho: string; opcoes: string[] }; // nasceu e falta confirmar o nome
   convalesce?: number; // até que dia o soberano se recupera de um parto difícil
+  papos?: Partial<Record<PretId, number>>; // encontros com voz já vistos com cada pretendente (conversas, PROPOSTA)
+  paposCasados?: number; // cenas de casados já vistas
 }
 export interface Filho {
   id: string;
@@ -66,6 +68,16 @@ export function familiaDe(w: World): Familia {
 }
 export const afetoDe = (w: World, id: PretId) => w.familia?.afeto[id] ?? PRETENDENTES[id].afeto0;
 const setAfeto = (w: World, id: PretId, v: number) => { familiaDe(w).afeto[id] = clamp(Math.round(v), 0, 100); };
+/** Muda o afeto por uma resposta numa conversa; se cruzar a linha do namoro, pede a escolha (como cortejar). Retorna o texto extra. */
+export function mudarAfeto(w: World, id: PretId, delta: number): string {
+  const fam = familiaDe(w), antes = afetoDe(w, id);
+  setAfeto(w, id, antes + delta);
+  if (!fam.conjuge && !fam.namoro && !fam.pendente && antes < NAMORO_MIN && afetoDe(w, id) >= NAMORO_MIN) {
+    fam.pendente = id;
+    return ' Já não dá para chamar isso de visita. É namoro. Assumir, ou guardar segredo?';
+  }
+  return '';
+}
 const ela = (id: PretId) => (PRETENDENTES[id].female ? 'ela' : 'ele');
 const a_o = (id: PretId) => (PRETENDENTES[id].female ? 'a' : 'o');
 const uma = (w: World, xs: string[]) => xs[Math.floor(rand(talkRng(w)) * xs.length)];

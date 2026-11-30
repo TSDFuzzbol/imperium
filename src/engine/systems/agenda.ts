@@ -21,7 +21,7 @@ import { desmontarNaConversa, investigarTrama, prender, tramaAberta } from './tr
 import { abdicar, escolherSucessor, idadeSoberano, MAIORIDADE, menor, sucessores, tardesDaRegencia } from './legado';
 import type { PretId } from '../../data/pretendentes';
 import { fmt } from './economy';
-import { abrirCena, bordaoDe, cenaPorId, chanceResposta, dicaConversa, PARDAL_LE, pardalLe, responder, textoDe } from './conversas';
+import { abrirCena, abrirCenaPret, abrirCenaRua, bordaoDe, falante, cenaPorId, chanceResposta, dicaConversa, PARDAL_LE, pardalLe, responder, textoDe } from './conversas';
 import type { Papo } from './conversas';
 import { TOM_NOME } from '../../data/conversas';
 
@@ -69,6 +69,7 @@ export interface AgendaState {
   reconhecido?: Lugar; // reconheceram o soberano esta semana e ele ainda não escolheu como sair
   planoViagem?: ProvId; // escolheu para onde viajar e ainda falta o regente
   papo?: Papo; // a conversa a sós aberta (ou a última respondida nesta semana)
+  rua?: Partial<Record<Lugar, number>>; // conversas com o freguês de cada lugar, disfarçado (PROPOSTA)
 }
 
 /** Quem pode governar a capital enquanto o soberano viaja. */
@@ -308,7 +309,7 @@ function podeEscolher(w: World, acao: 'volta' | 'regente', alvo: string | undefi
 /** A conversa a sós desta semana que ainda espera a resposta do soberano. */
 export function papoAberto(w: World): Papo | null {
   const a = w.agenda;
-  return a && a.week === w.week.index && a.papo && a.papo.resp === undefined && w.people[a.papo.id] ? a.papo : null;
+  return a && a.week === w.week.index && a.papo && a.papo.resp === undefined ? a.papo : null;
 }
 /** A conversa desta semana (aberta ou já respondida), para a tela. */
 export function papoDaSemana(w: World): Papo | null {
@@ -357,8 +358,13 @@ export function podeAgir(w: World, acao: AcaoId, alvo?: string): string | null {
   if (acao !== 'praca' && !alvo) return 'Falta escolher.';
   if (alvo && acao !== 'praca' && !alvos(w, acao).some((x) => x.id === alvo)) return 'Isso não está ao alcance agora.';
   if (acao === 'conversa' && feito(`conversa:${alvo}`)) return 'Vocês já conversaram esta semana.';
-  if (acao === 'conversa' && papoAberto(w)) return `Antes, responda ${quem(papoAberto(w)!.id).replace(/^o /, 'ao ').replace(/^a /, 'à ').replace(/^(?!ao |à )/, 'a ')}: a conversa ficou no meio.`;
+  if ((acao === 'conversa' || acao === 'cortejar' || acao === 'disfarce') && papoAberto(w)) return `Antes, responda ${falanteNome(w, papoAberto(w)!)}: a conversa ficou no meio.`;
   return null;
+}
+/** "ao Otaviano", "à Dona Fausta", "a Celene": para quem a resposta está devendo. */
+function falanteNome(w: World, p: Papo): string {
+  if (p.de) { const f = falante(w, p); return (f.female ? 'à ' : 'ao ') + f.nome.split(',')[0]; }
+  return quem(p.id as PersonId).replace(/^o /, 'ao ').replace(/^a /, 'à ').replace(/^(?!ao |à )/, 'a ');
 }
 
 // ---------- fazer ----------
@@ -574,6 +580,7 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
       { label: `Chance de ser reconhecido: ${Math.round(chance * 100)}%${pego ? ' · reconheceram' : ' · ninguém reconheceu'}` },
     ], { source: 'você mesmo, disfarçado', ...(ouviu.valor !== undefined ? { value: ouviu.valor } : {}) });
     if (pego) a.reconhecido = l;
+    else { const p = abrirCenaRua(w, l, a.rua?.[l] ?? 0); if (p) a.papo = p; } // ninguém reconheceu: o freguês de sempre puxa conversa
     const entrada = uma(w, [
       `Você vestiu a roupa velha de ${roupa(w)}, sujou as mãos de propósito e saiu pela porta dos fundos.`,
       `De capuz e roupa de ${roupa(w)}, você passou pela guarda sem que ninguém olhasse duas vezes.`,
@@ -636,7 +643,12 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
     return { text };
   },
 
-  cortejar: (w, _a, alvo) => cortejar(w, alvo as PretId),
+  cortejar: (w, a, alvo) => {
+    const r = cortejar(w, alvo as PretId);
+    const p = abrirCenaPret(w, alvo as PretId); // depois da tarde, a pessoa fala com a voz dela
+    if (p) a.papo = p;
+    return r;
+  },
   casar: (w, _a, alvo) => pedirCasamento(w, alvo as PretId),
   namoro: (w, _a, alvo) => escolherNamoro(w, alvo),
   filho: (w, _a, alvo) => tardeComFilho(w, alvo),
