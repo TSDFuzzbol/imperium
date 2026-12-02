@@ -19,6 +19,7 @@ import { tramaDiaria, tramaMensal } from './systems/tramas';
 import { legadoMensal } from './systems/legado';
 import { forget, introducePeople } from './systems/elenco';
 import { narradorSemanal } from './systems/eventos';
+import { forasteirosMensal } from './systems/forasteiros';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
 import type { ProvId, World } from './types';
@@ -40,6 +41,7 @@ export function monthly(w: World) {
   crisesMensal(w);
   conselhoMensal(w);
   forget(w);
+  forasteirosMensal(w);
   familiaMensal(w);
   tramaMensal(w);
   legadoMensal(w); // depois de tudo: se o soberano morrer, o mês já fechou para quem reinou

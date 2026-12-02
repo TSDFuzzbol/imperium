@@ -17,6 +17,7 @@ import { PEDIDOS, type Pedido } from '../data/pedidos';
 import { proximaCarta } from './systems/cartas';
 import { mundoSpecs } from './systems/mundo';
 import { eventosDispatches } from './systems/eventos';
+import { forasteirosDispatches } from './systems/forasteiros';
 import { peticaoSpecs } from './systems/peticoes';
 import { RIVAL_PRECOS, rivalOf, stageOf, tributoPreco } from './systems/karsk';
 import { AMBICOES, AMBICAO_IDS } from './systems/ambicoes';
@@ -119,6 +120,7 @@ export function makeDispatches(w: World) {
   };
   const wait = { label: 'Pedir paciência', decree: { verb: 'esperar', dispatch: '' } as const };
   eventosDispatches(w, add); // acontecimentos do narrador: chegam antes de tudo (src/engine/systems/eventos.ts)
+  forasteirosDispatches(w, add); // gente nova de cada partida (src/engine/systems/forasteiros.ts)
 
   const rg = w.provinces.rhovan.garrison;
   if (rg.arrears > 100) add('soldo', {

@@ -20,3 +20,9 @@
 ## O que ainda não está bom
 - Depois de responder um acontecimento, o aviso diz só "Assinado: Responder pessoalmente." (é o mesmo de todos os gestos; o thread "Mostrar a reação na hora das escolhas" está mudando esse momento).
 - Quem traz a notícia tem nome, mas não volta nem lembra. É o PR 2.
+
+## Depois: PR 2, forasteiros (mesma branch, depois do merge do #44)
+- `src/data/forasteiros.ts` e `src/engine/systems/forasteiros.ts`: seis forasteiros por partida, montados de peças (ofício com serviço mensal, mania, bordão, origem, ambição em três pedidos, segredo que o Pardal descobre). Lembram de tudo; com estima -10 vão embora; quem não é recebido duas vezes desiste.
+- Bloco "Forasteiros na corte" no Salão, com retrato, mania, o que fazem e como estão com o soberano.
+- Testado: 185 testes (7 novos em `tests/forasteiros.test.ts`), auditoria sem alertas, teste do macaco nas sementes 3, 7 e 11, e jogando na tela até quatro forasteiros chegarem.
+- Mudou um teste: `tests/crises.test.ts` (ver PENDENCIAS.md, seção do fim). Não está bom ainda: forasteiro não tem conversa a sós, e o retrato é o genérico do ofício.

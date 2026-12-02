@@ -45,7 +45,7 @@ export function receive(w: World, d: Dispatch) {
 }
 
 /** Quem passa na frente na antessala, quando nada mais desempata (PROPOSTA). */
-const RANK: Record<string, number> = { rival: -3, ambicao: -2, carta: -1, evento: -1, fome: 0, ordem: 1, soldo: 2, colheita: 3, karsk: 4, tesouro: 5, liga: 6, tarifa: 7, igreja: 8, bento: 9, rosalva: 10, pardal: 11, brasia: 12, vhalmar: 6, ysolene: 7, casa: 13 };
+const RANK: Record<string, number> = { rival: -3, ambicao: -2, carta: -1, evento: -1, forasteiro: -1, fome: 0, ordem: 1, soldo: 2, colheita: 3, karsk: 4, tesouro: 5, liga: 6, tarifa: 7, igreja: 8, bento: 9, rosalva: 10, pardal: 11, brasia: 12, vhalmar: 6, ysolene: 7, casa: 13 };
 const rank = (d: Dispatch) => RANK[(d.topic ?? '').split(':')[0]] ?? 50;
 
 function priority(a: Dispatch, b: Dispatch) {

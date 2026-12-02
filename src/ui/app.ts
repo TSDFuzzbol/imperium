@@ -29,6 +29,7 @@ import { esc, fmtAmount, fmtValue, humorWord, hungerWord, n0, n2, pct, UNREST_WO
 import { LAYERS, mapSvg, paintMap } from './map';
 import type { Layer } from './map';
 import { portrait, roleFace } from './portrait';
+import { estima, maniaDeForasteiro, naCorte, oficioDe, oficioNome, texto } from '../engine/systems/forasteiros';
 import { tutorialHtml } from './tutorial';
 import { creationClick, creationInput, newCreating, renderCreation } from './creation';
 import type { Creating } from './creation';
@@ -356,8 +357,24 @@ function renderSalao(w: World) {
       ${later.length ? `<p class="later">${later.length === 1 ? `Uma audiência adiada volta em ${fmtDate(later[0].hiddenUntil!, false)}` : `${later.length} audiências adiadas. A primeira volta em ${fmtDate(Math.min(...later.map((d) => d.hiddenUntil!)), false)}`}.</p>` : ''}
     </section>
     ${agendaBlock(w)}
+    ${forasteirosBlock(w)}
     ${ordersBlock(w)}
     ${legitimacyBlock(w)}`;
+}
+
+/** Forasteiros acolhidos: quem são, a mania, o que fazem pela coroa e como andam com o soberano. */
+function forasteirosBlock(w: World) {
+  const fs = w.forasteiros ? naCorte(w) : [];
+  if (!fs.length) return '';
+  const humor = (e: number) => (e >= 10 ? 'grato' : e >= 3 ? 'contente' : e <= -6 ? 'pensando em ir embora' : e < 0 ? 'magoado' : 'esperando para ver');
+  const humorF = (e: number, fem: boolean) => (fem ? humor(e).replace('grato', 'grata').replace('contente', 'contente').replace('magoado', 'magoada') : humor(e));
+  return `<section class="card fora-corte"><h2>Forasteiros na corte <span class="count">${fs.length}</span></h2>
+    <p class="note">Gente que só existe nesta partida. Cada um trabalha para a coroa, quer alguma coisa e guarda um segredo.</p>
+    <ul class="fora-lista">${fs.map((f) => `<li class="fora-item ${estima(f) >= 3 ? "boa" : estima(f) < 0 ? "ma" : ""}"><div class="fl-face">${pixelPortrait({ ...roleFace(`${f.nome}, ${oficioNome(f)}`, oficioDe(f).face, estima(f) * 4), female: f.fem, ...(f.fem ? { beard: 0 } : {}) }, 1, 'cabeca', esc(f.nome))}</div>
+      <div><b>${esc(f.nome)}</b>, ${esc(oficioNome(f))} <small>· ${esc(humorF(estima(f), f.fem))}</small>
+      <p class="mania">${esc(maniaDeForasteiro(f))}</p>
+      <small>${esc(texto(w, f, oficioDe(f).servico.texto))}.</small></div></li>`).join('')}</ul>
+  </section>`;
 }
 
 /** Crises com rosto: o que está pegando fogo no reino, quem fala por isso e o que dá para fazer agora. */
