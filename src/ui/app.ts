@@ -163,7 +163,7 @@ function renderHeader() {
 // ---------------- Salão ----------------
 /** Rosto, nome e lembrança de quem pede, quando é alguém do elenco. */
 function speaker(w: World, d: Dispatch, mood: number) {
-  if (!d.person || !w.people?.[d.person]) return { face: roleFace(d.who, d.face, mood), head: `<small>${esc(d.who)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`, memo: '' };
+  if (!d.person || !w.people?.[d.person]) return { face: d.female === undefined ? roleFace(d.who, d.face, mood) : { ...roleFace(d.who, d.face, mood), female: d.female, ...(d.female ? { beard: 0 } : {}) }, head: `<small>${esc(d.who)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`, memo: '' };
   const P = PEOPLE_DATA[d.person];
   const disp = disposition(w, d.person);
   const face: Face = { ...roleFace(P.name, P.face, clamp(mood + disp * 4, -100, 100)), female: P.female, age: P.age };
@@ -887,8 +887,10 @@ function onClick(e: Event) {
     case 'decree': {
       if (!w) return;
       const d = JSON.parse(v) as Decree;
+      const ck0 = w.lastCheck;
       const err = issue(w, { decree: d, publico: true, ...(el.dataset.d ? { dispatch: el.dataset.d } : {}) });
       if (d.verb === 'persuadir' && !err && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
+      if (d.verb === 'gesto' && d.gesture.startsWith('evento:') && !err && w.lastCheck && w.lastCheck !== ck0) { save(); render(); showCheck(w.lastCheck); return; } // risco de um acontecimento
       S.toast = err ?? (d.verb === 'esperar' ? 'Você pediu paciência.' : d.verb === 'adiar' ? `Audiência adiada por ${POSTPONE_DAYS} dias.` : d.verb === 'dispensar' ? 'Audiência dispensada. Quem pediu não gostou.' : `Assinado: ${describe(d)}.`);
       save();
       break;

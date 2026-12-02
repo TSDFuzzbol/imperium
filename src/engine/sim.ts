@@ -18,6 +18,7 @@ import { familiaDiaria, familiaMensal } from './systems/familia';
 import { tramaDiaria, tramaMensal } from './systems/tramas';
 import { legadoMensal } from './systems/legado';
 import { forget, introducePeople } from './systems/elenco';
+import { narradorSemanal } from './systems/eventos';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
 import type { ProvId, World } from './types';
@@ -80,7 +81,7 @@ function monthSummary(w: World) {
 export function stepDay(w: World): boolean {
   processOrders(w);
   deliverReports(w);
-  if (isWeekStart(w.day) && w.day > 0) { closeWeek(w); makeDispatches(w); openWeek(w); }
+  if (isWeekStart(w.day) && w.day > 0) { closeWeek(w); narradorSemanal(w); makeDispatches(w); openWeek(w); }
   expireDispatches(w);
   viagemDiaria(w);
   familiaDiaria(w);
