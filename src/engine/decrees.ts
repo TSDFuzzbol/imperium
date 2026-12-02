@@ -10,6 +10,7 @@ import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from
 import { canReceive, fillWeek, receive } from './systems/triagem';
 import { ACOES, agir } from './systems/agenda';
 import { seguiu } from './systems/conselho';
+import { fecharReacao } from './systems/reacao';
 
 const dist: Record<string, number> = {};
 function shortest(a: ProvId, b: ProvId): number {
@@ -120,8 +121,10 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
     const busy = canReceive(w, cardDisp);
     if (busy) return busy;
   }
+  delete w.reacao; delete w.resposta; // a reação mostrada é sempre a desta ação
   const r = issueInner(w, cmd);
   if (!r && cardDisp) receive(w, cardDisp);
+  if (r) delete w.resposta; else fecharReacao(w);
   return r;
 }
 
@@ -177,8 +180,12 @@ function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
     const disp = w.dispatches.find((x) => x.id === d.dispatch && !x.answered)!;
     w.treasury.coin -= cost(w, d);
     disp.answered = true;
-    seguiu(w, disp, disp.options.findIndex((o) => JSON.stringify(o.decree) === JSON.stringify(d)));
+    const gi = disp.options.findIndex((o) => JSON.stringify(o.decree) === JSON.stringify(d));
+    seguiu(w, disp, gi);
     onAnswer(w, disp, null, 'gesto');
+    // quem não tem nome não guarda estima: o tom da reação vem do `mem` da opção, se houver
+    const gm = disp.options[gi]?.mem;
+    if (!disp.person && gm && w.resposta) w.resposta.peso = gm.weight;
     GESTURES[d.gesture].apply(w, disp);
     return null;
   }

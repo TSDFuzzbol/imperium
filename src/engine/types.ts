@@ -5,6 +5,7 @@ import type { Trama } from './systems/tramas';
 import type { Legado } from './systems/legado';
 import type { Crise } from './systems/crises';
 import type { Conselho, ConselhoState } from './systems/conselho';
+import type { Reacao, RespostaPendente } from './systems/reacao';
 
 export const GOODS = ['grao', 'sal', 'la', 'tecido', 'ferro', 'madeira'] as const;
 export type GoodId = (typeof GOODS)[number];
@@ -330,6 +331,10 @@ export interface World {
   conselho?: ConselhoState;
   /** O que aconteceu na última ação da agenda, para a tela mostrar. */
   lastAgenda?: { day: number; acao: AcaoId; text: string };
+  /** Como a pessoa reagiu à última resposta, para a tela mostrar na hora (campo opcional: saves antigos não têm). */
+  reacao?: Reacao;
+  /** Resposta dada há pouco, esperando o decreto terminar para virar `reacao` (vive só durante uma ação). */
+  resposta?: RespostaPendente;
   /** A viagem longa do soberano, a atual ou a última (campo opcional: saves antigos não têm). */
   viagem?: Viagem;
   /** Namoro, casamento e (depois) filhos do soberano (campo opcional: saves antigos não têm). */

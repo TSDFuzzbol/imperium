@@ -159,6 +159,8 @@ export function forget(w: World) {
 
 /** A pessoa respondeu: conta a visita e grava a lembrança da resposta. */
 export function onAnswer(w: World, d: Dispatch, mem: OptionMemory | null, kind: string) {
+  // guarda a resposta para a reação na hora (src/engine/systems/reacao.ts fecha no fim do decreto)
+  if (kind !== 'ignorou') w.resposta = { day: w.day, dispatch: d.id, kind, peso: mem ? mem.weight : null, antes: d.person && w.people?.[d.person] ? disposition(w, d.person) : 0 };
   if (!d.person) return;
   if (kind !== 'ignorou') w.people[d.person].met += 1;
   if (!mem) return;

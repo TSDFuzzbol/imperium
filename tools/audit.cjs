@@ -99,7 +99,14 @@ const CHECK = (W) => {
   await shot('10-salao-fim', 5000);
   await click('.opt.check'); await p.waitForTimeout(300); await shot('10c-teste-rolando');
   await p.waitForTimeout(1200); await shot('10d-teste-resultado');
-  await click('[data-a=closecheck]');
+  await click('[data-a=closecheck]'); await p.waitForTimeout(1200); await shot('10e-reacao-ao-teste');
+  await click('[data-a=closereacao]');
+  // reação na hora: responder uma audiência e ver a pessoa reagir (rosto, fala, estima)
+  await p.evaluate(() => { const m = document.querySelector('#main'); if (m) m.scrollTop = 0; });
+  await click('.disp:not(.crise) .opt:not(.check):not(.wait):not([disabled])'); await p.waitForTimeout(250); await shot('10f-reacao-entrando');
+  await p.waitForTimeout(1300); await shot('10g-reacao');
+  await click('.disp:not(.crise) [data-a=decree][data-v*=dispensar]'); await p.waitForTimeout(1500); await shot('10h-reacao-dispensar');
+  await click('[data-a=closereacao]');
   await click('[data-a=view][data-v=reino]'); await shot('11-reino', 0);
   await shot('12-reino-tabela', 2000);
   await click('[data-a=prov][data-v=dornhelm]'); await shot('13-provincia');

@@ -10,9 +10,13 @@ export interface Face {
   age: number;
   female: boolean;
   mood: number; // -100..100
+  /** Expressão forte, só no instante da reação (PROPOSTA, 02/12/2026). Sem ela, o rosto segue o humor. */
+  expr?: Expr;
   wear: 'coroa' | 'nada' | 'elmo' | 'capuz' | 'chapeu' | 'tonsura' | 'diadema' | 'gorro';
   mantle: 'real' | 'simples' | 'cota' | 'habito' | 'rico';
 }
+
+export type Expr = 'alegre' | 'bravo' | 'triste' | 'surpreso';
 
 export const SKIN = ['#f1d3ba', '#ddb18e', '#c18b65', '#93603f', '#62402b'];
 const SKIN_D = ['#c79a7f', '#b0805f', '#8e5f40', '#66402a', '#3f281a'];

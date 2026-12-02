@@ -34,6 +34,8 @@ import { creationClick, creationInput, newCreating, renderCreation } from './cre
 import type { Creating } from './creation';
 import { cena } from './salas';
 import { pixelPortrait } from './pixelPortrait';
+import { reacaoHtml, ROSTO_DO_TOM, rostosAntesDepois } from './reacao';
+import type { Reacao } from '../engine/systems/reacao';
 import { icone } from './icones';
 import { ATTR_NAMES, dispatchChecks, SKILL_DATA, SKILL_MAX, skillOf } from '../engine/skills';
 import { SKILLS } from '../engine/types';
@@ -196,7 +198,7 @@ function renderPapo(w: World) {
   const gostou = peso >= 4 ? 'Gostou muito' : peso >= 2 ? 'Gostou' : peso >= 0 ? 'Achou graça, e só' : peso >= -1 ? 'Não gostou' : 'Não gostou nada';
   const conta = p.de === 'rua' ? (peso >= 0 ? `${F.nome.split(' ').pop()} vai falar bem da coroa por aí` : `${F.nome.split(' ').pop()} vai torcer o nariz para a coroa`) : `${F.quanto} ${peso >= 0 ? '+' : '−'}${Math.abs(p.de === 'pret' ? peso * AFETO_PESO : peso)}`;
   return `<div class="sheet-h"><div><p class="eyebrow">${esc(eyebrow)}</p><h2>${esc(F.nome)}</h2></div><button class="x" data-a="closepapo" aria-label="Fechar">✕</button></div>
-    <div class="papo-top"><div class="disp-face">${pixelPortrait(face, 3, 'cabeca', `Retrato de ${F.nome}`)}</div><p class="mania">${p.de ? `<b>${esc(F.papel)}.</b> ` : ''}${esc(F.mania)}</p></div>
+    <div class="papo-top">${aberto ? `<div class="disp-face">${pixelPortrait(face, 3, 'cabeca', `Retrato de ${F.nome}`)}</div>` : rostoDoPapo(face, peso, p.de === 'pret' ? peso * AFETO_PESO : peso * 4, F.nome)}<p class="mania">${p.de ? `<b>${esc(F.papel)}.</b> ` : ''}${esc(F.mania)}</p></div>
     ${achado.cena.cena ? `<p class="papo-cena">${esc(textoDe(w, achado.cena.cena))}</p>` : ''}
     <p class="quote">"${esc(abertura(w, achado.cena))}"</p>
     ${aberto ? `<p class="ag-pergunta">O que você responde?</p><div class="opts papo-opts" role="group" aria-label="O que você responde">${ops}</div>`
@@ -205,6 +207,12 @@ function renderPapo(w: World) {
     <p class="papo-estima ${peso >= 0 ? 'boa' : 'ma'}">${gostou} <small>(${esc(conta)})</small></p>
     ${p.premio ? `<p class="papo-premio"><b>Fim da história.</b> ${esc(p.premio)}</p>` : ''}
     <div class="acts fora-ok"><button data-a="closepapo">Continuar</button></div>`}`;
+}
+
+/** Depois da resposta, o rosto da conversa a sós muda na hora: do humor de antes para a expressão de agora. */
+function rostoDoPapo(face: Face, peso: number, mudou: number, nome: string) {
+  const tom = peso >= 2 ? ROSTO_DO_TOM.encantado : peso >= 1 ? ROSTO_DO_TOM.grato : peso >= 0 ? ROSTO_DO_TOM.contido : peso >= -2 ? ROSTO_DO_TOM.magoado : ROSTO_DO_TOM.furioso;
+  return `<div class="papo-rosto ${peso <= -3 ? "tom-furioso" : peso >= 2 ? "tom-encantado" : ""}">${rostosAntesDepois(face, face.mood - mudou, tom, 3, `Retrato de ${nome}`)}</div>`;
 }
 
 /** "Enquanto você estava fora": quem mudou o que sente, e por quê. */
@@ -834,6 +842,32 @@ function showCheck(r: CheckResult) {
   if (reduce) reveal(); else { card.classList.add('rolling'); setTimeout(reveal, 900); }
 }
 
+// ---------------- reação na hora ----------------
+// Camada própria, fora do redesenho de cada dia: o cartão não pisca quando o dia vira. Não para o tempo.
+let reacaoTimer: number | undefined;
+let reacaoDepoisDoTeste: Reacao | null = null;
+function showReacao(r: Reacao | undefined) {
+  if (!r) return;
+  let el = document.getElementById('reacao');
+  if (!el) { el = document.createElement('div'); el.id = 'reacao'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); $('app').appendChild(el); }
+  clearTimeout(reacaoTimer);
+  el.innerHTML = reacaoHtml(r);
+  el.className = '';
+  void el.offsetWidth; // reinicia as animações
+  el.className = 'on';
+  // a barra da estima anda depois que o cartão entrou
+  requestAnimationFrame(() => requestAnimationFrame(() => el!.querySelector('.rc-estima')?.classList.add('foi')));
+  const ler = 5200 + Math.min(4000, (r.fala.length + (r.gesto?.length ?? 0)) * 35); // tempo de leitura
+  reacaoTimer = window.setTimeout(closeReacao, ler);
+}
+function closeReacao() {
+  clearTimeout(reacaoTimer);
+  const el = document.getElementById('reacao');
+  if (!el || !el.innerHTML) return;
+  el.className = 'sai';
+  window.setTimeout(() => { if (el.className === 'sai') { el.innerHTML = ''; el.className = ''; } }, 200);
+}
+
 // ---------------- tutorial ----------------
 // Fica numa camada própria, fora do redesenho de cada dia, para as categorias não fecharem sozinhas.
 function openHelp(cats: string[] = []) {
@@ -882,13 +916,15 @@ function onClick(e: Event) {
     case 'papo': if (S.speed) setSpeed(0); S.papo = true; break;
     case 'help': openHelp(); return;
     case 'sktoggle': e.preventDefault(); S.skOpen = !S.skOpen; break;
-    case 'closecheck': { const el2 = document.getElementById('check'); if (el2) { el2.innerHTML = ''; el2.className = ''; } return; }
+    case 'closecheck': { const el2 = document.getElementById('check'); if (el2) { el2.innerHTML = ''; el2.className = ''; } if (reacaoDepoisDoTeste) { showReacao(reacaoDepoisDoTeste); reacaoDepoisDoTeste = null; } return; }
+    case 'closereacao': closeReacao(); return;
     case 'closehelp': closeHelp(); return;
     case 'decree': {
       if (!w) return;
       const d = JSON.parse(v) as Decree;
       const err = issue(w, { decree: d, publico: true, ...(el.dataset.d ? { dispatch: el.dataset.d } : {}) });
-      if (d.verb === 'persuadir' && !err && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
+      if (d.verb === 'persuadir' && !err && w.lastCheck) { reacaoDepoisDoTeste = w.reacao ?? null; save(); render(); showCheck(w.lastCheck); return; }
+      if (!err && w.reacao) { save(); render(); showReacao(w.reacao); return; } // a pessoa reage na hora, no lugar do aviso curto
       S.toast = err ?? (d.verb === 'esperar' ? 'Você pediu paciência.' : d.verb === 'adiar' ? `Audiência adiada por ${POSTPONE_DAYS} dias.` : d.verb === 'dispensar' ? 'Audiência dispensada. Quem pediu não gostou.' : `Assinado: ${describe(d)}.`);
       save();
       break;
