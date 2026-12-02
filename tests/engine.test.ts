@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { calarNarrador } from '../src/engine/systems/eventos';
 import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDay, stepDays } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
@@ -89,6 +90,7 @@ test('cadeia: seca em Veyra → colheita menor → grão mais caro na capital', 
   const run = (rain: number) => {
     const w = fresh(9);
     w.rival = 'karsk'; // o rival desta semente (Edria) faz fronteira com Veyra; a cadeia testada é só a do clima
+    calarNarrador(w); // pelo mesmo motivo: um acontecimento (feira, colheita farta) mexeria nos estoques de um lado só
     // força a primavera de Veyra
     for (let i = 0; i < 160; i++) {
       stepDay(w);

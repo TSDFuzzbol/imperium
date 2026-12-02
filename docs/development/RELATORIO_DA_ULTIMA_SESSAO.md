@@ -1,26 +1,22 @@
 # Relatório da última sessão
 
-**30/11/2026 · Thread "Dar propósito ao jogo" (sem limite de audiências)** · branch `claude/project-thread-59sqjj`
+**02/12/2026 · Thread "Deixar cada partida diferente e imprevisível"** · branch `claude/project-thread-em8x9q`
 
 ## Pedido do Tales
-"acho que os limites de respostas são ruins, tire isso pra poder atender todos que precisam".
+"o jogo tem q ser randomico pra ser legal, tipo ter uma base de coisas que pode acontecer (quanto mais melhor) e os personagens e eventos nao serem os mesmos. tem q ser dinamico, como o rimworld". Aprovou o plano em 3 PRs: (1) baralho de acontecimentos + narrador; (2) gente sorteada que volta e lembra; (3) mais acontecimentos encadeados.
 
-## O que foi feito (CONFIRMADO pelo Tales, ADR-0014)
-- O soberano pode receber todos na sala do trono. Saiu o limite de 5 por semana (`SLOTS`).
-- Cada pessoa recebida chama a próxima da antessala para a mesma semana. Quem já foi recebido não volta na mesma semana.
-- A linha da semana no Salão diz quantos você já recebeu e "Pode receber todos"; o tutorial mudou junto.
-- Continua: quem fica na sala sem ser recebido até a semana virar lembra disso.
-- As tardes da agenda (3 por semana) continuam com limite, porque são o tempo do rei fora da sala, não respostas.
+## O que foi feito (PR 1, PROPOSTA nos números e textos)
+- `src/data/eventos.ts`: 47 acontecimentos (bons, ruins e mistos), 10 deles continuações de outros. Cada um só aparece onde e quando faz sentido.
+- `src/engine/systems/eventos.ts`: o narrador. Uns 15 acontecimentos por ano; com o reino em crise ou logo depois de um golpe, só vem coisa boa ou mista; desastres mandam sinal antes, e preparar deixa só 30% do golpe; riscos com chance em % que sobe com a habilidade do soberano; pesos embaralhados pela semente; quem traz a notícia tem nome e gênero sorteados.
+- O resultado dos riscos aparece no cartão dos testes (`showCheck`) e vai para a Crônica. Retrato de mulher quando quem fala é mulher (`Dispatch.female`).
+- Spec: `docs/systems/acontecimentos.md`. Decisão técnica: ADR-0015. Ferramenta: `tools/narrador.ts`.
 
 ## O que foi testado
-- `npm run typecheck`, `npm test` (169 testes, todos passando), `npm run build`.
-- Teste novo em `tests/triagem.test.ts`: responder todos esvazia a sala, puxa gente da antessala e ninguém se repete na semana.
-- Jogando um ano respondendo tudo (sementes 3, 7 e 11): de 7 a 10 pessoas por semana, a sala esvazia toda semana.
+- `npm run typecheck`, `npm test` (178 testes passando, 9 novos em `tests/eventos.test.ts`), `npm run build`.
 - `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
+- Jogando na tela até achar 6 acontecimentos: cartões, risco com dado (Peso da Coroa 48%, conseguiu) e Crônica.
+- `tests/engine.test.ts` (seca → preço) passou a calar o narrador, porque um acontecimento mexia nos estoques de um lado só.
 
 ## O que ainda não está bom
-- Sem limite, a pressão de escolher quem ouvir sumiu. A pressão agora fica no que responder (custo, cofre, quem se irrita), nas crises e no rival.
-
-## Depois: dias mais lentos (Tales, 30/11/2026: "os dias poderiam passar mais lento")
-- Velocidades do relógio (PROPOSTA): normal 1 dia a cada 2,5 s (antes 0,7 s), rápido 0,9 s (antes 0,22 s), muito rápido 0,25 s (antes 0,06 s). Um mês no normal dura uns 75 segundos; no muito rápido, uns 8.
-- Só mexe na interface (`SPEEDS` em `src/ui/app.ts`); o motor e os testes não mudam. Spec em `docs/systems/tempo.md`.
+- Depois de responder um acontecimento, o aviso diz só "Assinado: Responder pessoalmente." (é o mesmo de todos os gestos; o thread "Mostrar a reação na hora das escolhas" está mudando esse momento).
+- Quem traz a notícia tem nome, mas não volta nem lembra. É o PR 2.
