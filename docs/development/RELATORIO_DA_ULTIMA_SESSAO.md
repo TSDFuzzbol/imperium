@@ -1,5 +1,26 @@
 # Relatório da última sessão
 
+**03/12/2026 · Thread "Fazer as escolhas do rei pesarem"** · branch `claude/project-thread-w13fp7`
+
+## Pedido do Tales
+"o jogo ta bem chato" e "sinto que as escolhas n mudam nada". Claude jogou no celular e mediu no motor: aceitar sempre a primeira opção dava 5 anos de reino calmo em 3 sementes; cada escolha mexe pouco; a consequência chega tarde e longe da cena; o elenco lembra mas não age; o Salão parece formulário. O Tales escolheu fazer três PRs, nesta ordem: (1) ecos + gente que age, (2) dilemas de verdade, (3) o mundo muda na tela.
+
+## PR 1: ecos das escolhas (tudo PROPOSTA)
+- `src/engine/systems/ecos.ts` e `src/data/ecos.ts`: respostas fortes plantam sementes que voltam em 12 a 40 dias como cartão com a faixa "Porque você…", com efeito de verdade já aplicado (cofre, celeiro, soldados, moral, rival, humor, grupos, estima), Fio e Crônica. Gente do elenco com estima ±9 faz favor ou cobra troco sozinha. 46 ecos escritos (um favor e um troco para cada um dos 12; 22 gerais por tipo de gente).
+- Punição dosada: todo troco tem saída no cartão; com o reino tenso, o troco espera.
+- Bug achado e corrigido: a lembrança das opções dos acontecimentos guardava `{prov}` sem trocar pelo nome da província.
+- Spec: `docs/systems/ecos.md`.
+
+## O que foi testado
+- `npm run typecheck`, `npm test` (6 testes novos em `tests/ecos.test.ts`), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11, e jogando na tela dispensando todos (veio o troco da Madre) e atendendo todos (vieram os soldados que seguraram a linha).
+
+## O que ainda não está bom
+- O "sim a tudo" ainda vence; os favores até ajudam o rei generoso. É o PR 2.
+- Cada pessoa tem só um favor e um troco escritos.
+- Ecos gerais de soldado falam do "vau" mesmo longe da fronteira.
+
+---
+
 **02/12/2026 · Thread "Mostrar a reação na hora das escolhas"** · branch `claude/project-thread-xc8vil`
 
 ## Pedido do Tales

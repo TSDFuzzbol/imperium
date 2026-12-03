@@ -10,6 +10,7 @@ import { createWorld } from '../engine/world';
 import { migrate } from '../engine/save';
 import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
+import { porqueTexto } from '../engine/systems/ecos';
 import { antessala, canReceive, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
 import { CONSELHEIROS, placar } from '../engine/systems/conselho';
@@ -255,11 +256,12 @@ function dispatchCard(w: World, d: Dispatch) {
   const wait = wi >= 0 ? opts.splice(wi, 1)[0] : '';
   const allOpts = [...opts, ...checks, wait].join('');
   const voices = (d.voices ?? []).map((v) => `<p class="voice ${v.skill === 'memoria' ? 'mem' : 'a-' + SKILL_DATA[v.skill].attr}"><b>${v.skill === 'memoria' ? 'Memória de Criado' : SKILL_DATA[v.skill].name}</b> ${esc(v.text)}</p>`).join('');
-  return `<article class="disp ${d.urgent ? 'urgent' : ''}">
+  const eco = d.eco ? `<p class="porque ${d.eco.bom ? 'boa' : 'ma'}"><span class="eyebrow">${d.eco.bom ? 'Uma escolha sua voltou' : 'Uma escolha sua cobrou o preço'}</span>${esc(porqueTexto(d.eco))}</p>` : '';
+  return `<article class="disp ${d.urgent ? 'urgent' : ''}${d.eco ? ` eco ${d.eco.bom ? 'boa' : 'ma'}` : ''}">
     <div class="disp-face">${pixelPortrait(who.face, 2, 'cabeca', 'Retrato')}</div>
     <div class="disp-body">
       <header>${who.head}<h3>${esc(d.title)}</h3></header>
-      ${who.memo}
+      ${eco || who.memo}
       <p class="quote">${esc(quoteText(d))}</p>
       ${voices ? `<div class="voices">${voices}</div>` : ''}
       ${conselhoBlock(w, d)}

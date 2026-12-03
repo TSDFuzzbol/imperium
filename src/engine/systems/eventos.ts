@@ -214,7 +214,7 @@ function opcao(w: World, e: Evento, o: Opcao, i: number, sinal: boolean, prov: P
   return {
     label: preencher(w, label, prov, nome),
     decree: { verb: 'gesto', dispatch: '', gesture: `evento:${e.id}:${sinal ? 's' : ''}${i}` },
-    ...(peso ? { mem: { label: o.label, weight: peso } } : {}),
+    ...(peso ? { mem: { label: preencher(w, o.label, prov, nome), weight: peso } } : {}),
   };
 }
 

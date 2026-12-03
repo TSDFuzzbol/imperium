@@ -19,6 +19,7 @@ import { tramaDiaria, tramaMensal } from './systems/tramas';
 import { legadoMensal } from './systems/legado';
 import { forget, introducePeople } from './systems/elenco';
 import { narradorSemanal } from './systems/eventos';
+import { ecosMensal } from './systems/ecos';
 import { forasteirosMensal } from './systems/forasteiros';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
@@ -41,6 +42,7 @@ export function monthly(w: World) {
   crisesMensal(w);
   conselhoMensal(w);
   forget(w);
+  ecosMensal(w);
   forasteirosMensal(w);
   familiaMensal(w);
   tramaMensal(w);
