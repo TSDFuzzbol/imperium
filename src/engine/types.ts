@@ -5,6 +5,7 @@ import type { Trama } from './systems/tramas';
 import type { Legado } from './systems/legado';
 import type { Crise } from './systems/crises';
 import type { Narrador } from './systems/eventos';
+import type { Forasteiro } from './systems/forasteiros';
 import type { Conselho, ConselhoState } from './systems/conselho';
 
 export const GOODS = ['grao', 'sal', 'la', 'tecido', 'ferro', 'madeira'] as const;
@@ -343,6 +344,10 @@ export interface World {
   narrador?: Narrador;
   /** Sorteios do narrador, separados para não mudar clima, colheita nem rival (criado na primeira vez). */
   rngEv?: RngState;
+  /** Forasteiros desta partida, montados de peças (campo opcional: saves antigos ganham na primeira vez). */
+  forasteiros?: Forasteiro[];
+  /** Sorteios dos forasteiros (criado na primeira vez). */
+  rngGente?: RngState;
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };
 }
