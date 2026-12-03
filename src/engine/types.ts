@@ -4,6 +4,7 @@ import type { Familia } from './systems/familia';
 import type { Trama } from './systems/tramas';
 import type { Legado } from './systems/legado';
 import type { Crise } from './systems/crises';
+import type { Narrador } from './systems/eventos';
 import type { Conselho, ConselhoState } from './systems/conselho';
 import type { Reacao, RespostaPendente } from './systems/reacao';
 
@@ -186,6 +187,7 @@ export interface Dispatch {
   fact?: string;
   urgent: boolean;
   petitioner?: string; // nome de quem traz uma petição do povo (campo opcional: saves antigos não têm)
+  female?: boolean; // quem fala é mulher (gente sem nome no elenco; campo opcional)
   answered: boolean;
   tried?: string[]; // testes já tentados nesta audiência (cada um só uma vez)
   hiddenUntil?: number; // adiada: some do Salão até este dia
@@ -342,6 +344,10 @@ export interface World {
   /** A trama da corte aberta ou a última (campo opcional: saves antigos não têm). */
   trama?: Trama;
   legado?: Legado; // reinados que acabaram, quem herda, regência (campo opcional: saves antigos não têm)
+  /** O narrador dos acontecimentos: tensão, fila e o que já aconteceu (campo opcional: saves antigos começam do zero). */
+  narrador?: Narrador;
+  /** Sorteios do narrador, separados para não mudar clima, colheita nem rival (criado na primeira vez). */
+  rngEv?: RngState;
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };
 }
