@@ -686,3 +686,8 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .papo-rosto.tom-furioso .rc-face { animation: rc-treme .36s steps(6) .42s both; }
 .papo-rosto.tom-encantado .rc-face { animation: rc-pula .34s steps(4) .42s both; }
 @media (prefers-reduced-motion: reduce) { .papo-rosto .rc-antes { animation: none; opacity: 0; } .papo-rosto .rc-depois, .papo-rosto .rc-face { animation: none; } }
+
+/* dilemas: quem ganha e quem perde com cada opção */
+.opt .lados { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: .85rem; line-height: 1.3; }
+.opt .lados .ganha { color: #9fd08f; }
+.opt .lados .perde { color: #f0a0a0; }

@@ -14,6 +14,7 @@ import type { Dispatch, GroupId, OptionMemory, PersonId, PersonMemory, ProvId, W
 import { AO_RESPONDER, GESTURES, disposition, gone } from './elenco';
 import { aplicar, papelDe, preencher, tensao } from './eventos';
 import type { Evento } from '../../data/eventos';
+import type { Cobranca } from './dilemas';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const PESO_MIN = 4; // só respostas com lembrança desse tamanho (ou mais) plantam semente
@@ -50,6 +51,8 @@ export interface Ecos {
   vistos: Record<string, number>; // eco -> último dia
   atos: Partial<Record<PersonId, number>>; // pessoa -> dia do último favor ou troco
   historia: { id: string; dia: number; bom: boolean }[];
+  cobrancas?: Cobranca[]; // o outro lado vindo cobrar a parte dele (src/engine/systems/dilemas.ts)
+  ultimaCobranca?: number;
 }
 
 export function ecos(w: World): Ecos {
@@ -65,7 +68,7 @@ const entre = (r: RngState, [a, b]: [number, number]) => a + Math.floor(rand(r) 
 // ---------- plantar ----------
 /** Chamado a cada resposta (src/engine/systems/elenco.ts, onAnswer). */
 export function plantar(w: World, d: Dispatch, mem: OptionMemory | null, kind: string) {
-  if (!mem || (d.topic ?? '').startsWith('eco:')) return; // eco não planta eco (sem bola de neve)
+  if (!mem || /^(eco|cobra):/.test(d.topic ?? '')) return; // eco e cobrança não plantam eco (sem bola de neve)
   if (Math.abs(mem.weight) < PESO_MIN || kind === 'adiar') return;
   const E = ecos(w), r = rngEco(w);
   if (d.person && E.sementes.some((s) => s.pessoa === d.person)) return; // uma volta por pessoa de cada vez

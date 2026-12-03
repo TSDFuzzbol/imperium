@@ -359,6 +359,7 @@ export interface World {
   /** Ecos das escolhas: sementes esperando, o que já voltou e quando cada pessoa agiu (campo opcional). */
   ecos?: Ecos;
   rngEco?: RngState; // sorteios dos ecos (criado na primeira vez)
+  rngDilema?: RngState; // sorteios das cobranças do outro lado (criado na primeira vez)
   rngClima?: RngState; // chuva e praga: fluxo próprio, para a corte não mudar o tempo
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };

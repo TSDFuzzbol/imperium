@@ -21,7 +21,7 @@ function jogar(w: World, dias: number, jeito: Jeito, visto: Dispatch[] = []) {
     for (let k = 0; k < 20; k++) {
       const d = weekDispatches(w)[0];
       if (!d) break;
-      if (d.eco) visto.push(d);
+      if (d.eco && d.topic?.startsWith('eco:')) visto.push(d); // cobranças do outro lado (dilemas.ts) não são ecos
       if (jeito === 'dispensa' && !d.eco) { issue(w, { decree: { verb: 'dispensar', dispatch: d.id }, publico: true }); continue; }
       const o = jeito === 'generoso' || d.eco ? d.options[0] : (d.options.find((x) => x.decree.verb === 'esperar') ?? d.options[d.options.length - 1]);
       if (issue(w, { decree: o.decree, publico: true, dispatch: d.id })) issue(w, { decree: { verb: 'dispensar', dispatch: d.id }, publico: true });

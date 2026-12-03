@@ -20,6 +20,7 @@ import { legadoMensal } from './systems/legado';
 import { forget, introducePeople } from './systems/elenco';
 import { narradorSemanal } from './systems/eventos';
 import { ecosMensal } from './systems/ecos';
+import './systems/dilemas'; // registra o outro lado de cada resposta (quem perde quando alguém ganha)
 import { forasteirosMensal } from './systems/forasteiros';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';

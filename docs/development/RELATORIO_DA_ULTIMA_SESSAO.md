@@ -11,11 +11,17 @@
 - Bug achado e corrigido: a lembrança das opções dos acontecimentos guardava `{prov}` sem trocar pelo nome da província.
 - Spec: `docs/systems/ecos.md`.
 
+## PR 2: dilemas de verdade (tudo PROPOSTA)
+- `src/engine/systems/dilemas.ts`: cada sim desagrada o rival do grupo (e cada não agrada um pouco), com teto; os botões mostram ▲ quem ganha e ▼ quem perde; um favor grande pode trazer o outro lado para cobrar a parte dele (compensar ou dizer não).
+- `politics.ts`: gratidão tem teto (favores somados valem no máximo ~25 pontos), com linha própria no Fio.
+- Medido em 3 anos aceitando tudo: Liga e Ordem caíram de 80-98 para 33-55; o cofre fica quase vazio. Spec: `docs/systems/dilemas.md`.
+- Teste mudado com motivo: `tests/ecos.test.ts` passou a contar só os ecos (as cobranças também têm a faixa "Porque você…", mas são outro sistema).
+
 ## O que foi testado
-- `npm run typecheck`, `npm test` (6 testes novos em `tests/ecos.test.ts`), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11, e jogando na tela dispensando todos (veio o troco da Madre) e atendendo todos (vieram os soldados que seguraram a linha).
+- `npm run typecheck`, `npm test` (6 testes novos em `tests/ecos.test.ts` e 5 em `tests/dilemas.test.ts`), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11, e jogando na tela dispensando todos (veio o troco da Madre) e atendendo todos (vieram os soldados que seguraram a linha).
 
 ## O que ainda não está bom
-- O "sim a tudo" ainda vence; os favores até ajudam o rei generoso. É o PR 2.
+- O "sim a tudo" ainda não leva a nenhuma crise, só a um cofre vazio e aplausos mornos. Faltam pedidos que se excluem de verdade.
 - Cada pessoa tem só um favor e um troco escritos.
 - Ecos gerais de soldado falam do "vau" mesmo longe da fronteira.
 

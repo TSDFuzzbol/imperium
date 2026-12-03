@@ -20,6 +20,7 @@ Antes de implementar ou mudar um sistema, a spec dele precisa ter as 10 partes p
 | Forasteiros (gente nova a cada partida) | [forasteiros.md](forasteiros.md) | direção CONFIRMADA, peças PROPOSTA | IMPLEMENTADO, TESTADO |
 | Acontecimentos e narrador | [acontecimentos.md](acontecimentos.md) | direção CONFIRMADA, números PROPOSTA | IMPLEMENTADO, TESTADO |
 | Ecos das escolhas e gente que age | [ecos.md](ecos.md) | PROPOSTA (pedido do Tales, 03/12/2026) | IMPLEMENTADO, TESTADO |
+| Dilemas de verdade (o outro lado, prévia, cobrança, teto da gratidão) | [dilemas.md](dilemas.md) | PROPOSTA (pedido do Tales, 03/12/2026) | IMPLEMENTADO, TESTADO |
 | Personagens e agentes | [personagens.md](personagens.md) | PENDENTE | Não existe |
 | Sistemas futuros (dinastia, diplomacia, guerra, religião, IA) | [futuros.md](futuros.md) | PENDENTE | Não existe |
 
