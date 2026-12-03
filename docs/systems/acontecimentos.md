@@ -7,8 +7,8 @@
 Um baralho de acontecimentos (86 depois do PR 3: 68 escolhidos pelo narrador e 18 continuações, algumas em cadeias de três passos, como furto do tesouro → pista → ladrão) e um narrador que decide, toda semana, se acontece alguma coisa e de que tom. Cada acontecimento chega à sala do trono como uma audiência normal, trazido por alguém com nome sorteado, e cada resposta mexe no estado do mundo (cofre, celeiro, estoques da província, humor do povo, grupos, guarnição, rival, elenco) e deixa um Fio.
 
 ## O narrador (PROPOSTA)
-- Começa depois das 3 primeiras semanas. Entre dois acontecimentos, no mínimo 10 dias.
-- Chance por semana: 20% logo depois de um acontecimento, subindo 7 pontos por semana de calmaria, até 85%. Dá uns 15 acontecimentos por ano.
+- Começa depois das 3 primeiras semanas. Entre dois acontecimentos, no mínimo 7 dias.
+- Chance por semana: 30% logo depois de um acontecimento, subindo 10 pontos por semana de calmaria, até 85%. Dá uns 22 acontecimentos por ano (era ~15 até 03/12/2026).
 - **Tom:** bom, misto ou ruim. A tensão do reino (fome, crises abertas, degrau do rival, cofre abaixo de 5.000, motins, golpes recentes) pesa:
   - com tensão alta, ou menos de 35 dias desde o último golpe, **não vem golpe**;
   - quanto maior a tensão, mais chance de coisa boa.

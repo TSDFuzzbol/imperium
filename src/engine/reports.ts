@@ -100,7 +100,9 @@ export function makeDispatches(w: World) {
       if (topic.startsWith('pedido:') || topic === d.person || topic.startsWith(`${d.person}:`)) return;
       d = { ...d, person: undefined };
     }
-    const ok = d.options.filter((o) => o.decree.verb === 'esperar' || cost(w, o.decree) <= w.treasury.coin);
+    // todas as opções ficam no cartão, mesmo as que o cofre não paga hoje: a tela mostra apagada e diz quanto falta.
+    // (antes a opção cara sumia para sempre se o cofre estivesse baixo no dia em que a pessoa chegou; Tales, 03/12/2026)
+    const ok = d.options;
     if (!ok.length) return;
     const id = `d:${topic}:${w.day}`;
     for (const o of ok) if (o.decree.verb === 'esperar') o.decree = { verb: 'esperar', dispatch: id };
@@ -404,7 +406,7 @@ function ambicaoDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' |
 /** Quantos pedidos de pé (sala + antessala) os pedidos pessoais tentam manter (PROPOSTA). */
 const FILL_TO = PER_WEEK + 3;
 /** Petições novas por semana, no máximo (PROPOSTA). */
-const PETICOES_POR_SEMANA = 6;
+const PETICOES_POR_SEMANA = 3; // PROPOSTA (era 6: as petições eram 2 de cada 3 audiências e se repetiam, Tales 03/12/2026)
 /** Pedidos pessoais do elenco: entram quando há pouca gente esperando, primeiro quem faz mais tempo que não aparece. */
 function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
   if (w.day < WEEK_FIRST) return;
@@ -442,7 +444,7 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
     if (standing() >= FILL_TO || novas >= PETICOES_POR_SEMANA) break;
     const n = w.dispatches.length;
     add(spec.topic!, spec);
-    if (w.dispatches.length > n) novas++;
+    if (w.dispatches.length > n) { novas++; (w.peticoesVistas ??= {})[spec.topic!.split(':')[1]] = w.day; }
   }
 }
 const WEEK_FIRST = 7; // a primeira semana é só da coroação

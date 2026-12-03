@@ -19,9 +19,9 @@ import { skillOf } from '../skills';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const PRIMEIRO_DIA = 21; // as três primeiras semanas são da coroação e do elenco
-const INTERVALO_MIN = 10; // dias mínimos entre dois acontecimentos
-const CHANCE_BASE = 0.2; // chance por semana logo depois de um acontecimento
-const CHANCE_POR_SEMANA = 0.07; // quanto a chance cresce a cada semana de calmaria
+const INTERVALO_MIN = 7; // dias mínimos entre dois acontecimentos
+const CHANCE_BASE = 0.3; // chance por semana logo depois de um acontecimento
+const CHANCE_POR_SEMANA = 0.1; // quanto a chance cresce a cada semana de calmaria
 const CHANCE_MAX = 0.85;
 const CALMA_DEPOIS_DE_GOLPE = 35; // dias sem outro golpe depois de um golpe
 const TENSAO_SEM_GOLPE = 55; // com a tensão acima disto, o narrador não manda golpe

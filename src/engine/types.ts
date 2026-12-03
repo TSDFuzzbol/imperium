@@ -351,8 +351,10 @@ export interface World {
   rngEv?: RngState;
   /** Forasteiros desta partida, montados de peças (campo opcional: saves antigos ganham na primeira vez). */
   forasteiros?: Forasteiro[];
+  peticoesVistas?: Record<string, number>; // id da petição → último dia em que chegou (a lista de cartões só guarda 40 dias)
   /** Sorteios dos forasteiros (criado na primeira vez). */
   rngGente?: RngState;
+  rngClima?: RngState; // chuva e praga: fluxo próprio, para a corte não mudar o tempo
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };
 }

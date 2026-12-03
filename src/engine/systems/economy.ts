@@ -5,7 +5,7 @@ import {
   SOLDIER_NEEDS, TITHE, WEAVE_RATE,
 } from '../../data/eldoria';
 import { clamp, dateOf, fact, latest, monthIndex, remember, sum } from '../core';
-import { chance, gauss, range } from '../rng';
+import { chance, gauss, range, seedRng } from '../rng';
 import { GOODS, PROVS, STRATA } from '../types';
 import { skillOf } from '../skills';
 import type { FactFactor, GoodId, Province, ProvId, Sector, StratumId, World } from '../types';
@@ -44,14 +44,20 @@ export function newCycle(w: World): Cycle {
 }
 
 // ---------------- Clima ----------------
+/** O tempo tem fluxo de sorteio próprio: o que acontece na corte (audiências, acontecimentos, tramas) não muda a chuva. */
+function rngClima(w: World) {
+  if (!w.rngClima) w.rngClima = seedRng((w.seed ^ 0x5c1a7a01) >>> 0);
+  return w.rngClima;
+}
 export function climate(w: World, c: Cycle) {
-  const nat = 0.45 * gauss(w.rng);
+  const r = rngClima(w);
+  const nat = 0.45 * gauss(r);
   for (const id of PROVS) {
     const p = w.provinces[id];
     const prev = p.rain;
     // 1427: o ano seco que o intendente de Veyra teme (viés, não certeza). PROPOSTA ligada à crise inicial.
     const bias = id === 'veyra' && dateOf(w.day).year === 1427 ? -0.18 : 0;
-    const local = 0.32 * gauss(w.rng) + bias;
+    const local = 0.32 * gauss(r) + bias;
     p.rain = clamp(0.6 * prev + 0.25 * nat + local, -1, 1);
     const word = p.rain < -0.45 ? 'seca' : p.rain < -0.15 ? 'tempo seco' : p.rain > 0.45 ? 'chuvas fortes' : p.rain > 0.15 ? 'chuvoso' : 'tempo normal';
     const fid = fact(w, `chuva:${id}:${c.month}`, `Chuva em ${PROV_DATA[id].name}: ${word}`, [
@@ -61,7 +67,7 @@ export function climate(w: World, c: Cycle) {
     ], { value: p.rain, unit: 'anomalia', source: 'observação dos camponeses' });
     w.factIndex[`chuva:${id}`] = fid;
     if (GROW_MONTHS.includes(c.month)) p.growRain.push(p.rain);
-    if (c.month >= 5 && c.month <= 7 && !p.blight && chance(w.rng, id === 'veyra' ? 0.035 : 0.02)) {
+    if (c.month >= 5 && c.month <= 7 && !p.blight && chance(r, id === 'veyra' ? 0.035 : 0.02)) {
       p.blight = true;
       const bf = fact(w, `praga:${id}`, `Praga nos campos de ${PROV_DATA[id].name}`, [{ label: 'Ferrugem nas espigas', note: 'acaso do ano' }], { source: 'intendente' });
       w.chronicle.push({ id: `c${++w.seq}`, day: w.day, kind: 'clima', title: `Praga em ${PROV_DATA[id].name}`, text: `A ferrugem apareceu nas espigas de ${PROV_DATA[id].name}. Os camponeses queimam os talos doentes, mas parte da colheita está perdida.`, prov: id, fact: bf, weight: 2 });

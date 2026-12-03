@@ -58,7 +58,9 @@ export function mundoSpecs(w: World): Spec[] {
   }
 
   // o pão mais caro do reino
-  for (const dear of PROVS.map((p) => ({ p, v: w.provinces[p].price.grao })).sort((a, b) => b.v - a.v).filter((x) => x.v >= PRICE_BAD).slice(0, MULTI)) {
+  // um cartão de pão caro por vez no reino todo: com várias províncias caras, eram dois ou três cartões iguais por mês (Tales, 03/12/2026)
+  const paoRecente = Object.entries(w.topicRest ?? {}).some(([t, ate]) => t.startsWith('mundo:pao:') && ate > w.day) || w.dispatches.some((d) => !d.answered && d.topic?.startsWith('mundo:pao:'));
+  if (!paoRecente) for (const dear of PROVS.map((p) => ({ p, v: w.provinces[p].price.grao })).sort((a, b) => b.v - a.v).filter((x) => x.v >= PRICE_BAD).slice(0, 1)) {
     const name = PROV_DATA[dear.p].name, person = VOICE[dear.p];
     const qty = Math.min(2000, Math.floor(w.granary / 500) * 500);
     out.push({

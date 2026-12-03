@@ -240,7 +240,9 @@ function dispatchCard(w: World, d: Dispatch) {
   const opts = d.options.map((o) => {
     // fica apagada se o decreto não vale mais (sem dinheiro, oferta da Liga já aceita etc.)
     const dis = !!busy || (o.decree.verb !== 'esperar' && !!validate(w, o.decree));
-    return `<button class="opt ${o.decree.verb === 'esperar' ? 'wait' : ''}" ${dis ? 'disabled' : ''} data-a="decree" data-d="${esc(d.id)}" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}</button>`;
+    const falta = o.decree.verb !== 'esperar' ? cost(w, o.decree) - w.treasury.coin : 0;
+    const dica = falta > 0.5 ? ` <small class="falta">· faltam ${n0(falta)} coroas</small>` : '';
+    return `<button class="opt ${o.decree.verb === 'esperar' ? 'wait' : ''}" ${dis ? 'disabled' : ''} data-a="decree" data-d="${esc(d.id)}" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}${dica}</button>`;
   });
   // testes: só a chance em porcentagem; uma tentativa por audiência
   const checks = dispatchChecks(w, d).map((c) => {

@@ -14,7 +14,9 @@ import type { Spec } from './mundo';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const POVO_DECAY = 0.1; // quanto a lembrança do povo enfraquece por mês
-const MESMO_CASO = 21; // dias até o mesmo tipo de caso voltar, em qualquer província (para não repetir)
+const MESMO_CASO = 70; // dias até o mesmo caso voltar, em qualquer província (era 21: o Tales viu tudo se repetir, 03/12/2026)
+const MESMA_FAMILIA = 28; // dias entre dois casos parecidos (duas obras caídas, dois julgamentos de lei dura)
+const TEMA_DE_ACONTECIMENTO = 365; // se o narrador já trouxe esse assunto (ponte, lobos, febre...), a petição igual espera
 const SITUACAO_POR_SEMANA = 2; // casos de situação (pão caro, saque...) que passam na frente por semana
 const SITUACAO_PAUSA = 56; // dias até o mesmo caso de situação voltar (são fortes e cansam se repetem)
 const FOME = 0.05, PRECO_CARO = 1.35, IRADO = -30, FARTO_HUMOR = 15, FARTO_COBERTURA = 6; // limiares das situações
@@ -54,7 +56,16 @@ export function situacoes(w: World, prov: ProvId): Situacao[] {
 export function peticaoSpecs(w: World): Spec[] {
   const week = Math.floor(w.day / 7);
   const sit = Object.fromEntries(PROVS.map((id) => [id, situacoes(w, id)])) as Record<ProvId, Situacao[]>;
-  const descansa = (p: Peticao) => w.dispatches.some((d) => d.topic?.startsWith(`peticao:${p.id}:`) && w.day - d.day < (p.quando ? SITUACAO_PAUSA : MESMO_CASO));
+  const vistas = w.peticoesVistas ?? {};
+  const historia = w.narrador?.historia ?? [];
+  const descansa = (p: Peticao) => {
+    const ultima = vistas[p.id];
+    if (ultima !== undefined && w.day - ultima < (p.quando ? SITUACAO_PAUSA : MESMO_CASO)) return true;
+    if (p.familia && PETICOES.some((x) => x.id !== p.id && x.familia === p.familia && vistas[x.id] !== undefined && w.day - vistas[x.id] < MESMA_FAMILIA)) return true;
+    // a padeira fala de pão caro: não vem colada no cartão do pão caro do mundo
+    if (p.quando === 'caro' && w.dispatches.some((d) => d.topic?.startsWith('mundo:pao:') && w.day - d.day < MESMA_FAMILIA)) return true;
+    return historia.some((h) => h.id === (p.tema ?? p.id) && w.day - h.dia < TEMA_DE_ACONTECIMENTO);
+  };
   const nomeK = (k: number) => `${NOMES[hash(w.seed, week, k, 3) % NOMES.length]} ${SOBRENOMES[hash(w.seed, week, k, 4) % SOBRENOMES.length]}`;
   const out: Spec[] = [];
   const used = new Set<string>();
