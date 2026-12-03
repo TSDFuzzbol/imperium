@@ -20,6 +20,7 @@ import { legadoMensal } from './systems/legado';
 import { forget, introducePeople } from './systems/elenco';
 import { narradorSemanal } from './systems/eventos';
 import { ecosMensal } from './systems/ecos';
+import { cartaMensal } from './systems/carta';
 import './systems/dilemas'; // registra o outro lado de cada resposta (quem perde quando alguém ganha)
 import { forasteirosMensal } from './systems/forasteiros';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
@@ -53,6 +54,7 @@ export function monthly(w: World) {
   rungEffects(w);
   makeReports(w);
   makeDispatches(w);
+  cartaMensal(w); // depois dos cartões do mês: a carta do escrivão conta o que as escolhas causaram
   monthSummary(w);
   pruneFacts(w);
 }

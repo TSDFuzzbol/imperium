@@ -7,6 +7,7 @@ import type { Crise } from './systems/crises';
 import type { Narrador } from './systems/eventos';
 import type { Forasteiro } from './systems/forasteiros';
 import type { Ecos } from './systems/ecos';
+import type { Carta } from './systems/carta';
 import type { Conselho, ConselhoState } from './systems/conselho';
 import type { Reacao, RespostaPendente } from './systems/reacao';
 
@@ -359,6 +360,7 @@ export interface World {
   /** Ecos das escolhas: sementes esperando, o que já voltou e quando cada pessoa agiu (campo opcional). */
   ecos?: Ecos;
   rngEco?: RngState; // sorteios dos ecos (criado na primeira vez)
+  carta?: Carta; // a carta do escrivão do último mês (src/engine/systems/carta.ts; campo opcional)
   rngDilema?: RngState; // sorteios das cobranças do outro lado (criado na primeira vez)
   rngClima?: RngState; // chuva e praga: fluxo próprio, para a corte não mudar o tempo
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */

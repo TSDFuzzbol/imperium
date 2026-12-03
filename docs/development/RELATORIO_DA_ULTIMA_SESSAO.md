@@ -17,8 +17,13 @@
 - Medido em 3 anos aceitando tudo: Liga e Ordem caíram de 80-98 para 33-55; o cofre fica quase vazio. Spec: `docs/systems/dilemas.md`.
 - Teste mudado com motivo: `tests/ecos.test.ts` passou a contar só os ecos (as cobranças também têm a faixa "Porque você…", mas são outro sistema).
 
+## PR 3: o mundo mostra o que você fez (tudo PROPOSTA)
+- `src/engine/systems/carta.ts`: no fim do mês, a carta do escrivão lista o que as escolhas causaram (ecos, cobranças, grupos que mudaram de opinião, províncias que mudaram de ânimo), cada linha com o porquê; o jogo pausa para mostrar.
+- Mapa: bandeirinha verde ou vinho onde uma escolha voltou nos últimos 60 dias; a folha da província ganhou "Suas escolhas aqui".
+- O cartão de reação não cobre mais as folhas abertas. Spec: `docs/systems/carta.md`.
+
 ## O que foi testado
-- `npm run typecheck`, `npm test` (6 testes novos em `tests/ecos.test.ts` e 5 em `tests/dilemas.test.ts`), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11, e jogando na tela dispensando todos (veio o troco da Madre) e atendendo todos (vieram os soldados que seguraram a linha).
+- `npm run typecheck`, `npm test` (6 testes novos em `tests/ecos.test.ts`, 5 em `tests/dilemas.test.ts` e 3 em `tests/carta.test.ts`), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11, e jogando na tela dispensando todos (veio o troco da Madre) e atendendo todos (vieram os soldados que seguraram a linha).
 
 ## O que ainda não está bom
 - O "sim a tudo" ainda não leva a nenhuma crise, só a um cofre vazio e aplausos mornos. Faltam pedidos que se excluem de verdade.

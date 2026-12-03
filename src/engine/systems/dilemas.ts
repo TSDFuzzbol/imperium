@@ -13,7 +13,7 @@ import { clamp, remember } from '../core';
 import { PROVS } from '../types';
 import type { Dispatch, DispatchOption, GroupId, HouseId, OptionMemory, ProvId, World } from '../types';
 import { AO_RESPONDER, GESTURES } from './elenco';
-import { ecos } from './ecos';
+import { ecos, porqueTexto } from './ecos';
 import { chron, fact, fmtMonth } from '../core';
 import { rand, seedRng, type RngState } from '../rng';
 import { groupName } from './politics';
@@ -74,10 +74,10 @@ export function oOutroLado(w: World, d: Dispatch, mem: OptionMemory | null, kind
     if (!G) continue;
     const peso = sim ? -mem.weight * PARTE_SIM : -mem.weight * PARTE_NAO;
     const id = `rival:${g}`;
-    remember(G.memory, { id, label: sim ? r.por : `O soberano disse não a ${quemE(g)}`, weight: peso, decay: ESQUECE, strata: [] });
+    remember(G.memory, { id, label: sim ? r.por : `O soberano disse não ${aoGrupo(g)}`, weight: peso, decay: ESQUECE, strata: [] });
     const m = G.memory.find((x) => x.id === id)!;
     m.weight = clamp(m.weight, -TETO, TETO);
-    if (sim) m.label = r.por; else if (m.weight > 0) m.label = `O soberano disse não a ${quemE(g)}`;
+    if (sim) m.label = r.por; else if (m.weight > 0) m.label = `O soberano disse não ${aoGrupo(g)}`;
   }
   // um favor grande traz o outro lado à sala, pedindo a parte dele: dizer sim a todos sai caro
   if (sim && mem.weight >= COBRA_PESO && !(d.topic ?? '').startsWith('cobra:')) {
@@ -125,7 +125,11 @@ export function cobrancasDispatches(w: World, add: Add) {
       { label: 'Dizer que a coroa não faz troca', decree: { verb: 'gesto', dispatch: '', gesture: 'cobra:nao' }, mem: { label: 'Você disse que a coroa não faz troca', weight: -4 } },
     ],
   });
-  if (w.dispatches.some((x) => x.topic === topic)) E.ultimaCobranca = w.day;
+  const d = w.dispatches.find((x) => x.topic === topic);
+  if (d) {
+    E.ultimaCobranca = w.day;
+    E.historia.push({ id: `cobra:${c.rival}`, dia: w.day, bom: false, titulo: d.title, porque: porqueTexto(d.eco!), prov });
+  }
 }
 GESTURES['cobra:pagar'] = {
   cost: (_w, d) => d.amount ?? 0,
@@ -152,10 +156,6 @@ const aoGrupo = (g: string) => {
 };
 /** Exército e povo são "ele"; Liga, Ordem e casas são "ela". */
 const dele = (g: string) => (g === 'exercito' || g.startsWith('povo:') ? 'dele' : 'dela');
-const quemE = (g: string) => {
-  const n = groupName(g);
-  return n.startsWith('Povo') ? 'o p' + n.slice(1) : n.startsWith('Casa') ? 'a ' + n : n === 'Exército' ? 'o Exército' : 'a ' + n;
-};
 
 // ---------- prévia para a tela ----------
 export interface Previa { ganha: string[]; perde: string[] }

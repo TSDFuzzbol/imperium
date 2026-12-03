@@ -3,7 +3,10 @@ import MAP from '../data/map.json';
 import { PROV_DATA, ROADS } from '../data/eldoria';
 import { PROVS } from '../engine/types';
 import type { ProvId, World } from '../engine/types';
+import { ecos } from '../engine/systems/ecos';
 import { n0, n2, pct, humorWord, hungerWord, UNREST_WORD } from './fmt';
+
+const MARCA_DIAS = 60; // PROPOSTA
 
 export type Layer = 'humor' | 'fome' | 'grao' | 'preco' | 'imposto' | 'ordem' | 'tropas';
 export const LAYERS: { id: Layer; name: string }[] = [
@@ -123,6 +126,7 @@ export function mapSvg(): string {
   <g class="m-terra">${terra()}</g>
   <path id="msel" class="m-selpath" d=""/>
   <g id="flows"></g>
+  <g id="marcas"></g>
   <g class="m-settle">${settlements()}</g>
   ${M.rivers.map((r) => `<text class="m-rivername" x="${r.label[0]}" y="${r.label[1]}">${r.name}</text>`).join('')}
   ${Object.entries(M.foreignLabels).map(([k, [x, y]]) => `<text class="m-foreignname" x="${x}" y="${y}">${k}</text>`).join('')}
@@ -176,6 +180,17 @@ export function paintMap(w: World, layer: Layer, selected: ProvId | null) {
     if (t) t.textContent = v.label;
   }
   if (!selected) document.getElementById('msel')?.setAttribute('d', '');
+  // bandeirinhas: onde uma escolha sua voltou nos últimos 60 dias (verde = favor, vinho = troco)
+  const mk = document.getElementById('marcas');
+  if (mk) {
+    const ult = new Map<ProvId, boolean>();
+    for (const h of ecos(w).historia) if (h.prov && w.day - h.dia <= MARCA_DIAS) ult.set(h.prov, h.bom);
+    mk.innerHTML = [...ult].map(([id, bom]) => {
+      const [x, y] = PROV_DATA[id].center;
+      const bx = x + 40, by = y - 62;
+      return `<g class="m-marca ${bom ? 'boa' : 'ma'}"><path class="m-haste" d="M${bx} ${by} V${by + 56}"/><path class="m-pano" d="M${bx} ${by} L${bx + 38} ${by + 12} L${bx} ${by + 24}Z"/></g>`;
+    }).join('');
+  }
   const g = document.getElementById('flows');
   if (!g) return;
   const C = (k: string): [number, number] => k === 'mar' ? [560, 1120] : PROV_DATA[k as ProvId].center;

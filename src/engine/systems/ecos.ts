@@ -50,7 +50,7 @@ export interface Ecos {
   sementes: Semente[];
   vistos: Record<string, number>; // eco -> último dia
   atos: Partial<Record<PersonId, number>>; // pessoa -> dia do último favor ou troco
-  historia: { id: string; dia: number; bom: boolean }[];
+  historia: { id: string; dia: number; bom: boolean; titulo?: string; porque?: string; prov?: ProvId }[]; // o que já voltou (a carta do mês e o mapa leem)
   cobrancas?: Cobranca[]; // o outro lado vindo cobrar a parte dele (src/engine/systems/dilemas.ts)
   ultimaCobranca?: number;
 }
@@ -155,8 +155,8 @@ export function ecosDispatches(w: World, add: Add) {
     delete d.opener; delete d.memo; // quem volta por causa de uma escolha fala dela, não de outra lembrança
     E.vistos[e.id] = w.day;
     if (pessoa) E.atos[pessoa] = w.day;
-    E.historia.push({ id: e.id, dia: w.day, bom: e.bom });
     const porque = porqueTexto(d.eco!);
+    E.historia.push({ id: e.id, dia: w.day, bom: e.bom, titulo: d.title, porque, prov });
     d.fact = aplicar(w, ev, e.efeito, prov, nome, 1, preencher(w, e.title, prov, nome), `${porque}: ${preencher(w, e.efeito.chron ?? e.title, prov, nome)}`);
     n++;
   }
