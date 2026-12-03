@@ -6,7 +6,7 @@ import { PROV_DATA } from '../../data/eldoria';
 import { fmtMonth } from '../core';
 import { PROVS } from '../types';
 import type { GroupId, ProvId, UnrestLevel, World } from '../types';
-import { ecos } from './ecos';
+import { voltas } from './ecos';
 import { groupName } from './politics';
 
 // ---------- calibração (todas PROPOSTA) ----------
@@ -42,7 +42,7 @@ export function cartaMensal(w: World) {
   if (!antes) { w.carta = { dia: w.day, linhas: [], lida: true, antes: agora }; return; }
   const linhas: LinhaCarta[] = [];
   // 1. escolhas que voltaram neste mês
-  for (const h of ecos(w).historia.filter((x) => x.dia > antes.dia && x.dia <= w.day)) {
+  for (const h of voltas(w).filter((x) => x.dia > antes.dia && x.dia <= w.day)) {
     linhas.push({ texto: h.titulo ?? h.id, porque: h.porque, bom: h.bom, prov: h.prov });
   }
   // 2. grupos que mudaram de opinião

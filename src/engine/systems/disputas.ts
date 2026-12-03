@@ -7,7 +7,7 @@
 // - Três palavras quebradas em um ano viram crise: a corte inteira deixa de acreditar no rei,
 //   e ninguém aceita promessa por seis meses. O cartão avisa antes (regra do Tales: risco anunciado, com saída).
 import { DISPUTA, DISPUTAS, type Disputa } from '../../data/disputas';
-import { chron, fact, fmtMonth, remember } from '../core';
+import { chron, fact, fmtMonth, remember, quando } from '../core';
 import { rand, seedRng, type RngState } from '../rng';
 import type { Dispatch, GroupId, OptionMemory, World } from '../types';
 import { AO_RESPONDER, GESTURES } from './elenco';
@@ -171,7 +171,7 @@ function quebrar(w: World, d: Disputa, g: GroupId, disp: Dispatch, f?: string) {
   ecos(w).historia.push({ id: `palavra:${d.id}`, dia: w.day, bom: false, titulo: `Você quebrou a palavra com ${oGrupo(g)}`, porque: `${porque(disp)}`, prov: d.prov });
   if (quebrasRecentes(w) >= CRISE && (P.crise === undefined || w.day - P.crise > JANELA)) criseDaPalavra(w);
 }
-const porque = (disp: Dispatch) => disp.eco ? `Porque você prometeu aos dois (${fmtMonth(disp.eco.dia)})` : 'Porque você prometeu aos dois';
+const porque = (disp: Dispatch) => disp.eco ? `Porque você prometeu aos dois (${quando(disp.eco.dia)})` : 'Porque você prometeu aos dois';
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Três palavras quebradas em um ano: a corte inteira deixa de acreditar. Anunciado, dosado e com saída. */

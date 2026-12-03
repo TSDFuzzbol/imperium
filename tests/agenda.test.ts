@@ -54,7 +54,8 @@ test('voltar à mesma província logo depois vale menos', () => {
 });
 
 test('conversa a sós aumenta a estima e conta o que a pessoa quer; a Muda conta o segredo do tesoureiro', () => {
-  const w = fresh(2);
+  // sem o começo sorteado: nesta semente a Muda lembra de uma mágoa de antes, e o teste conta só as conversas
+  const w = createWorld(2, undefined, { inicio: false }); bootstrap(w);
   const antes = disposition(w, 'rosalva');
   assert.equal(knows(w, SECRET_OTAVIANO), false);
   assert.equal(agir(w, 'conversa', 'rosalva'), null);

@@ -1,7 +1,7 @@
 // Interface: só lê o mundo e emite decretos. Toda regra está no motor (src/engine).
 import { deLinha } from '../data/rivais';
 import { GOOD_DATA, HOUSES, PROV_DATA, START_OFFSET, STRATUM_NAMES } from '../data/eldoria';
-import { clamp, dateOf, fmtDate, fmtMonth, monthIndex } from '../engine/core';
+import { clamp, dateOf, fmtDate, fmtMonth, monthIndex, quando } from '../engine/core';
 import { cost, describe, issue, travelDays, target, validate, POSTPONE_DAYS } from '../engine/decrees';
 import { bootstrap, OFICIO_TEXT, stepDay } from '../engine/sim';
 import { lowerHumor, totalPop } from '../engine/systems/people';
@@ -10,7 +10,8 @@ import { createWorld } from '../engine/world';
 import { migrate } from '../engine/save';
 import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
-import { ecos, porqueTexto } from '../engine/systems/ecos';
+import { porqueTexto, voltas } from '../engine/systems/ecos';
+import { porqueDoMotivo } from '../engine/systems/eventos';
 import { previa } from '../engine/systems/dilemas';
 import { tituloCarta } from '../engine/systems/carta';
 import { antessala, canReceive, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
@@ -176,7 +177,7 @@ function speaker(w: World, d: Dispatch, mood: number) {
   const face: Face = { ...roleFace(P.name, P.face, clamp(mood + disp * 4, -100, 100)), female: P.female, age: P.age };
   const m = d.memo ?? memoLine(w, d.person); // a lembrança com que a pessoa chegou, para combinar com a fala
   const mania = w.people[d.person].met === 0 && !d.letter ? `<p class="mania">${esc(maniaDe(w, d.person))}</p>` : '';
-  const memo = mania + (m ? `<p class="lembra ${m.weight >= 0 ? 'boa' : 'ma'}"><b>Lembra:</b> ${esc(lowerFirst(m.label))} <small>(${esc(fmtMonth(m.day))})</small></p>` : '');
+  const memo = mania + (m ? `<p class="lembra ${m.weight >= 0 ? 'boa' : 'ma'}"><b>Lembra:</b> ${esc(lowerFirst(m.label))} <small>(${esc(quando(m.day))})</small></p>` : '');
   const head = `<button class="quem" data-a="fios" data-v="${w.factIndex[`pessoa:${d.person}`] ?? ''}" ${w.factIndex[`pessoa:${d.person}`] ? '' : 'disabled'}><b>${esc(P.name)}</b>${P.short.includes(P.name) ? '' : `, ${esc(P.short)}`}</button>
     <small>${d.letter ? 'Por carta · ' : ''}${esc(P.role)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`;
   return { face, head, memo };
@@ -239,7 +240,7 @@ function renderRecap(w: World) {
     return `<li class="fora-item ${it.delta >= 0 ? 'boa' : 'ma'}">
       <div class="disp-face">${pixelPortrait(face, 2, 'cabeca', `Retrato de ${P.name}`)}</div>
       <div><p class="fora-txt">${esc(it.text)}</p>
-      <p class="fora-causa"><b>Por quê:</b> ${esc(lowerFirst(it.cause))} <small>(${esc(fmtMonth(it.causeDay))})</small>${it.fact ? ` <button class="why" data-a="fios" data-v="${esc(it.fact)}">ver os fios</button>` : ''}</p></div>
+      <p class="fora-causa"><b>Por quê:</b> ${esc(lowerFirst(it.cause))} <small>(${esc(quando(it.causeDay))})</small>${it.fact ? ` <button class="why" data-a="fios" data-v="${esc(it.fact)}">ver os fios</button>` : ''}</p></div>
     </li>`;
   }).join('');
   return `<div class="sheet-h"><div><p class="eyebrow">${esc(fmtMonth(w.day))}</p><h2>Enquanto você estava fora</h2></div><button class="x" data-a="closerecap" aria-label="Fechar">✕</button></div>
@@ -274,11 +275,16 @@ function dispatchCard(w: World, d: Dispatch) {
   const allOpts = [...opts, ...checks, wait].join('');
   const voices = (d.voices ?? []).map((v) => `<p class="voice ${v.skill === 'memoria' ? 'mem' : 'a-' + SKILL_DATA[v.skill].attr}"><b>${v.skill === 'memoria' ? 'Memória de Criado' : SKILL_DATA[v.skill].name}</b> ${esc(v.text)}</p>`).join('');
   const eco = d.eco ? `<p class="porque ${d.eco.bom ? 'boa' : 'ma'}"><span class="eyebrow">${d.eco.bom ? 'Uma escolha sua voltou' : 'Uma escolha sua cobrou o preço'}</span>${esc(porqueTexto(d.eco))}</p>` : '';
-  return `<article class="disp ${d.urgent ? 'urgent' : ''}${d.eco ? ` eco ${d.eco.bom ? 'boa' : 'ma'}` : ''}">
+  // acontecimento que nasceu da memória do mundo: de uma escolha, do passado do soberano ou do começo da partida
+  const mv = d.motivo;
+  const mvCls = mv ? (mv.tipo === 'passado' ? 'passado' : mv.bom ? 'boa' : 'ma') : '';
+  const mvTit = !mv ? '' : mv.tipo === 'passado' ? 'Do seu passado' : mv.tipo === 'inicio' ? 'Vem do começo do reinado' : mv.bom ? 'Nasceu de uma escolha sua' : 'Uma escolha sua cobrou o preço';
+  const motivo = mv && !d.eco ? `<p class="porque ${mvCls}"><span class="eyebrow">${mvTit}</span>${esc(porqueDoMotivo(mv))}${mv.fact && w.facts[mv.fact] ? ` <button class="why" data-a="fios" data-v="${esc(mv.fact)}">ver os fios</button>` : ''}</p>` : '';
+  return `<article class="disp ${d.urgent ? 'urgent' : ''}${d.eco ? ` eco ${d.eco.bom ? 'boa' : 'ma'}` : mv ? ` eco ${mvCls}` : ''}">
     <div class="disp-face">${pixelPortrait(who.face, 2, 'cabeca', 'Retrato')}</div>
     <div class="disp-body">
       <header>${who.head}<h3>${esc(d.title)}</h3></header>
-      ${eco || who.memo}
+      ${eco || motivo || who.memo}
       <p class="quote">${esc(quoteText(d)).replace(/\n/g, '<br>')}</p>
       ${voices ? `<div class="voices">${voices}</div>` : ''}
       ${conselhoBlock(w, d)}
@@ -484,7 +490,7 @@ function agendaBlock(w: World) {
 // ---------------- Reino ----------------
 /** O que suas escolhas fizeram nesta província (os últimos ecos e cobranças daqui). */
 function ecosDaProv(w: World, id: ProvId) {
-  const hs = ecos(w).historia.filter((h) => h.prov === id && h.titulo).slice(-3).reverse();
+  const hs = voltas(w).filter((h) => h.prov === id && h.titulo).slice(-3).reverse();
   if (!hs.length) return '';
   return `<h4>Suas escolhas aqui</h4><ul class="prov-ecos">${hs.map((h) => `<li class="${h.bom ? 'boa' : 'ma'}">${esc(h.titulo!)}${h.porque ? `<small>${esc(h.porque)}</small>` : ''}</li>`).join('')}</ul>`;
 }

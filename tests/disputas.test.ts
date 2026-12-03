@@ -107,7 +107,8 @@ test('disputas são iguais nas duas partidas e sobrevivem ao salvamento', () => 
   const run = (w: World, dias: number) => {
     for (let i = 0; i < dias; i++) {
       for (const d of w.dispatches.filter((y) => naSala(y) && /^(disputa|palavra):/.test(y.topic ?? ''))) {
-        if (!d.topic!.startsWith('palavra:crise')) responder(w, d, w.day % 2 ? ':p' : ':a');
+        // durante a crise da palavra não há opção de prometer: aí escolhe um lado (o teste antigo quebrava nesse caso)
+        if (!d.topic!.startsWith('palavra:crise')) responder(w, d, w.day % 2 && opcao(d, ':p') ? ':p' : ':a');
       }
       stepDay(w);
     }

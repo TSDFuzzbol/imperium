@@ -23,6 +23,10 @@ export function fmtMonth(day: number) {
   const d = dateOf(day);
   return `${MONTHS[d.month - 1]} de ${d.year}`;
 }
+/** Quando uma lembrança nasceu: o mês, ou "antes da coroa" para o que vem da vida de antes (dia negativo). */
+export function quando(day: number) {
+  return day < 0 ? 'antes da coroa' : fmtMonth(day);
+}
 export function isMonthEnd(day: number) {
   return calDay(day) % 30 === 29;
 }

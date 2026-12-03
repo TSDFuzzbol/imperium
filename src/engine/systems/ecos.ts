@@ -7,12 +7,12 @@
 // Sorteios num fluxo próprio (w.rngEco), para não mexer no clima, no narrador nem no rival.
 import { CAT_DA_FACE, ECO, ECOS, type Eco } from '../../data/ecos';
 import { PEOPLE_DATA } from '../../data/elenco';
-import { clamp, fmtMonth } from '../core';
+import { clamp, fmtMonth, quando } from '../core';
 import { rand, seedRng, type RngState } from '../rng';
 import { PEOPLE } from '../types';
 import type { Dispatch, GroupId, OptionMemory, PersonId, PersonMemory, ProvId, World } from '../types';
 import { AO_RESPONDER, GESTURES, disposition, gone } from './elenco';
-import { aplicar, papelDe, preencher, tensao } from './eventos';
+import { aplicar, narrador, papelDe, preencher, tensao } from './eventos';
 import type { Evento } from '../../data/eventos';
 import type { Cobranca } from './dilemas';
 
@@ -53,6 +53,13 @@ export interface Ecos {
   historia: { id: string; dia: number; bom: boolean; titulo?: string; porque?: string; prov?: ProvId }[]; // o que já voltou (a carta do mês e o mapa leem)
   cobrancas?: Cobranca[]; // o outro lado vindo cobrar a parte dele (src/engine/systems/dilemas.ts)
   ultimaCobranca?: number;
+}
+
+/** Tudo o que voltou de uma escolha: os ecos e os acontecimentos que nasceram da memória (a carta e o mapa leem). */
+export function voltas(w: World): Ecos['historia'] {
+  const ev = narrador(w).historia.filter((h) => h.escolha)
+    .map((h) => ({ id: h.id, dia: h.dia, bom: !!h.bom, titulo: h.titulo, porque: h.porque, prov: h.prov }));
+  return [...ecos(w).historia, ...ev].sort((a, b) => a.dia - b.dia);
 }
 
 export function ecos(w: World): Ecos {
@@ -167,7 +174,7 @@ const memPeso = (o: Eco['options'][number]) => clamp(Math.round((o.povo ?? 0) + 
 export function porqueTexto(eco: NonNullable<Dispatch['eco']>) {
   const a = eco.acao.trim();
   const fez = /^você /i.test(a) ? a.replace(/^você /i, '') : `escolheu "${a.replace(/[.]$/, '')}"${eco.titulo ? ` em "${eco.titulo}"` : ''}`;
-  return `Porque você ${fez.replace(/[.]$/, '')} (${eco.quem ? `${eco.quem}, ` : ''}${fmtMonth(eco.dia)})`;
+  return `Porque você ${fez.replace(/[.]$/, '')} (${eco.quem ? `${eco.quem}, ` : ''}${quando(eco.dia)})`;
 }
 
 // cada resposta é um gesto: o efeito vem dos dados (src/data/ecos.ts)

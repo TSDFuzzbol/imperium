@@ -167,7 +167,8 @@ test('as conversas falam da vida do soberano: solteiro ouve de casamento, casado
 });
 
 test('sem cena nova, a conversa ainda tem a voz da pessoa (o bordão)', () => {
-  const w = fresh(12);
+  // sem o começo sorteado: nesta semente o Pardal lembra de uma mágoa de antes, e o teste quer ouvir o bordão dele
+  const w = createWorld(12, undefined, { inicio: false }); bootstrap(w);
   const C = CONVERSAS.pardal!;
   w.people.pardal.papo = { cap: 3, soltas: C.soltas.map((s) => s.id) };
   agir(w, 'conversa', 'pardal'); // a primeira conversa conta o que ele quer e teme

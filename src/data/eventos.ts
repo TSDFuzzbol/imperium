@@ -4,7 +4,8 @@
 // Textos: {nome} quem traz a notícia, {prov} a província, {rival}/{povo}/{linha}/{tropa}/{capital} o rival da partida,
 // {casa} a casa nobre da província. "o senhor" vira "a senhora" sozinho quando quem reina é rainha.
 // Todos os números são PROPOSTA de calibração.
-import type { Dispatch, GoodId, GroupId, PersonId, ProvId, World } from '../engine/types';
+import type { Dispatch, GoodId, GroupId, Motivo, PersonId, ProvId, World } from '../engine/types';
+import { EVENTOS_MEMORIA } from './eventos-memoria';
 
 /** O que o acontecimento faz com o mundo. Tudo é estado de verdade, que outros sistemas leem. */
 export interface Efeito {
@@ -44,6 +45,8 @@ export interface Evento {
   meses?: number[]; // só nesses meses do ano (1..12)
   onde?: (w: World, prov: ProvId) => boolean; // em quais províncias pode acontecer
   quando?: (w: World) => boolean; // condição do reino inteiro
+  /** Só entra no baralho quando o mundo lembra de alguma coisa (src/data/eventos-memoria.ts); devolve o porquê. */
+  motivo?: (w: World, prov: ProvId) => Motivo | null;
   face: Dispatch['face'];
   papel: string; // quem traz a notícia; 'Lavrador|Lavradora' = forma masculina|feminina
   genero?: 'f' | 'm'; // quando o texto já diz ("minha mulher", "Irmã"); sem isso, sorteado
@@ -1089,6 +1092,8 @@ export const EVENTOS: Evento[] = [
   },
 ];
 
+// os que nascem da memória, do passado do soberano e do começo da partida
+EVENTOS.push(...EVENTOS_MEMORIA);
 export const EVENTO: Record<string, Evento> = Object.fromEntries(EVENTOS.map((e) => [e.id, e]));
 
 /** Nomes de quem traz as notícias (PROPOSTA). Juntos com os sobrenomes, dão centenas de pessoas diferentes. */

@@ -8,10 +8,10 @@
 import { APELIDOS, EVENTO, EVENTOS, PRENOMES_F, PRENOMES_M, type Efeito, type Evento, type Opcao } from '../../data/eventos';
 import { deLinha } from '../../data/rivais';
 import { HOUSES, PROV_DATA } from '../../data/eldoria';
-import { chron, clamp, dateOf, fact, remember } from '../core';
+import { chron, clamp, dateOf, fact, fmtMonth, remember, quando } from '../core';
 import { rand, seedRng, type RngState } from '../rng';
 import { PROVS } from '../types';
-import type { Dispatch, DispatchOption, FactFactor, GroupId, ProvId, SkillId, World } from '../types';
+import type { Dispatch, DispatchOption, FactFactor, GroupId, Motivo, ProvId, SkillId, World } from '../types';
 import { GESTURES, forSovereign, lembrar } from './elenco';
 import { rivalOf } from './karsk';
 import { crisesAbertas } from './crises';
@@ -32,6 +32,7 @@ const PREP_SOBRA = 0.3; // fração do golpe que chega numa província preparada
 const POVO_DECAY = 0.08; // quanto a lembrança do povo enfraquece por mês
 const SORTE_POR_PONTO = 0.07; // quanto cada ponto de habilidade acima de 3 soma na chance de um risco
 const PESO_PARTIDA: [number, number] = [0.4, 1.8]; // cada partida multiplica o peso de cada acontecimento por um valor nesta faixa
+const MOTIVO_PESO = 4; // um acontecimento que nasceu da memória pesa isto vezes mais que um comum (PROPOSTA de 03/12/2026)
 
 /** Qual habilidade do soberano pesa no risco de cada acontecimento (PROPOSTA). Sem entrada: Mão Firme. */
 const SKILL_RISCO: Record<string, SkillId> = {
@@ -42,14 +43,14 @@ const SKILL_RISCO: Record<string, SkillId> = {
   'greve-teceloes': 'lingua', 'boato-morte': 'teia', 'mapa-tesouro': 'faro', 'seca-pocos': 'faro',
 };
 
-export interface Fila { id: string; dia: number; prov: ProvId; nome: string; fem?: boolean; etapa: 'sinal' | 'golpe' | 'evento'; prep?: true }
+export interface Fila { id: string; dia: number; prov: ProvId; nome: string; fem?: boolean; etapa: 'sinal' | 'golpe' | 'evento'; prep?: true; motivo?: Motivo }
 export interface Narrador {
   tensao: number; // tensão dos golpes recentes (a do estado do reino é calculada na hora)
   ultimo: number; // dia do último acontecimento
   ultimoGolpe: number; // dia do último golpe
   vistos: Record<string, number>; // acontecimento -> último dia
   fila: Fila[];
-  historia: { id: string; dia: number; prov: ProvId }[]; // o que já aconteceu nesta partida
+  historia: { id: string; dia: number; prov: ProvId; titulo?: string; porque?: string; bom?: boolean; escolha?: true }[]; // o que já aconteceu nesta partida (com o porquê, quando nasceu da memória)
 }
 
 export function rngEv(w: World): RngState {
@@ -93,7 +94,7 @@ export function preencher(w: World, s: string, prov: ProvId, nome: string) {
     .replace(/\{capital\}/g, rv.capital).replace(/\{casa\}/g, HOUSES[PROV_DATA[prov].house].name));
 }
 /** Quem traz a notícia: mulher ou homem (o texto às vezes já diz) e um nome sorteado. */
-function sortearPessoa(w: World, e: Evento): { nome: string; fem: boolean } {
+export function sortearPessoa(w: World, e: Evento): { nome: string; fem: boolean } {
   const r = rngEv(w);
   const fem = e.genero ? e.genero === 'f' : rand(r) < 0.5;
   const ps = fem ? PRENOMES_F : PRENOMES_M;
@@ -112,7 +113,19 @@ function quemFala(w: World, e: Evento, f: Fila) {
 
 // ---------- o narrador ----------
 function pode(w: World, e: Evento, prov: ProvId) {
-  return (e.onde?.(w, prov) ?? true);
+  return (e.onde?.(w, prov) ?? true) && (!e.motivo || !!e.motivo(w, prov));
+}
+/** Quanto pesa no sorteio agora: o peso da partida, multiplicado se nasceu da memória. */
+const pesoAgora = (w: World, e: Evento) => pesoPartida(w, e) * (e.motivo ? MOTIVO_PESO : 1);
+/** Os acontecimentos que a memória do mundo permite agora, com o porquê (para teste e ferramentas). */
+export function lembrancasVivas(w: World): { id: string; prov: ProvId; motivo: Motivo }[] {
+  const out: { id: string; prov: ProvId; motivo: Motivo }[] = [];
+  for (const e of EVENTOS) if (e.motivo && !e.cadeia) for (const p of PROVS) {
+    if (!(e.onde?.(w, p) ?? true)) continue;
+    const m = e.motivo(w, p);
+    if (m) out.push({ id: e.id, prov: p, motivo: m });
+  }
+  return out;
 }
 function candidatos(w: World, tom: Evento['tom']) {
   const n = narrador(w);
@@ -153,15 +166,15 @@ export function narradorSemanal(w: World) {
   const toms = (['bom', 'misto', 'ruim'] as const).filter((t) => pesos[t] > 0 && candidatos(w, t).length);
   const tom = sortearPeso(r, toms, (t) => pesos[t]);
   if (!tom) return;
-  const e = sortearPeso(r, candidatos(w, tom), (x) => pesoPartida(w, x))!;
+  const e = sortearPeso(r, candidatos(w, tom), (x) => pesoAgora(w, x))!;
   const provs = PROVS.filter((p) => pode(w, e, p));
   const prov = provs[Math.floor(rand(r) * provs.length)];
   const quem = sortearPessoa(w, e);
-  agendar(w, e, prov, quem.nome, w.day, quem.fem);
+  agendar(w, e, prov, quem.nome, w.day, quem.fem, e.motivo?.(w, prov) ?? undefined);
 }
 
 /** Põe um acontecimento na fila (com o sinal antes, se for desastre anunciado). */
-export function agendar(w: World, e: Evento, prov: ProvId, nome: string, dia: number, fem = e.genero === 'f') {
+export function agendar(w: World, e: Evento, prov: ProvId, nome: string, dia: number, fem = e.genero === 'f', motivo?: Motivo) {
   const n = narrador(w), r = rngEv(w);
   n.ultimo = dia;
   n.vistos[e.id] = dia;
@@ -169,9 +182,9 @@ export function agendar(w: World, e: Evento, prov: ProvId, nome: string, dia: nu
   if (e.sinal) {
     const [a, b] = e.sinal.dias;
     chega = dia + a + Math.floor(rand(r) * (b - a + 1));
-    n.fila.push({ id: e.id, dia, prov, nome, fem, etapa: 'sinal' });
+    n.fila.push({ id: e.id, dia, prov, nome, fem, etapa: 'sinal', ...(motivo ? { motivo } : {}) });
     n.fila.push({ id: e.id, dia: chega, prov, nome, fem, etapa: 'golpe' });
-  } else n.fila.push({ id: e.id, dia, prov, nome, fem, etapa: 'evento' });
+  } else n.fila.push({ id: e.id, dia, prov, nome, fem, etapa: 'evento', ...(motivo ? { motivo } : {}) });
   // a calmaria conta a partir do dia em que o golpe cai, não do aviso
   if (e.tom === 'ruim') { n.ultimoGolpe = Math.max(n.ultimoGolpe, chega); n.tensao += TENSAO_GOLPE; }
 }
@@ -190,15 +203,18 @@ export function eventosDispatches(w: World, add: Add) {
     const sinal = f.etapa === 'sinal';
     let intro = '';
     if (!sinal && e.golpe) intro = golpe(w, e, f);
-    if (!sinal) n.historia.push({ id: e.id, dia: w.day, prov: f.prov });
+    const motivo = f.motivo ? { ...f.motivo, texto: preencher(w, f.motivo.texto, f.prov, f.nome) } : undefined;
+    const titulo = preencher(w, sinal ? e.sinal!.title : e.title, f.prov, f.nome);
+    if (!sinal) n.historia.push({ id: e.id, dia: w.day, prov: f.prov, ...(motivo ? { titulo, porque: porqueDoMotivo(motivo), bom: motivo.bom, ...(motivo.tipo === 'escolha' ? { escolha: true as const } : {}) } : {}) });
     const ops = sinal ? e.sinal!.options : e.options;
     const text = preencher(w, sinal ? e.sinal!.text : e.text, f.prov, f.nome);
     add(`evento:${e.id}:${sinal ? 's' : 'e'}:${w.seq}`, {
       who: quemFala(w, e, f), female: !!f.fem, face: e.face, prov: f.prov, group: `povo:${f.prov}` as GroupId,
       urgent: !!e.urgente && !sinal, petitioner: f.nome, target: f.prov,
-      title: preencher(w, sinal ? e.sinal!.title : e.title, f.prov, f.nome),
+      title: titulo,
       text: intro ? text.replace(/"$/, `" ${intro}`) : text,
       options: ops.map((o, i) => opcao(w, e, o, i, sinal, f.prov, f.nome)),
+      ...(motivo ? { motivo } : {}),
     });
   }
 }
@@ -218,6 +234,11 @@ function opcao(w: World, e: Evento, o: Opcao, i: number, sinal: boolean, prov: P
   };
 }
 
+/** "Porque você aumentou o imposto em Veyra (Março de 1427)"; do passado e do começo, sem data. */
+export function porqueDoMotivo(m: Motivo) {
+  return m.tipo === 'escolha' ? `${m.texto} (${quando(m.dia)})` : m.texto;
+}
+
 /** O que o desastre faz sozinho ao chegar. Devolve a frase que vai no cartão. */
 function golpe(w: World, e: Evento, f: Fila) {
   const g = e.golpe!;
@@ -227,9 +248,9 @@ function golpe(w: World, e: Evento, f: Fila) {
 }
 
 // ---------- efeitos: tudo vira estado e deixa Fio ----------
-export function aplicar(w: World, e: Evento, ef: Efeito, prov: ProvId, nome: string, escala: number, titulo: string, texto?: string, fem?: boolean) {
+export function aplicar(w: World, e: Evento, ef: Efeito, prov: ProvId, nome: string, escala: number, titulo: string, texto?: string, fem?: boolean, causa?: FactFactor) {
   const P = w.provinces[prov];
-  const fs: FactFactor[] = [];
+  const fs: FactFactor[] = causa ? [causa] : [];
   const pn = PROV_DATA[prov].name;
   if (ef.gain) { w.treasury.coin += ef.gain; fs.push({ label: ef.gain > 0 ? 'Entrou no cofre' : 'Saiu do cofre', amount: ef.gain }); }
   if (ef.cost) fs.push({ label: 'Saiu do cofre', amount: -ef.cost });
@@ -247,7 +268,7 @@ export function aplicar(w: World, e: Evento, ef: Efeito, prov: ProvId, nome: str
   if (ef.moral) { const d = ef.moral * (ef.moral < 0 ? escala : 1); P.garrison.morale = clamp(P.garrison.morale + d, 0, 1); fs.push({ label: `Moral da guarnição de ${pn}`, amount: d }); }
   if (ef.soldados) { const d = Math.round(ef.soldados * (ef.soldados < 0 ? escala : 1)); P.garrison.soldiers = Math.max(0, P.garrison.soldiers + d); fs.push({ label: `Soldados em ${pn}`, amount: d }); }
   if (ef.rival) { const d = ef.rival * (ef.rival > 0 ? escala : 1); w.karsk.pressure = clamp((w.karsk.pressure ?? 0.3) + d, 0, 1); fs.push({ label: `Pressão de ${rivalOf(w).name}`, amount: d }); }
-  const f = fact(w, `evento:${e.id}:${prov}`, titulo, fs.length ? fs : [{ label: 'Nada mudou nos números, só na memória' }], { source: 'a sala do trono', text: texto });
+  const f = fact(w, `evento:${e.id}:${prov}`, titulo, fs.length > (causa ? 1 : 0) ? fs : [...fs, { label: 'Nada mudou nos números, só na memória' }], { source: 'a sala do trono', text: texto });
   if (ef.povo) {
     const peso = ef.povo * (ef.povo < 0 ? escala : 1);
     remember(P.grievances, { id: `evento:${e.id}`, label: preencher(w, ef.povoLabel ?? titulo, prov, nome), weight: peso, decay: POVO_DECAY, strata: ['camponeses', 'artesaos'], fact: f });
@@ -277,7 +298,8 @@ function responder(w: World, d: Dispatch, e: Evento, o: Opcao) {
   const prov = (d.target as ProvId) ?? 'valtheris';
   const nome = d.petitioner ?? '';
   const titulo = d.title;
-  aplicar(w, e, o, prov, nome, 1, titulo, undefined, d.female);
+  const causa = d.motivo ? { label: porqueDoMotivo(d.motivo), ...(d.motivo.fact ? { ref: d.motivo.fact } : {}) } : undefined;
+  aplicar(w, e, o, prov, nome, 1, titulo, undefined, d.female, causa);
   if (o.prep) prepara(w, e, prov);
   if (o.risco) {
     const chance = chanceDe(w, e, o);

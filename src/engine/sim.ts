@@ -26,6 +26,7 @@ import { forasteirosMensal } from './systems/forasteiros';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
 import type { ProvId, World } from './types';
+import { cronicaDoInicio, rivalNaCronica } from './systems/inicio';
 
 export function monthly(w: World) {
   const c = newCycle(w);
@@ -114,7 +115,7 @@ export function bootstrap(w: World) {
     for (const s of STRATA) fact(w, `humor:${id}:${s}`, `Humor em ${PROV_DATA[id].name}`, [{ label: 'Como o povo recebeu a notícia da coroação' }], { ...base, value: p.strata[s].humor, unit: 'humor' });
     fact(w, `fome:${id}:camponeses`, `Fome em ${PROV_DATA[id].name}`, [{ label: 'Ainda não há relatos de fome' }], { ...base, value: 0 });
     fact(w, `inquietacao:${id}`, `Ordem em ${PROV_DATA[id].name}`, [{ label: 'Humor do povo', amount: lowerHumor(p) }], { ...base, value: lowerHumor(p) });
-    fact(w, `guarnicao:${id}`, `Guarnição de ${PROV_DATA[id].name}`, id === 'rhovan' ? [{ label: 'Dois meses de soldo atrasado, herdados do reinado anterior' }] : [{ label: 'Guarnição regular' }], { ...base, value: p.garrison.morale, unit: 'moral' });
+    fact(w, `guarnicao:${id}`, `Guarnição de ${PROV_DATA[id].name}`, id === 'rhovan' ? [{ label: `${MESES_TXT[p.garrison.monthsUnpaid] ?? `${p.garrison.monthsUnpaid} meses`} de soldo atrasado, herdados do reinado anterior` }] : [{ label: 'Guarnição regular' }], { ...base, value: p.garrison.morale, unit: 'moral' });
     fact(w, `imposto:${id}`, `Imposto em ${PROV_DATA[id].name}`, [{ label: 'Ainda não houve coleta neste reinado' }], { ...base, value: 0, unit: 'coroas' });
     fact(w, `producao:${id}`, `Produção de ${PROV_DATA[id].name}`, [{ label: 'Ainda não houve ciclo neste reinado' }], { ...base, value: 0, unit: 'coroas' });
   }
@@ -136,8 +137,10 @@ export function bootstrap(w: World) {
   });
   // o rival desta partida, sorteado na criação
   const rv = rivalOf(w);
-  chron(w, { kind: 'guerra', prov: rv.border, weight: 2, fact: w.factIndex.karsk, title: `Do outro lado ${deLinha(rv)}: ${rv.name}`, text: `${rv.jeito} Desde a morte de Teodoro, ${rv.povo} juntam homens perto de ${PROV_DATA[rv.border].name}.` });
+  chron(w, { kind: 'guerra', prov: rv.border, weight: 2, fact: w.factIndex.karsk, title: `Do outro lado ${deLinha(rv)}: ${rv.name}`, text: `${rv.jeito}${rivalNaCronica(w)} Desde a morte de Teodoro, ${rv.povo} juntam homens perto de ${PROV_DATA[rv.border].name}.` });
+  cronicaDoInicio(w);
 }
+const MESES_TXT: Record<number, string> = { 0: 'Nenhum mês', 1: 'Um mês', 2: 'Dois meses', 3: 'Três meses' };
 
 export const OFICIO_TEXT: Record<string, string> = {
   faxineiro: 'varria os corredores deste castelo',

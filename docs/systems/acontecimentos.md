@@ -36,6 +36,9 @@ Um baralho de acontecimentos (86 depois do PR 3: 68 escolhidos pelo narrador e 1
 - Algumas continuações são trazidas por outra pessoa (lista `NOVA_PESSOA` no narrador): a pista do furto vem da capitã da guarda, não do escrivão.
 - `corte-estrangeiros` só aparece com dois ou mais forasteiros na corte (liga os acontecimentos ao PR 2).
 
+## Acontecimentos da memória (03/12/2026)
+- Ver `docs/systems/inicio.md`: 32 acontecimentos novos (`src/data/eventos-memoria.ts`) que só entram no baralho quando o mundo lembra de alguma coisa (escolhas, gente do elenco, passado do soberano, começo da partida), pesam 4× mais e mostram o porquê no cartão.
+
 ## Ainda falta
-- Os acontecimentos ainda não leem a memória do elenco nem dos forasteiros (um forasteiro magoado poderia causar um acontecimento).
+- Os acontecimentos ainda não leem a memória dos forasteiros (um forasteiro magoado poderia causar um acontecimento).
 - O narrador não tem "personalidade" escolhível (no RimWorld há três). Ideia para depois.
