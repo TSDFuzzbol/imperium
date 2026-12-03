@@ -128,3 +128,17 @@ O Tales disse "na corte ou fora dela". A mesma folha de conversa (fala, três re
 - Enquanto uma conversa espera resposta, também não dá para cortejar nem sair disfarçado.
 
 **Lacunas:** a viagem pelas províncias ainda não tem gente com voz. Os assuntos do momento são 3; faltam outros (o que você decidiu na semana, uma revolta, a dívida).
+
+## 16. Reação na hora (02/12/2026, PROPOSTA) · `src/data/reacoes.ts`, `src/engine/systems/reacao.ts`, `src/ui/reacao.ts`, `tests/reacao.test.ts`
+
+Pedido do Tales (02/12/2026): "mostrar como a pessoa reagiu depois de alguma ação seria legal também, não apenas responder e esperar, mas já ter um feedback na hora".
+
+- **Quando:** toda resposta a uma audiência (atender, pedir paciência, adiar, dispensar, gesto, teste de persuasão). No teste, a reação aparece quando o cartão do resultado fecha.
+- **Como funciona no motor:** `onAnswer` (elenco) grava `w.resposta` (tipo da resposta, peso da lembrança, estima de antes). No fim de `issue`, `fecharReacao` transforma isso em `w.reacao`: tom, fala, gesto, estima antes/depois com rótulo, quem ficou sabendo, o que o grupo vai ouvir e quando a ordem chega. `issue` apaga a reação antiga no começo de toda ação.
+- **Tom pelo peso (PROPOSTA):** peso ≥ 5 encantado; ≥ 1 grato; ≤ −5 furioso; ≤ −2 magoado; o resto contido. Quem estava ressentido (estima ≤ −2) e recebe peso ≥ 3 sai **surpreso**.
+- **Rótulo da estima (PROPOSTA):** ≥ 14 Leal, ≥ 6 Grato, ≥ 2 Simpático, entre −2 e 2 Sem opinião, > −6 Desconfiado, > −14 Ressentido, abaixo Inimigo (feminino quando é mulher).
+- **Falas:** cada um dos 12 tem 3 falas boas e 3 más na própria voz (`REACOES`). Quem não tem nome, ou foi criado na partida sem falas próprias, usa `REACAO_GERAL` (fala + gesto por tom). Texto entre parênteses no começo da fala vira gesto.
+- **Sem sorteio:** a fala sai de um hash do id do pedido e do dia. Não consome o RNG do mundo (teste cobre).
+- **Genérico:** `reagir(w, quem, peso, chave)` serve a qualquer personagem. Pedidos sem pessoa do elenco usam `petitioner`/`who`/`face`; num gesto sem pessoa, o tom vem do `mem` da opção.
+- **Na tela:** cartão no pé da tela (acima das abas), sem parar o tempo. O retrato passa do humor de antes para a expressão nova (alegre, triste, bravo ou surpreso; o furioso treme, o encantado pula), a barra da estima anda de antes para depois, e embaixo vem quem soube, o grupo e a ordem. Some sozinho em 5 a 9 segundos (conforme o tamanho da fala) ou com um toque. Na conversa a sós, o rosto também muda depois da resposta.
+- **Expressões novas no retrato:** `Face.expr` opcional (`alegre`, `bravo`, `triste`, `surpreso`), só usada na reação.

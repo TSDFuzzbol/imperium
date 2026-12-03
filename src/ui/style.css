@@ -623,3 +623,59 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .papo-premio b { color: var(--gold); }
 .ag-papo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 10px 14px; margin: 8px 0; border: 2px solid var(--gold); background: var(--panel2); color: var(--ink); min-height: 44px; }
 .ag-papo b { color: var(--gold); }
+
+/* ---------- reação na hora (PROPOSTA, 02/12/2026) ---------- */
+#reacao { position: absolute; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 26; display: flex; justify-content: center; padding: 0 max(12px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+#reacao:empty { display: none; }
+#reacao.on .rc-card { animation: rc-entra .26s cubic-bezier(.2, .9, .3, 1.15) both; }
+#reacao.sai .rc-card { animation: rc-sai .2s ease-in both; }
+.rc-card { --tom: var(--gold); pointer-events: auto; cursor: pointer; width: 100%; max-width: 420px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 8px; align-items: start; text-align: left; color: var(--ink); background-color: var(--panel2); padding: 10px 12px 8px; border: 6px solid transparent !important; border-image: var(--px-ouro) 2 / 6px / 0 stretch; background-clip: padding-box; box-shadow: 0 4px 0 var(--sombra), 0 14px 34px rgba(0, 0, 0, .65); }
+.rc-card.tom-magoado, .rc-card.tom-furioso { --tom: var(--wine-t); border-image-source: var(--px-vinho); }
+.rc-card.tom-encantado, .rc-card.tom-grato { --tom: var(--verd); }
+.rc-card.tom-contido { --tom: var(--dim); border-image-source: var(--px-pedra); }
+.rc-card.tom-surpreso { --tom: var(--gold); }
+.rc-face { position: relative; width: 84px; height: 84px; border: 3px solid var(--sombra); box-shadow: 0 0 0 2px var(--tom); background: var(--bg2); overflow: hidden; }
+.rc-face svg { display: block; width: 84px; height: 84px; }
+.rc-antes, .rc-depois { position: absolute; inset: 0; }
+#reacao.on .rc-antes { animation: rc-some .16s steps(2, end) .55s both; }
+#reacao.on .rc-depois { animation: rc-aparece .32s cubic-bezier(.2, .9, .3, 1.4) .55s both; }
+.tom-furioso .rc-face { animation: rc-treme .36s steps(6) .62s both; }
+.tom-encantado .rc-face, .tom-surpreso .rc-face { animation: rc-pula .34s steps(4) .62s both; }
+.rc-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc-tom { margin: 0; font-family: var(--f-disp); font-size: .82rem; letter-spacing: .04em; text-transform: uppercase; color: var(--tom); }
+.rc-quem { margin: 0; line-height: 1.2; }
+.rc-quem b { font-family: var(--f-disp); color: var(--ink); font-size: 1.05rem; }
+.rc-quem small { display: block; color: var(--faint); font-size: .82rem; }
+.rc-fala { margin: 4px 0 0; font-size: 1rem; line-height: 1.35; color: var(--ink); }
+.rc-gesto { margin: 0; font-style: italic; font-size: .88rem; color: var(--dim); line-height: 1.3; }
+.rc-estima { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 8px; font-size: .85rem; color: var(--dim); }
+.rc-el { font-family: var(--f-disp); }
+.rc-trilho { position: relative; height: 10px; background: var(--bg2); border: 2px solid var(--sombra); }
+.rc-trilho::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--line); }
+.rc-trilho i { position: absolute; top: 0; bottom: 0; left: min(50%, var(--de)); width: calc(max(50%, var(--de)) - min(50%, var(--de))); background: var(--faint); opacity: .55; transition: left .7s steps(7), width .7s steps(7); }
+.rc-trilho b { position: absolute; top: -4px; width: 6px; height: 14px; margin-left: -3px; left: var(--de); background: var(--ink); border: 1px solid var(--sombra); transition: left .7s steps(7); }
+.rc-estima.foi .rc-trilho b { left: var(--para); }
+.rc-estima.foi .rc-trilho i { left: min(50%, var(--para)); width: calc(max(50%, var(--para)) - min(50%, var(--para))); background: var(--tom); opacity: 1; }
+.rc-estima em { font-style: normal; font-weight: 700; font-family: var(--f-disp); min-width: 2.2em; text-align: right; color: var(--dim); }
+.rc-estima em.pos { color: var(--verd); } .rc-estima em.neg { color: var(--wine-t); }
+.rc-rot { color: var(--ink); white-space: nowrap; }
+.rc-eco { grid-column: 1 / -1; margin: 0; padding: 6px 0 0; list-style: none; border-top: 2px solid var(--line); display: flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--dim); line-height: 1.3; }
+.rc-eco li::before { content: "› "; color: var(--tom); }
+.rc-dica { grid-column: 1 / -1; margin: 0; text-align: right; font-size: .82rem; color: var(--faint); }
+@keyframes rc-entra { from { transform: translateY(24px); opacity: 0; } }
+@keyframes rc-sai { to { transform: translateY(16px); opacity: 0; } }
+@keyframes rc-some { to { opacity: 0; } }
+@keyframes rc-aparece { from { opacity: 0; transform: scale(.9); } }
+@keyframes rc-treme { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+@keyframes rc-pula { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) {
+  #reacao.on .rc-card, #reacao.sai .rc-card, .rc-face { animation: none !important; }
+  #reacao.on .rc-antes { animation: none; opacity: 0; } #reacao.on .rc-depois { animation: none; }
+  .rc-trilho i, .rc-trilho b { transition: none; }
+}
+.papo-rosto .rc-face { width: 84px; height: 84px; }
+.papo-rosto .rc-antes { animation: rc-some .16s steps(2, end) .35s both; }
+.papo-rosto .rc-depois { animation: rc-aparece .32s cubic-bezier(.2, .9, .3, 1.4) .35s both; }
+.papo-rosto.tom-furioso .rc-face { animation: rc-treme .36s steps(6) .42s both; }
+.papo-rosto.tom-encantado .rc-face { animation: rc-pula .34s steps(4) .42s both; }
+@media (prefers-reduced-motion: reduce) { .papo-rosto .rc-antes { animation: none; opacity: 0; } .papo-rosto .rc-depois, .papo-rosto .rc-face { animation: none; } }

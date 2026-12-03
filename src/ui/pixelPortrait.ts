@@ -134,13 +134,13 @@ export function portraitPixels(f: Face): Grid {
   const mood = Math.max(-1, Math.min(1, f.mood / 70));
   // sobrancelhas
   const brow = hb[2];
+  const ex = f.expr;
   const bt = mood < -0.4 ? 1 : 0; // franzidas: ponta de dentro desce
+  // altura de cada pedaço da sobrancelha (fora, meio, dentro) conforme a expressão
+  const browY: [number, number, number] = ex === 'bravo' ? [-4, -3, -2] : ex === 'triste' ? [-3, -3, -4] : ex === 'surpreso' ? [-4, -4, -4] : [-3, -3, -3 + bt];
+  const browC = ex === 'bravo' ? mix(brow, C.out, 0.6) : brow;
   for (const [x0, dir] of [[15, 1], [24, -1]] as const) {
-    for (let i = 0; i < 3; i++) {
-      const x = x0 + i * dir;
-      const inner = i === 2;
-      set(x, ey - 3 + (inner ? bt : 0), brow);
-    }
+    for (let i = 0; i < 3; i++) set(x0 + i * dir, ey + browY[i], browC);
   }
   // olhos: pálpebra, branco e pupila
   for (const [ox, pup] of [[15, 16], [22, 23]]) {
@@ -149,17 +149,55 @@ export function portraitPixels(f: Face): Grid {
     set(pup, ey, C.eye);
   }
   set(17, ey, sk[1]); set(22, ey, C.eyeW);
+  if (ex === 'alegre') {
+    // olhos fechados de riso: dois arcos
+    for (const ox of [15, 22]) { set(ox, ey, C.eye); set(ox + 1, ey - 1, C.eye); set(ox + 2, ey, C.eye); set(ox + 1, ey, sk[1]); set(ox, ey - 1, sk[1]); set(ox + 2, ey - 1, sk[1]); }
+  } else if (ex === 'surpreso') {
+    // olhos arregalados: o branco sobe uma linha
+    for (const ox of [15, 22]) { set(ox, ey - 1, C.eyeW); set(ox + 1, ey - 1, C.eyeW); }
+  } else if (ex === 'bravo') {
+    // pálpebra pesada
+    const lid = mix(sk[3], C.out, 0.5);
+    for (const ox of [15, 22]) { set(ox, ey - 1, lid); set(ox + 1, ey - 1, lid); set(ox + 2, ey - 1, lid); }
+    // rosto vermelho de raiva nas bochechas
+    const flush = mix(sk[1], '#c0392b', 0.35);
+    for (const [x, y] of [[15, ey + 2], [16, ey + 2], [15, ey + 3], [23, ey + 2], [24, ey + 2], [24, ey + 3]]) set(x, y, flush);
+  } else if (ex === 'triste') {
+    set(15, ey + 1, '#9cc4e4'); set(15, ey + 2, '#7aa6cc'); // uma lágrima
+  }
   // nariz
   set(19, ey + 1, sk[0]); set(20, ey + 1, sk[2]); set(20, ey + 2, sk[2]); set(20, ey + 3, sk[3]);
   set(18, ey + 3, sk[2]); set(19, ey + 3, sk[3]);
   // boca
   const my = ey + 6;
   const lip = fem ? mix(sk[2], '#a0303a', 0.45) : sk[3];
-  for (let x = 17; x <= 21; x++) set(x, my, lip);
-  if (fem) { set(18, my + 1, mix(sk[1], '#b04050', 0.3)); set(19, my + 1, mix(sk[1], '#b04050', 0.3)); set(20, my + 1, sk[2]); }
-  else set(19, my + 1, sk[2]);
-  if (mood > 0.35) { set(16, my - 1, lip); set(22, my - 1, lip); set(17, my, sk[1]); }
-  if (mood < -0.35) { set(16, my + 1, lip); set(22, my + 1, lip); }
+  const inside = C.wineD;
+  if (ex === 'alegre') {
+    // riso aberto: cantos para cima, dentes e o escuro da boca
+    set(16, my - 1, lip); set(22, my - 1, lip); set(16, my, lip); set(22, my, lip);
+    for (let x = 17; x <= 21; x++) set(x, my, C.eyeW);
+    set(17, my + 1, lip); set(21, my + 1, lip); for (let x = 18; x <= 20; x++) set(x, my + 1, inside);
+    for (let x = 18; x <= 20; x++) set(x, my + 2, lip);
+  } else if (ex === 'bravo') {
+    // lábios apertados numa linha escura, cantos para baixo
+    const tight = mix(lip, C.out, 0.45);
+    for (let x = 17; x <= 21; x++) set(x, my, tight);
+    set(16, my + 1, tight); set(22, my + 1, tight);
+  } else if (ex === 'triste') {
+    for (let x = 18; x <= 20; x++) set(x, my, lip);
+    set(17, my + 1, lip); set(21, my + 1, lip);
+  } else if (ex === 'surpreso') {
+    // boca em O
+    for (let x = 18; x <= 20; x++) { set(x, my, lip); set(x, my + 2, lip); }
+    set(17, my + 1, lip); set(21, my + 1, lip); for (let x = 18; x <= 20; x++) set(x, my + 1, inside);
+  } else {
+    for (let x = 17; x <= 21; x++) set(x, my, lip);
+    if (fem) { set(18, my + 1, mix(sk[1], '#b04050', 0.3)); set(19, my + 1, mix(sk[1], '#b04050', 0.3)); set(20, my + 1, sk[2]); }
+    else set(19, my + 1, sk[2]);
+    if (mood > 0.35) { set(16, my - 1, lip); set(22, my - 1, lip); set(17, my, sk[1]); }
+    if (mood < -0.35) { set(16, my + 1, lip); set(22, my + 1, lip); }
+  }
+  const mouthRows = ex === 'alegre' || ex === 'surpreso' ? 2 : ex ? 1 : 0; // linhas abaixo da boca que a barba não cobre
   // idade
   if (f.age > 44) { set(15, ey + 1, sk[2]); set(23, ey + 1, sk[3]); set(16, ey + 3, sk[2]); set(22, ey + 4, sk[3]); set(16, ey + 4, sk[2]); }
   if (f.age > 56) { for (let x = 17; x <= 21; x++) if (x !== 19) set(x, ey - 5, sk[2]); set(14, ey + 2, sk[2]); }
@@ -182,7 +220,7 @@ export function portraitPixels(f: Face): Grid {
       if (y === ey + 3 && Math.abs(dx) > rx - 1.2) { set(x, y, bd); continue; }
       if (y === ey + 3) continue;
       if (y === ey + 4 && Math.abs(dx) > 2.6 && Math.abs(dx) < rx - 1.5) continue; // bochecha livre
-      if (y === my && Math.abs(dx) < 2.6) continue; // boca
+      if (y >= my && y <= my + mouthRows && Math.abs(dx) < (y === my ? 2.6 : 3.6)) continue; // boca
       if (!full && y > ey + 4 && Math.abs(dx) > rx - 1.2) { set(x, y, bd); continue; }
       set(x, y, dx > rx * 0.35 ? bd : dx < -rx * 0.4 ? bl : bb);
     }
