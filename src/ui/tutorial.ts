@@ -6,7 +6,7 @@ const CATS: { id: string; title: string; body: string }[] = [
     <li>Embaixo do Salão, use <b>suas tardes</b>: visitar, conversar, investigar, estudar.</li>
     <li>Toque <b>▶</b> no alto para o tempo correr. O jogo pausa sozinho quando algo exige você.</li>
     <li>No <b>Reino</b>, olhe o mapa e toque numa província para ver como ela está.</li>
-    <li>Na <b>Mesa</b>, monte decretos seus, além das respostas do Salão.</li>
+    <li>Na <b>Mesa</b>, escolha quem ocupa cada cargo do Conselho e do castelo, e monte decretos seus.</li>
     <li>No <b>Tesouro</b>, veja o cofre e a dívida. No <b>Quarto</b>, veja quem você é e as opções do jogo.</li>
     <li>Quando não entender um número, toque nele. Os <b>Fios</b> mostram por que ele é assim.</li></ol>
     <p>Dica: o primeiro ano é apertado. Veyra começa em seca e a colheita chega em agosto e setembro.</p>` },
@@ -21,7 +21,7 @@ const CATS: { id: string; title: string; body: string }[] = [
     <p>As respostas já são decretos prontos, com custo. <b>Pedir paciência</b> não custa dinheiro, mas gasta um lugar da semana, e quem pediu lembra.</p>
     <p><b>Adiar 10 dias</b> tira o pedido da sala e dá mais prazo, sem gastar lugar. Quem pediu nota a demora. Cada audiência só pode ser adiada uma vez.</p>
     <p><b>Dispensar</b> encerra na hora e abre espaço para o próximo da antessala. Quem pediu fica ofendido, mas menos do que se ficasse de fora.</p>
-    <p>Nos pedidos grandes, <b>o Conselho discute</b>: o tesoureiro, a Dama Vaelmont e a Madre defendem opções diferentes, cada um pelo que quer. Dois meses depois, a Crônica conta quem tinha razão.</p>
+    <p>Nos pedidos grandes, <b>o Conselho discute</b>: quem ocupa os cargos ligados ao assunto defende opções diferentes, cada um pelo que quer. Dois meses depois, a Crônica conta quem tinha razão. Na Mesa, você troca quem senta no Conselho quando quiser.</p>
     <p>No alto do Salão ficam as <b>crises</b>: fome, desordem ou guarnição desanimada, cada uma com alguém que fala por ela. Elas pioram em três etapas se ninguém agir, e quem falou lembra.</p>
     <p>Depois de encerrado, o mesmo assunto demora a voltar: a colheita, por exemplo, só pede audiência uma vez por estação.</p>` },
   { id: 'tardes', title: 'Suas tardes', body: `

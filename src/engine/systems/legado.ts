@@ -4,6 +4,7 @@
 // jogador. A Crônica julga o reinado com um título, as ambições cumpridas viram lembrança duradoura, e a partida
 // continua com quem herda a coroa. Nunca há "fim de jogo" por surpresa.
 // Só regras: o mês chama `legadoMensal`; a agenda chama `escolherSucessor` e `abdicar`.
+import { fatorMedico } from './cargos';
 import { PRETENDENTES } from '../../data/pretendentes';
 import type { PretId } from '../../data/pretendentes';
 import { chron, clamp, fact, remember } from '../core';
@@ -59,7 +60,7 @@ export function idadeSoberano(w: World) {
 /** Chance de morrer de velhice neste ano (0 antes dos 70). A tela mostra este número. */
 export function chanceMorte(w: World) {
   const i = idadeSoberano(w);
-  return i < MORTE_DESDE ? 0 : Math.min(MORTE_MAX, MORTE_BASE + MORTE_ANO * (i - MORTE_DESDE));
+  return i < MORTE_DESDE ? 0 : Math.min(MORTE_MAX, MORTE_BASE + MORTE_ANO * (i - MORTE_DESDE)) * fatorMedico(w); // o médico da corte pesa
 }
 export const anosDeReinado = (w: World) => Math.floor((w.day - (w.legado?.inicio ?? 0)) / ANO);
 export const menor = (w: World) => idadeSoberano(w) < MAIORIDADE;

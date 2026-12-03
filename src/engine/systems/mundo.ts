@@ -2,6 +2,7 @@
 // Diferente dos pedidos escritos à mão, estes voltam sempre que o mundo pede, com os números do momento:
 // a província mais descontente, o pão mais caro, a guarnição mais desanimada, a dívida, a casa mais ofendida.
 // Quem traz é a pessoa do elenco ligada àquele lugar, quando há uma.
+import { falaPeloTesouro } from './cargos';
 import { HOUSES, PROV_DATA } from '../../data/eldoria';
 import { clamp, remember } from '../core';
 import { PROVS } from '../types';
@@ -112,7 +113,7 @@ export function mundoSpecs(w: World): Spec[] {
   const gap = T.lastExpense - T.lastIncome;
   if (gap > 1000) out.push({
     severity: 2, topic: 'mundo:contas', amount: Math.round(Math.min(gap, 3000) / 100) * 100,
-    who: 'Tesoureiro', person: 'otaviano', face: 'tesoureiro', prov: 'valtheris', urgent: false,
+    ...falaPeloTesouro(w), prov: 'valtheris', urgent: false,
     title: 'O mês fechou no vermelho',
     text: `"Entraram ${fmt(T.lastIncome)} coroas e saíram ${fmt(T.lastExpense)}. ${pick(w, ['A mesa da corte come como no tempo de Teodoro.', 'Os banquetes dos nobres saem do nosso cofre.', 'Cada vela do salão é paga pela coroa.'])} Cortar os banquetes poupa uns ${fmt(Math.min(gap, 3000))} já neste mês. Os nobres vão reclamar."`,
     options: [

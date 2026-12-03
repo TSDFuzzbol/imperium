@@ -39,7 +39,7 @@ flowchart TD
 | M0 | **Interface dividida em telas** (`app.ts` em módulos), sem mudar o que o jogador vê | — | Técnico | PENDENTE |
 | C1 | **Correções de integridade que dependem de design**: ~~limite das tropas de Karsk~~ (feito em 29/11/2026), atraso de soldo por soldado, guarnição que se recupera | P3 | Design | EM PARTE |
 | M1 | **Personagens com nome** (nível 1 de agentes: traços, memória, objetivos, relações, segredos) | P1, E1 | PROPOSTA | EM DESENVOLVIMENTO: 12 pessoas com memória, triagem semanal, duques com cena própria, pedidos pessoais e visitas, "enquanto você estava fora", cartas do rei antigo (29/11); próximo: pedidos que nascem do estado do mundo |
-| M2 | **Conselho**: ocupantes, nomear, destituir, criar e extinguir cargos | M1 | Cargos CONFIRMADOS; resto PENDENTE | BLOQUEADO |
+| M2 | **Conselho**: ocupantes, nomear, destituir, criar e extinguir cargos | M1 | Cargos CONFIRMADOS; resto PROPOSTA | IMPLEMENTADO em parte (03/12/2026): ocupantes, nomear, destituir, deixar vago, 4 cargos da casa do rei. Falta criar, extinguir e renomear cargos |
 | M3 | **Ordens executadas por agentes** ("ordenar não é ser obedecido") | M2, P2 | PROPOSTA | BLOQUEADO |
 | M4 | **Casas nobres como agentes** (chefes, recursos, objetivos, conspiração com rosto) | M1 | PROPOSTA (Memória Mestra §10.1) | BLOQUEADO |
 | M5 | **Karsk com economia e política próprias** | P3 | PENDENTE | BLOQUEADO |

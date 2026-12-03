@@ -12,6 +12,7 @@ import type { Dispatch, PersonId, World } from '../types';
 import { disposition, quem } from './elenco';
 import { textoDe } from './conversas';
 import { groupName } from './politics';
+import { papelDe } from './cargos';
 
 export type { TomReacao };
 
@@ -33,6 +34,7 @@ export interface Reacao {
   soube?: string[]; // quem mais ficou sabendo (com artigo: "a Tia Brásia")
   grupo?: string; // o grupo que escuta, numa frase
   ordem?: string; // quando a resposta foi um decreto: quando ele chega
+  outros?: string[]; // o que mais aconteceu junto (quem saiu do cargo, o que a corte achou)
 }
 
 /** Resposta registrada por `onAnswer`, esperando o fim do decreto para virar reação. */
@@ -117,7 +119,7 @@ export function reagir(w: World, q: QuemReage, peso: number, chave: string, extr
 function quemDoPedido(w: World, d: Dispatch): QuemReage {
   if (d.person && PEOPLE_DATA[d.person]) {
     const P = PEOPLE_DATA[d.person];
-    return { nome: P.name, papel: P.role, face: P.face, female: P.female, age: P.age, person: P.id, falas: REACOES[P.id], vez: w.people?.[P.id]?.met ?? 0 };
+    return { nome: P.name, papel: papelDe(w, P.id), face: P.face, female: P.female, age: P.age, person: P.id, falas: REACOES[P.id], vez: w.people?.[P.id]?.met ?? 0 };
   }
   const prov = d.prov ? PROV_DATA[d.prov].name : '';
   return { nome: d.petitioner ?? d.who, papel: d.petitioner ? d.who : prov && !d.who.includes(prov) ? prov : '', face: d.face };

@@ -3,6 +3,7 @@
 // É assim que o rei toma a iniciativa: ir ver uma província, aparecer na praça, chamar alguém para conversar,
 // mandar a rede dos de baixo descobrir algo, estudar à noite. Cada ação lê e escreve estado que outros sistemas usam.
 // Só regras: a tela lê `tardesLivres`, `acoes` e `alvos`, e emite o decreto { verb: 'agenda' }.
+import { ocupante, papelDe } from './cargos';
 import { PROV_DATA } from '../../data/eldoria';
 import { PEOPLE_DATA } from '../../data/elenco';
 import { chron, clamp, fact, fmtDate, remember } from '../core';
@@ -161,7 +162,7 @@ export type Investigacao = 'tesoureiro' | 'fronteira' | 'inimigos' | 'trama';
 export function investigacoes(w: World): Investigacao[] {
   const out: Investigacao[] = [];
   if (tramaAberta(w) && !tramaAberta(w)!.revelada) out.push('trama');
-  if (!knows(w, SECRET_OTAVIANO) && !gone(w, 'otaviano')) out.push('tesoureiro');
+  if (!knows(w, SECRET_OTAVIANO) && !gone(w, 'otaviano') && (!w.cargos || ocupante(w, 'tesoureiro') === 'otaviano')) out.push('tesoureiro');
   out.push('fronteira', 'inimigos');
   return out;
 }
@@ -178,7 +179,7 @@ export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica:
         : !r ? 'sem notícias' : r.hunger > 0.05 ? 'dizem que há fome' : r.unrest === 'motins' || r.unrest === 'revolta' ? 'dizem que há motins' : r.humor < 0 ? 'povo descontente' : 'calmo, pelo que se sabe';
       return { id: p, nome: PROV_DATA[p].name, dica };
     });
-    case 'conversa': return naCorte(w).map((id) => ({ id, nome: PEOPLE_DATA[id].name, dica: (a.conversas?.[id] ?? -1e9) > w.day - CONVERSA_DE_NOVO ? 'conversaram há pouco' : dicaConversa(w, id) ?? PEOPLE_DATA[id].role }));
+    case 'conversa': return naCorte(w).map((id) => ({ id, nome: PEOPLE_DATA[id].name, dica: (a.conversas?.[id] ?? -1e9) > w.day - CONVERSA_DE_NOVO ? 'conversaram há pouco' : dicaConversa(w, id) ?? papelDe(w, id) }));
     case 'responder': {
       const p = papoAberto(w);
       if (!p) return [];

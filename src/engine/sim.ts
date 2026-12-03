@@ -12,6 +12,7 @@ import { legitimacy, rungEffects } from './systems/politics';
 import { ambicaoMensal } from './systems/ambicoes';
 import { crisesMensal } from './systems/crises';
 import { conselhoMensal } from './systems/conselho';
+import { cargosMensal } from './systems/cargos';
 import { treasury } from './systems/treasury';
 import { viagemDiaria } from './systems/agenda';
 import { familiaDiaria, familiaMensal } from './systems/familia';
@@ -44,6 +45,7 @@ export function monthly(w: World) {
   nationalPovo(w);
   crisesMensal(w);
   conselhoMensal(w);
+  cargosMensal(w);
   forget(w);
   ecosMensal(w);
   forasteirosMensal(w);
