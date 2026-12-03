@@ -16,7 +16,10 @@ import { previa } from '../engine/systems/dilemas';
 import { tituloCarta } from '../engine/systems/carta';
 import { antessala, canReceive, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
-import { CONSELHEIROS, placar } from '../engine/systems/conselho';
+import { placar } from '../engine/systems/conselho';
+import { CARGOS, CARGO_DATA, candidatos, cargos, curtoDe, quemDe, estimaDe, faceDe, femDe, idadeDe as idadeGente, nomeCargo, nomeDe, ocupante, papelDe, type CargoId } from '../engine/systems/cargos';
+import { VAGO_DESDE } from '../data/cargos';
+import { rotuloEstima } from '../engine/systems/reacao';
 import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
 import { PRETENDENTES, PRET_IDS, type PretId } from '../data/pretendentes';
 import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
@@ -70,6 +73,8 @@ const S = {
   crise: null as string | null, // crise aberta no Salão (as outras ficam em uma linha)
   criseTodas: false,
   papo: false, // a folha da conversa a sós aberta
+  cargo: null as CargoId | null, // a folha de um cargo aberta (quem ocupa, quem pode ocupar)
+  escolhido: null as string | null, // candidato tocado, esperando confirmar
 };
 
 // ---------------- salvamento ----------------
@@ -179,7 +184,7 @@ function speaker(w: World, d: Dispatch, mood: number) {
   const mania = w.people[d.person].met === 0 && !d.letter ? `<p class="mania">${esc(maniaDe(w, d.person))}</p>` : '';
   const memo = mania + (m ? `<p class="lembra ${m.weight >= 0 ? 'boa' : 'ma'}"><b>Lembra:</b> ${esc(lowerFirst(m.label))} <small>(${esc(quando(m.day))})</small></p>` : '');
   const head = `<button class="quem" data-a="fios" data-v="${w.factIndex[`pessoa:${d.person}`] ?? ''}" ${w.factIndex[`pessoa:${d.person}`] ? '' : 'disabled'}><b>${esc(P.name)}</b>${P.short.includes(P.name) ? '' : `, ${esc(P.short)}`}</button>
-    <small>${d.letter ? 'Por carta · ' : ''}${esc(P.role)}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`;
+    <small>${d.letter ? 'Por carta · ' : ''}${esc(papelDe(w, d.person))}${d.prov ? ` · ${PROV_DATA[d.prov].name}` : ''}</small>`;
   return { face, head, memo };
 }
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -298,19 +303,77 @@ function dispatchCard(w: World, d: Dispatch) {
     </div></article>`;
 }
 
+/** Rosto de qualquer pessoa com nome (elenco, forasteiro ou gente nova), no humor de agora. */
+function rostoGente(w: World, id: string, mood = estimaDe(w, id) * 4): Face {
+  const fem = femDe(w, id), idade = idadeGente(w, id);
+  return { ...roleFace(nomeDe(w, id), faceDe(w, id), clamp(mood, -100, 100)), female: fem, ...(fem ? { beard: 0 } : {}), ...(idade !== undefined ? { age: idade } : {}) };
+}
+
 /** O Conselho discute: uma linha por conselheiro (quem, o que defende, placar); o porquê abre ao tocar. */
 function conselhoBlock(w: World, d: Dispatch) {
-  const cs = (d.conselho ?? []).filter((c) => d.options[c.opcao] && CONSELHEIROS.includes(c.quem));
+  const cs = (d.conselho ?? []).filter((c) => d.options[c.opcao]);
   if (!cs.length) return '';
   const unanime = cs.length > 1 && cs.every((c) => c.opcao === cs[0].opcao);
   const linha = (c: (typeof cs)[number]) => {
-    const P = PEOPLE_DATA[c.quem];
     const [ok, err] = placar(w, c.quem);
-    const face: Face = { ...roleFace(P.name, P.face, disposition(w, c.quem) * 4), female: P.female, age: P.age };
-    return `<div class="cons"><div class="cons-f">${pixelPortrait(face, 1, 'cabeca', `Retrato de ${P.name}`)}</div><p><b>${esc(P.name.split(' ')[0] === 'Dama' || P.name.split(' ')[0] === 'Madre' ? P.name.split(' ').slice(0, 2).join(' ') : P.name.split(' ')[0])}</b> → ${esc(d.options[c.opcao].label)}${ok + err ? ` <small>· acertou ${ok} de ${ok + err}</small>` : ''}</p></div>`;
+    return `<div class="cons"><div class="cons-f">${pixelPortrait(rostoGente(w, c.quem), 1, 'cabeca', `Retrato de ${nomeDe(w, c.quem)}`)}</div><p><b>${esc(curtoDe(w, c.quem))}</b> → ${esc(d.options[c.opcao].label)}${ok + err ? ` <small>· acertou ${ok} de ${ok + err}</small>` : ''}</p></div>`;
   };
+  const cargoDaFala = (c: (typeof cs)[number]) => (c.cargo ? `, ${nomeCargo(c.cargo, femDe(w, c.quem)).toLowerCase()}` : '');
   return `<details class="conselho"><summary><span class="eyebrow">O Conselho ${unanime ? 'concorda' : 'discute'}</span>${cs.map(linha).join('')}<span class="cons-mais">por quê?</span></summary>
-    ${cs.map((c) => `<p class="cons-fala"><b>${esc(PEOPLE_DATA[c.quem].name.split(' ').slice(0, PEOPLE_DATA[c.quem].name.startsWith('Otaviano') ? 1 : 2).join(' '))}:</b> <i>"${esc(c.fala)}"</i></p>`).join('')}</details>`;
+    ${cs.map((c) => `<p class="cons-fala"><b>${esc(curtoDe(w, c.quem))}${esc(cargoDaFala(c))}:</b> <i>"${esc(c.fala)}"</i></p>`).join('')}
+    <button class="cons-trocar" data-a="tocargos">Trocar quem senta no Conselho</button></details>`;
+}
+
+// ---------------- Cargos: quem serve à coroa ----------------
+/** Os cargos do Conselho Real e da casa do rei, no Gabinete. Tocar num cargo abre quem pode ocupar. */
+function cargosBlock(w: World) {
+  const linha = (c: CargoId) => {
+    const id = ocupante(w, c);
+    const nomeC = id ? nomeCargo(c, femDe(w, id)) : CARGO_DATA[c].m;
+    const quem = id ? `<b>${esc(nomeDe(w, id))}</b><small>${esc(rotuloEstima(estimaDe(w, id), femDe(w, id)))}</small>` : '<b class="vago">Vago</b>';
+    const rosto = id ? pixelPortrait(rostoGente(w, id), 1, 'cabeca', `Retrato de ${nomeDe(w, id)}`) : '<span class="cg-vazio" aria-hidden="true"></span>';
+    return `<li><button class="cg-item${id ? '' : ' vago'}" data-a="cargo" data-v="${c}" aria-label="${esc(nomeC)}: ${id ? esc(nomeDe(w, id)) : 'vago'}. Trocar"><span class="cg-f">${rosto}</span><span class="cg-t"><span class="eyebrow">${esc(nomeC)}</span>${quem}</span><span class="cg-seta" aria-hidden="true">›</span></button></li>`;
+  };
+  const conselho = CARGOS.filter((c) => !CARGO_DATA[c].casa), casa = CARGOS.filter((c) => CARGO_DATA[c].casa);
+  const vagos = conselho.filter((c) => !ocupante(w, c));
+  const deTeodoro = vagos.every((c) => !w.cargos?.vago?.[c]);
+  return `<section class="card cargos" id="cargos"><h2>O Conselho Real</h2>
+      <p class="note">Quem se senta à mesa nas decisões grandes. ${vagos.length ? `${vagos.length === 1 ? 'Uma cadeira está vazia' : `${vagos.length} cadeiras estão vazias`}${deTeodoro ? ' desde que Teodoro adoeceu' : ''}. ` : ''}Toque num cargo para trocar quem ocupa.</p>
+      <ul class="cg-lista">${conselho.map(linha).join('')}</ul>
+    </section>
+    <section class="card cargos"><h2>A casa do rei</h2>
+      <p class="note">Quem cuida do castelo, da mesa, das portas e da sua saúde.</p>
+      <ul class="cg-lista">${casa.map(linha).join('')}</ul>
+    </section>`;
+}
+
+/** A folha de um cargo: o que faz, quem ocupa e quem pode ocupar (com o que a corte diz de cada um). */
+function cargoSheet(w: World, c: CargoId) {
+  const D = CARGO_DATA[c];
+  const atual = ocupante(w, c);
+  const nomeC = atual ? nomeCargo(c, femDe(w, atual)) : D.m;
+  const xs = candidatos(w, c);
+  const sel = S.escolhido && (S.escolhido === '-' ? atual : xs.find((x) => x.id === S.escolhido)) ? S.escolhido : null;
+  const item = (x: (typeof xs)[number]) => `<li><button class="cg-cand${sel === x.id ? ' on' : ''}" data-a="escolher" data-v="${x.id}" aria-pressed="${sel === x.id}">
+      <span class="cg-f">${pixelPortrait(rostoGente(w, x.id), 1, 'cabeca', `Retrato de ${x.nome}`)}</span>
+      <span class="cg-t"><span class="cg-nome"><b>${esc(x.nome)}</b> <small>· ${esc(x.humor)}</small></span><span class="cg-quem">${esc(x.quem)}</span>${x.cargo ? `<span class="cg-hoje">Hoje é ${esc(nomeCargo(x.cargo, x.fem).toLowerCase())}.</span>` : ''}<i>${esc(x.dizem)}</i></span></button></li>`;
+  const grupo = (titulo: string, tipo: string) => { const g = xs.filter((x) => x.tipo === tipo); return g.length ? `<h4>${titulo}</h4><ul class="cg-cands">${g.map(item).join('')}</ul>` : ''; };
+  let confirma = '';
+  if (sel === '-' && atual) {
+    confirma = `<p><b>Tirar ${esc(quemDe(w, atual))} e deixar o cargo vago?</b> ${esc(cap(quemDe(w, atual)))} vai lembrar disso.</p>`;
+  } else if (sel) {
+    const x = xs.find((y) => y.id === sel)!;
+    const linhas = [`<b>Nomear ${esc(x.nome)} ${esc(nomeCargo(c, x.fem).toLowerCase())}?</b>`];
+    if (atual) linhas.push(`${esc(cap(quemDe(w, atual)))} sai do cargo, e vai lembrar disso.`);
+    if (x.cargo) linhas.push(`O cargo de ${esc(nomeCargo(x.cargo, x.fem).toLowerCase())} fica vago.`);
+    confirma = `<p>${linhas.join(' ')}</p>`;
+  }
+  const barra = sel ? `<div class="cg-ok" role="group" aria-label="Confirmar">${confirma}<div class="acts"><button data-a="escolher" data-v="">Cancelar</button><button class="${sel === '-' ? 'danger' : 'pri'}" data-a="nomear" data-v="${c}">${sel === '-' ? 'Deixar vago' : 'Nomear'}</button></div></div>` : '';
+  return `<div class="sheet-h"><div><p class="eyebrow">${D.casa ? 'A casa do rei' : 'O Conselho Real'}</p><h2>${esc(nomeC)}</h2></div><button class="x" data-a="closecargo" aria-label="Fechar">✕</button></div>
+    <p class="cg-faz">${esc(D.faz)}</p>
+    <div class="cg-atual">${atual ? `<span class="cg-f">${pixelPortrait(rostoGente(w, atual), 2, 'cabeca', `Retrato de ${nomeDe(w, atual)}`)}</span><p><small>Hoje</small><b>${esc(nomeDe(w, atual))}</b><span>${esc(rotuloEstima(estimaDe(w, atual), femDe(w, atual)))}${w.cargos?.desde[c] !== undefined ? ` · desde ${esc(fmtDate(w.cargos.desde[c]!, false))}` : ''}</span></p>${sel ? '' : `<button class="cg-tirar" data-a="escolher" data-v="-">Deixar vago</button>`}` : `<p class="vago">${esc(w.cargos?.vago?.[c] ? `Vago desde ${fmtDate(w.cargos.vago[c]!.dia, false)}, quando ${quemDe(w, w.cargos.vago[c]!.quem)} saiu.` : VAGO_DESDE)}</p>`}</div>
+    ${barra}
+    ${grupo('Da corte', 'elenco')}${grupo('Forasteiros acolhidos', 'forasteiro')}${grupo('Pedem para servir', 'novo')}`;
 }
 
 function legitimacyBlock(w: World) {
@@ -649,7 +712,8 @@ function draftForm(w: World, d: Draft) {
 }
 function renderMesa(w: World) {
   const d = S.draft ?? (S.draft = newDraft('taxar'));
-  return `${cena('gabinete', w, 'Gabinete · decretos, cartas e o selo')}
+  return `${cena('gabinete', w, 'Gabinete · decretos, cargos e o selo')}
+    ${cargosBlock(w)}
     ${draftForm(w, d)}
     ${ordersBlock(w)}`;
 }
@@ -865,9 +929,10 @@ function render() {
     + (S.fios.length ? `<div class="sheet fios-s">${renderFios(w)}</div>` : '')
     + (S.recap.length && !S.fios.length ? `<div class="sheet fora">${renderRecap(w)}</div>` : '')
     + (S.papo && !S.fios.length && !S.recap.length && papoDaSemana(w) ? `<div class="sheet papo">${renderPapo(w)}</div>` : '')
+    + (S.cargo && S.view === 'mesa' && !S.fios.length ? `<div class="sheet cargo-s">${cargoSheet(w, S.cargo)}</div>` : '')
     + (cartaAberta(w) && !S.fios.length && !S.recap.length && !(S.papo && papoDaSemana(w)) ? `<div class="sheet fora carta">${renderCarta(w)}</div>` : '');
   syncToast();
-  over.classList.toggle('dim', !!S.fios.length || !!S.recap.length || (S.papo && !!papoDaSemana(w)) || (!!S.prov && S.view === 'reino') || cartaAberta(w));
+  over.classList.toggle('dim', !!S.fios.length || (!!S.cargo && S.view === 'mesa') || !!S.recap.length || (S.papo && !!papoDaSemana(w)) || (!!S.prov && S.view === 'reino') || cartaAberta(w));
   // com uma folha aberta (carta, fios, província...), o cartão de reação espera atrás dela em vez de cobrir o texto
   document.getElementById('reacao')?.classList.toggle('atras', over.classList.contains('dim'));
 }
@@ -968,6 +1033,19 @@ function onClick(e: Event) {
     case 'closerecap': S.recap = []; break;
     case 'closecarta': if (S.w?.carta) S.w.carta.lida = true; void save(); break;
     case 'closepapo': S.papo = false; break;
+    case 'cargo': if (!w) return; cargos(w); S.cargo = v as CargoId; S.escolhido = null; break;
+    case 'closecargo': S.cargo = null; S.escolhido = null; break;
+    case 'tocargos': S.view = 'mesa'; S.prov = null; S.fios = []; render(); document.getElementById('cargos')?.scrollIntoView({ block: 'start' }); return;
+    case 'escolher': S.escolhido = v || null; break;
+    case 'nomear': {
+      if (!w || !S.escolhido) return;
+      const quem = S.escolhido === '-' ? '' : S.escolhido;
+      const err = issue(w, { decree: { verb: 'nomear', cargo: v, quem }, publico: true });
+      S.escolhido = null;
+      if (err) { S.toast = err; break; }
+      S.cargo = null;
+      save(); render(); showReacao(w.reacao); return;
+    }
     case 'papo': if (S.speed) setSpeed(0); S.papo = true; break;
     case 'help': openHelp(); return;
     case 'sktoggle': e.preventDefault(); S.skOpen = !S.skOpen; break;

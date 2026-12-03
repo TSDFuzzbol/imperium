@@ -8,22 +8,42 @@ import { PROV_DATA } from '../../data/eldoria';
 import { chron, fact, fmtMonth } from '../core';
 import type { Dispatch, DispatchOption, PersonId, ProvId, World } from '../types';
 import { PROVS } from '../types';
-import { gone, lembrar, quem } from './elenco';
+import { gone } from './elenco';
+import { CARGOS_INICIAIS, type CargoId } from '../../data/cargos';
+import { femDe, lembrarConselheiro, ocupante, quemDe } from './cargos';
 import { lowerHumor, lowerHunger } from './people';
 import { rivalOf, stageOf } from './karsk';
 
 // ---------- calibração (todas PROPOSTA) ----------
+/** Os três do começo (ocupam primeiro-ministro, tesoureiro e confessor). Quem fala de verdade sai dos cargos: ver `falantes`. */
 export const CONSELHEIROS: PersonId[] = ['otaviano', 'ysolene', 'clemencia'];
 const ESPERA = 60; // dias até o mundo dizer quem tinha razão
 const OUVIDO = 2; // estima de quem foi ouvido
 const IGNORADO = -1; // estima de quem deu conselho diferente
+const VOZES = 3; // quantos falam em cada decisão
 /** Assuntos grandes, em que o Conselho se mete. */
 const GRANDES = ['soldo', 'colheita', 'liga', 'karsk', 'rival', 'tarifa', 'fome', 'ordem', 'tesouro', 'casa', 'igreja'];
+/** Que cargos falam primeiro em cada assunto (os vagos pulam a vez). */
+const QUEM_FALA: Record<string, CargoId[]> = {
+  soldo: ['marechal', 'tesoureiro', 'primeiro', 'confessor', 'intendente', 'chanceler'],
+  colheita: ['intendente', 'tesoureiro', 'confessor', 'primeiro', 'marechal', 'leis'],
+  fome: ['intendente', 'tesoureiro', 'confessor', 'primeiro', 'marechal', 'leis'],
+  liga: ['tesoureiro', 'chanceler', 'primeiro', 'confessor', 'intendente', 'leis'],
+  tarifa: ['tesoureiro', 'chanceler', 'primeiro', 'confessor', 'intendente', 'leis'],
+  tesouro: ['tesoureiro', 'chanceler', 'primeiro', 'confessor', 'intendente', 'leis'],
+  karsk: ['marechal', 'chanceler', 'primeiro', 'tesoureiro', 'confessor', 'segredos'],
+  rival: ['marechal', 'chanceler', 'primeiro', 'tesoureiro', 'confessor', 'segredos'],
+  ordem: ['leis', 'marechal', 'confessor', 'primeiro', 'tesoureiro', 'intendente'],
+  casa: ['primeiro', 'leis', 'tesoureiro', 'confessor', 'marechal', 'chanceler'],
+  igreja: ['confessor', 'primeiro', 'tesoureiro', 'leis', 'chanceler', 'marechal'],
+};
+/** Ordem em que aparecem no cartão (a mesma de antes dos cargos para os três do começo). */
+const ORDEM_NA_MESA: CargoId[] = ['tesoureiro', 'primeiro', 'confessor', 'marechal', 'chanceler', 'intendente', 'leis', 'segredos'];
 
-export interface Conselho { quem: PersonId; opcao: number; fala: string }
+export interface Conselho { quem: string; opcao: number; fala: string; cargo?: CargoId }
 type Metrica = 'moral' | 'fome' | 'cofre' | 'ameaca' | 'humor' | 'aceitacao';
-interface Pendente { id: string; day: number; title: string; seguiu: PersonId[]; outros: PersonId[]; escolha: string; metrica: Metrica; alvo: string; antes: number }
-export interface ConselhoState { pend: Pendente[]; placar: Partial<Record<PersonId, [number, number]>> } // [acertos, erros]
+interface Pendente { id: string; day: number; title: string; seguiu: string[]; outros: string[]; escolha: string; metrica: Metrica; alvo: string; antes: number }
+export interface ConselhoState { pend: Pendente[]; placar: Record<string, [number, number]> } // [acertos, erros]
 
 const topico = (d: Dispatch) => (d.topic ?? d.id.split(':')[1] ?? '').split(':')[0];
 export const grande = (d: Dispatch) => GRANDES.includes(topico(d)) && d.options.length >= 2;
@@ -43,14 +63,26 @@ function tag(o: DispatchOption): Tag {
     default: return 'outro';
   }
 }
-const PESO: Record<string, Partial<Record<Tag, number>>> = {
-  otaviano: { liga: 6, espera: 3, semLiga: -2, forca: -1 },
-  ysolene: { forca: 5, soldo: 4, semLiga: 3, paz: -4, espera: -2, povo: -1, liga: -1 },
-  clemencia: { povo: 5, fe: 5, soldo: 1, paz: 2, forca: -2, liga: -2, espera: -1 },
+/** Como cada cargo olha uma decisão (os do começo herdaram o jeito de quem os ocupa desde Teodoro). */
+const PESO: Partial<Record<CargoId, Partial<Record<Tag, number>>>> = {
+  tesoureiro: { liga: 3, espera: 3, forca: -1 },
+  primeiro: { forca: 5, soldo: 4, semLiga: 3, paz: -4, espera: -2, povo: -1, liga: -1 },
+  confessor: { povo: 5, fe: 5, soldo: 1, paz: 2, forca: -2, liga: -2, espera: -1 },
+  marechal: { forca: 6, soldo: 6, paz: -3, espera: -3 },
+  chanceler: { paz: 6, semLiga: 1, liga: 1, forca: -3, espera: 1 },
+  intendente: { povo: 6, soldo: 2, espera: -3 },
+  leis: { povo: 2, forca: 2, paz: 1, espera: 1 },
+  segredos: { espera: 2, paz: 1 },
 };
-/** Quanto o cofre pesa para cada um (por 10 mil coroas): o tesoureiro conta cada moeda; a Madre gasta com o povo. */
-const PESO_CUSTO: Record<string, number> = { otaviano: -1.5, ysolene: -0.3, clemencia: 0.2 };
+/** O que a pessoa puxa para o seu lado, em qualquer cargo. */
+const VIES: Partial<Record<string, Partial<Record<Tag, number>>>> = {
+  otaviano: { liga: 3, semLiga: -2 }, lisandro: { liga: 4, semLiga: -3 }, vhalmar: { forca: 3, paz: -2 }, ulric: { soldo: 3 },
+  brasia: { povo: 3 }, bento: { povo: 3 }, rosalva: { povo: 3 }, pardal: { povo: 3 }, isaura: { povo: 1, espera: -1 }, teseu: { liga: 1 },
+};
+/** Quanto o cofre pesa para cada cargo (por 10 mil coroas): o tesoureiro conta cada moeda; o confessor gasta com o povo. */
+const PESO_CUSTO: Partial<Record<CargoId, number>> = { tesoureiro: -1.5, primeiro: -0.3, confessor: 0.2, marechal: -0.2, chanceler: -0.3, intendente: -0.4, leis: -0.5, segredos: -0.5 };
 
+/** Falas próprias dos três do começo, no cargo de sempre. */
 const FALAS: Record<string, Partial<Record<Tag, string>> & { padrao: string }> = {
   otaviano: {
     liga: 'Aceite, Majestade. Dinheiro barato não bate duas vezes na mesma porta.',
@@ -71,22 +103,48 @@ const FALAS: Record<string, Partial<Record<Tag, string>> & { padrao: string }> =
     padrao: 'Escolha o que fere menos gente, Majestade. Os mortos não pagam imposto.',
   },
 };
+/** Falas de quem chega a um cargo (PROPOSTA). */
+const FALAS_CARGO: Record<CargoId, Partial<Record<Tag, string>> & { padrao: string }> = {
+  tesoureiro: { liga: 'Crédito barato é crédito, Majestade. O cofre não tem orgulho.', espera: 'Esperar não custa nada. Quase tudo o mais custa.', semLiga: 'Melhor não dever a ninguém, nem a amigos.', padrao: 'Das opções, essa é a que o cofre aguenta.' },
+  primeiro: { forca: 'A corte respeita quem mostra força, Majestade.', soldo: 'Pague os soldados antes que outro pague.', semLiga: 'Não deixe a Liga mandar no reino.', padrao: 'Faça o que mostra que a coroa governa.' },
+  confessor: { povo: 'Pão para quem tem fome, Majestade. O resto vem depois.', fe: 'A Ordem lembra de quem lembra dela.', paz: 'A paz custa menos que o enterro.', padrao: 'Escolha o que fere menos gente.' },
+  marechal: { forca: 'Mande os homens, Majestade. Fronteira vazia convida visita.', soldo: 'Soldado pago luta. Soldado sem soldo vende a espada.', padrao: 'Faça o que deixa os quartéis em pé.' },
+  chanceler: { paz: 'Uma carta e um presente evitam uma guerra, Majestade.', liga: 'A Liga é vizinha também. Melhor tê-la por perto.', semLiga: 'Quem deve não negocia de igual para igual.', padrao: 'Faça o que não fecha portas.' },
+  intendente: { povo: 'O grão tem que chegar antes da fome, não depois.', soldo: 'Soldado sem soldo come o grão da aldeia. Pague.', padrao: 'Faça o que mantém as carroças andando.' },
+  leis: { povo: 'A lei serve a quem tem menos, ou não serve a ninguém.', forca: 'Ordem primeiro. Sem ordem, nem lei.', espera: 'A pressa faz más leis, Majestade.', padrao: 'Faça o que a lei consegue sustentar depois.' },
+  segredos: { espera: 'Espere, Majestade. Quem se mexe primeiro mostra a mão.', paz: 'Inimigo calmo fala demais. Deixe-o calmo.', padrao: 'Faça o que ninguém espera.' },
+  mordomo: { padrao: '' }, guarda: { padrao: '' }, cozinha: { padrao: '' }, medico: { padrao: '' },
+};
+
+/** Quem fala nesta decisão: os ocupantes dos cargos ligados ao assunto, até três. */
+function falantes(w: World, d: Dispatch): { quem: string; cargo: CargoId }[] {
+  const out: { quem: string; cargo: CargoId }[] = [];
+  for (const c of QUEM_FALA[topico(d)] ?? ORDEM_NA_MESA) {
+    const id = ocupante(w, c);
+    if (!id || id === d.person || (id in PEOPLE_DATA && gone(w, id as PersonId))) continue; // quem pede não aconselha sobre o próprio pedido
+    out.push({ quem: id, cargo: c });
+    if (out.length >= VOZES) break;
+  }
+  return out.sort((a, b) => ORDEM_NA_MESA.indexOf(a.cargo) - ORDEM_NA_MESA.indexOf(b.cargo));
+}
 
 /** O que cada conselheiro defende num pedido grande. `custos` vem de decrees.cost, na ordem das opções. */
 export function aconselhar(w: World, d: Dispatch, custos: number[]): Conselho[] {
   if (!grande(d)) return [];
   const out: Conselho[] = [];
-  for (const id of CONSELHEIROS) {
-    if (gone(w, id) || d.person === id) continue; // quem pede não aconselha sobre o próprio pedido
+  for (const { quem: id, cargo } of falantes(w, d)) {
+    const peso = PESO[cargo] ?? {}, vies = VIES[id] ?? {};
     let best = -1, score = -Infinity;
     d.options.forEach((o, i) => {
       const t = tag(o);
-      const s = (PESO[id][t] ?? 0) + (PESO_CUSTO[id] * (custos[i] ?? 0)) / 10000;
+      const s = (peso[t] ?? 0) + (vies[t] ?? 0) + ((PESO_CUSTO[cargo] ?? 0) * (custos[i] ?? 0)) / 10000;
       if (s > score + 1e-9) { score = s; best = i; }
     });
     if (best < 0) continue;
     const t = tag(d.options[best]);
-    out.push({ quem: id, opcao: best, fala: FALAS[id][t] ?? FALAS[id].padrao });
+    const proprias = CARGOS_INICIAIS[cargo] === id ? FALAS[id] : undefined; // os três do começo, no cargo de sempre
+    const fc = FALAS_CARGO[cargo];
+    out.push({ quem: id, cargo, opcao: best, fala: proprias ? (proprias[t] ?? proprias.padrao) : (fc[t] ?? fc.padrao) });
   }
   return out;
 }
@@ -129,15 +187,15 @@ export function seguiu(w: World, d: Dispatch, opcao: number) {
   if (!cs?.length || opcao < 0) return;
   const seguiu = cs.filter((c) => c.opcao === opcao).map((c) => c.quem);
   const outros = cs.filter((c) => c.opcao !== opcao).map((c) => c.quem);
-  for (const id of seguiu) lembrar(w, id, { id: 'conselho', label: 'Você seguiu o conselho dela'.replace('dela', PEOPLE_DATA[id].female ? 'dela' : 'dele'), weight: OUVIDO }, false);
-  for (const id of outros) lembrar(w, id, { id: 'conselho', label: 'Você não seguiu o conselho dela'.replace('dela', PEOPLE_DATA[id].female ? 'dela' : 'dele'), weight: IGNORADO }, false);
+  for (const id of seguiu) lembrarConselheiro(w, id, 'conselho', `Você seguiu o conselho ${femDe(w, id) ? 'dela' : 'dele'}`, OUVIDO);
+  for (const id of outros) lembrarConselheiro(w, id, 'conselho', `Você não seguiu o conselho ${femDe(w, id) ? 'dela' : 'dele'}`, IGNORADO);
   const m = metricaDe(d);
   if (!m) return;
   const st = (w.conselho ??= { pend: [], placar: {} });
   st.pend.push({ id: d.id, day: w.day, title: d.title, seguiu, outros, escolha: d.options[opcao].label, ...m, antes: medir(w, m.metrica, m.alvo) });
 }
 
-const nomes = (ids: PersonId[]) => { const n = ids.map((id) => quem(id)); return n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}` : n[0] ?? ''; };
+const nomes = (w: World, ids: string[]) => { const n = ids.map((id) => quemDe(w, id)); return n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}` : n[0] ?? ''; };
 const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** No fim de cada mês: decisões de dois meses atrás ganham veredito. */
@@ -158,15 +216,15 @@ export function conselhoMensal(w: World) {
     const f = fact(w, `conselho:${p.id}`, `Quem tinha razão: "${p.title}"`, [
       { label: `Você escolheu: ${p.escolha}` },
       { label: `Dois meses depois, ${como}`, amount: Math.round(dif) },
-      ...certos.map((id) => ({ label: `${Cap(quem(id))} acertou` })),
-      ...errados.map((id) => ({ label: `${Cap(quem(id))} errou` })),
+      ...certos.map((id) => ({ label: `${Cap(quemDe(w, id))} acertou` })),
+      ...errados.map((id) => ({ label: `${Cap(quemDe(w, id))} errou` })),
     ], { source: 'a corte' });
-    const quemSeguiu = p.seguiu.length ? `seguindo ${nomes(p.seguiu)}` : 'contra o Conselho inteiro';
+    const quemSeguiu = p.seguiu.length ? `seguindo ${nomes(w, p.seguiu)}` : 'contra o Conselho inteiro';
     const text = melhorou
-      ? `Em ${fmtMonth(p.day)}, você escolheu "${p.escolha}", ${quemSeguiu}. Dois meses depois, ${como}.${p.seguiu.length ? ` ${Cap(nomes(p.seguiu))} ${p.seguiu.length > 1 ? 'lembram' : 'lembra'} disso na corte.` : ' O Conselho ficou quieto.'}`
-      : `Em ${fmtMonth(p.day)}, você escolheu "${p.escolha}", ${quemSeguiu}. Dois meses depois, ${como}.${p.outros.length ? ` ${Cap(nomes(p.outros))} tinha${p.outros.length > 1 ? 'm' : ''} dito outra coisa, e ninguém esqueceu.` : ''}`;
+      ? `Em ${fmtMonth(p.day)}, você escolheu "${p.escolha}", ${quemSeguiu}. Dois meses depois, ${como}.${p.seguiu.length ? ` ${Cap(nomes(w, p.seguiu))} ${p.seguiu.length > 1 ? 'lembram' : 'lembra'} disso na corte.` : ' O Conselho ficou quieto.'}`
+      : `Em ${fmtMonth(p.day)}, você escolheu "${p.escolha}", ${quemSeguiu}. Dois meses depois, ${como}.${p.outros.length ? ` ${Cap(nomes(w, p.outros))} tinha${p.outros.length > 1 ? 'm' : ''} dito outra coisa, e ninguém esqueceu.` : ''}`;
     chron(w, { kind: 'politica', weight: 1, fact: f, title: `Quem tinha razão: ${p.title}`, text });
   }
 }
 
-export const placar = (w: World, id: PersonId) => w.conselho?.placar[id] ?? [0, 0];
+export const placar = (w: World, id: string) => w.conselho?.placar[id] ?? [0, 0];

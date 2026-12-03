@@ -5,6 +5,7 @@
 // 3. Quem do elenco gosta muito ou pouco do soberano age sozinho: faz um favor ou cobra o troco (src/data/ecos.ts).
 // Punição dosada (regra do Tales): todo troco tem uma saída no cartão, e com o reino tenso o troco espera.
 // Sorteios num fluxo próprio (w.rngEco), para não mexer no clima, no narrador nem no rival.
+import { ocupante } from './cargos';
 import { CAT_DA_FACE, ECO, ECOS, type Eco } from '../../data/ecos';
 import { PEOPLE_DATA } from '../../data/elenco';
 import { clamp, fmtMonth, quando } from '../core';
@@ -116,7 +117,7 @@ function escolher(w: World, s: Semente): Eco | undefined {
   const livre = (e: Eco) => w.day - (E.vistos[e.id] ?? -999) >= PAUSA_ECO;
   if (s.pessoa) {
     const proprio = ECOS.find((e) => e.de === s.pessoa && e.bom === s.bom);
-    if (proprio && livre(proprio)) return proprio;
+    if (proprio && livre(proprio) && (s.pessoa !== 'otaviano' || ocupante(w, 'tesoureiro') === 'otaviano')) return proprio; // as cenas do Otaviano são do tesouro
   }
   const cat = CAT_DA_FACE[s.pessoa ? PEOPLE_DATA[s.pessoa].face : s.face];
   const xs = ECOS.filter((e) => e.de === cat && e.bom === s.bom && livre(e));

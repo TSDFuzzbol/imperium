@@ -56,6 +56,7 @@ export function reacaoHtml(r: Reacao): string {
     ...(r.soube?.length ? [`Ficou sabendo: ${esc(r.soube.join(' e '))}.`] : []),
     ...(r.grupo ? [esc(r.grupo)] : []),
     ...(r.ordem ? [esc(r.ordem)] : []),
+    ...(r.outros ?? []).map(esc),
   ].map((t) => `<li>${t}</li>`).join('');
   return `<div class="rc-card tom-${r.tom}" data-a="closereacao">
     ${rosto}

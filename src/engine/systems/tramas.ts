@@ -8,6 +8,7 @@ import { chron, fact, remember } from '../core';
 import { rand } from '../rng';
 import type { GroupId, PersonId, World } from '../types';
 import { disposition, gone, lembrar, quem } from './elenco';
+import { desvioDaTrama, tramaReveladaEm } from './cargos';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const MAGOA = -15; // estima a partir da qual alguém pode tramar
@@ -56,7 +57,7 @@ export function tramaMensal(w: World) {
       .sort((a, b) => disposition(w, a) - disposition(w, b));
     if (!cand.length || rand(w.rng) >= CHANCE) return;
     const lider = cand[0];
-    w.trama = { lider, grupo: LIDERES[lider], etapa: 0, desde: w.day, proxima: w.day + ETAPA_DIAS };
+    w.trama = { lider, grupo: LIDERES[lider], etapa: 0, desde: w.day, proxima: w.day + ETAPA_DIAS, ...(tramaReveladaEm(w) <= 0 ? { revelada: true } : {}) };
     const f = fact(w, 'trama', 'Passos à noite no castelo', [{ label: 'A Muda ouviu reuniões depois da meia-noite' }, { label: 'Ninguém sabe ainda quem' }], { source: 'Rosalva, lavadeira' });
     chron(w, { kind: 'politica', weight: 2, fact: f, title: 'Passos no corredor', text: pista(w)! });
   }
@@ -69,7 +70,7 @@ export function tramaDiaria(w: World) {
   if (t.etapa < 3) {
     t.etapa += 1;
     t.proxima = w.day + ETAPA_DIAS;
-    if (t.etapa >= 2) t.revelada = true; // ninguém esconde uma trama tão adiantada
+    if (t.etapa >= Math.min(2, tramaReveladaEm(w))) t.revelada = true; // ninguém esconde uma trama tão adiantada (o Mestre dos Segredos descobre antes)
     const f = fact(w, 'trama', `Trama: ${ETAPAS[t.etapa].toLowerCase()}`, [
       { label: t.revelada ? `Quem lidera: ${quem(t.lider)}` : 'Quem lidera: ninguém sabe ainda' },
       { label: `Etapa ${t.etapa + 1} de 4` },
@@ -80,7 +81,7 @@ export function tramaDiaria(w: World) {
   // estourou: um revés que se conserta, nunca a morte
   t.fim = { dia: w.day, como: 'estourou' };
   const P = PEOPLE_DATA[t.lider], prov = P.prov, nome = PROV_DATA[prov].name;
-  const tira = Math.min(ESTOURO_COFRE, Math.max(0, w.treasury.coin));
+  const tira = Math.round(Math.min(ESTOURO_COFRE * desvioDaTrama(w), Math.max(0, w.treasury.coin))); // a guarda do castelo segura parte do desvio
   w.treasury.coin -= tira;
   const f = fact(w, 'trama:fim', `A trama de ${quem(t.lider)} deu certo`, [
     { label: `${tira.toLocaleString('pt-BR')} coroas desviadas do cofre`, amount: -tira },
