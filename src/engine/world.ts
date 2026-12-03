@@ -36,7 +36,9 @@ export function rivalForSeed(seed: number) {
   return RIVAL_IDS[(h >>> 0) % RIVAL_IDS.length];
 }
 
-export function createWorld(seed: number, sovereign: Sovereign = DEFAULT_SOVEREIGN): World {
+export function createWorld(seed: number, base: Sovereign = DEFAULT_SOVEREIGN): World {
+  // cópia: cada mundo tem o seu soberano; sem isso, mexer num mundo mudava o padrão de todos os outros
+  const sovereign: Sovereign = JSON.parse(JSON.stringify(base));
   const rng = seedRng(seed);
   const provinces = {} as Record<ProvId, Province>;
   for (const id of PROVS) {

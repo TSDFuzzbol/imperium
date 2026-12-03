@@ -10,6 +10,7 @@ import { agendar, calarNarrador, narrador, pesoPartida, pesosDeTom, preencher } 
 import { makeDispatches } from '../src/engine/reports';
 import { GESTURES } from '../src/engine/systems/elenco';
 import { PROVS } from '../src/engine/types';
+import { baseSkills } from '../src/engine/skills';
 import type { World } from '../src/engine/types';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
@@ -155,7 +156,7 @@ test('risco: a chance aparece na resposta, a habilidade do soberano pesa, e o re
   const label = d.options[0].label;
   assert.match(label, /\(\d+%\)$/);
   const base = Number(label.match(/(\d+)%/)![1]);
-  w.sovereign.skills = { ...w.sovereign.skills!, aco: 6 };
+  w.sovereign.skills = { ...baseSkills(w.sovereign.oficio, w.sovereign.laco), aco: 6 };
   w.dispatches = w.dispatches.filter((x) => x !== d);
   agendar(w, EVENTO.lobo, 'esteren', 'Crispim Sete-Dedos', w.day);
   w.seq++;
@@ -173,4 +174,36 @@ test('o narrador não mexe no clima: com ou sem acontecimentos, a chuva é a mes
   calarNarrador(b);
   for (let i = 0; i < 200; i++) { stepDay(a); stepDay(b); }
   for (const p of PROVS) assert.equal(a.provinces[p].rain, b.provinces[p].rain);
+});
+
+test('cadeia longa: o furto do tesouro vira pista e a pista vira o ladrão, com gente nova falando a cada passo', () => {
+  const w = fresh(8);
+  for (let i = 0; i < 100; i++) stepDay(w);
+  w.narrador!.fila = [];
+  const abre = (id: string) => {
+    for (let i = 0; i < 80; i++) {
+      makeDispatches(w);
+      const d = w.dispatches.find((x) => !x.answered && x.topic?.startsWith(`evento:${id}`));
+      if (d) return naSala(w, d);
+      stepDay(w);
+    }
+    assert.fail(`${id} não chegou`);
+  };
+  agendar(w, EVENTO['furto-tesouro'], 'valtheris', 'Bento Lima', w.day);
+  const d1 = abre('furto-tesouro');
+  assert.match(d1.who, /Bento Lima/);
+  issue(w, { decree: d1.options[0].decree, publico: true, dispatch: d1.id });
+  const d2 = abre('furto-pista');
+  assert.equal(d2.female, true, 'a capitã da guarda é mulher');
+  assert.doesNotMatch(d2.who, /Bento Lima/, 'a pista vem de outra pessoa');
+  issue(w, { decree: d2.options[0].decree, publico: true, dispatch: d2.id });
+  const d3 = abre('furto-ladrao');
+  assert.ok(d3.options.length >= 2);
+  assert.ok(!/[{}]/.test(d1.text + d2.text + d3.text));
+});
+
+test('cada mundo tem o seu soberano: mexer num não muda o próximo', () => {
+  const a = createWorld(1);
+  a.sovereign.skills = { ...baseSkills(a.sovereign.oficio, a.sovereign.laco), aco: 6 };
+  assert.equal(createWorld(1).sovereign.skills, undefined);
 });

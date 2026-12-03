@@ -4,7 +4,7 @@
 **Código:** `src/data/eventos.ts` (o baralho), `src/engine/systems/eventos.ts` (o narrador). **Testes:** `tests/eventos.test.ts`.
 
 ## O que é
-Um baralho de acontecimentos (47 no PR 1, 37 escolhidos pelo narrador e 10 continuações) e um narrador que decide, toda semana, se acontece alguma coisa e de que tom. Cada acontecimento chega à sala do trono como uma audiência normal, trazido por alguém com nome sorteado, e cada resposta mexe no estado do mundo (cofre, celeiro, estoques da província, humor do povo, grupos, guarnição, rival, elenco) e deixa um Fio.
+Um baralho de acontecimentos (86 depois do PR 3: 68 escolhidos pelo narrador e 18 continuações, algumas em cadeias de três passos, como furto do tesouro → pista → ladrão) e um narrador que decide, toda semana, se acontece alguma coisa e de que tom. Cada acontecimento chega à sala do trono como uma audiência normal, trazido por alguém com nome sorteado, e cada resposta mexe no estado do mundo (cofre, celeiro, estoques da província, humor do povo, grupos, guarnição, rival, elenco) e deixa um Fio.
 
 ## O narrador (PROPOSTA)
 - Começa depois das 3 primeiras semanas. Entre dois acontecimentos, no mínimo 10 dias.
@@ -31,7 +31,11 @@ Um baralho de acontecimentos (47 no PR 1, 37 escolhidos pelo narrador e 10 conti
 - Calibração: constantes no topo de `src/engine/systems/eventos.ts`.
 - Ver o que o narrador fez: `npx tsx tools/narrador.ts 3 7 11 2` (sementes e anos).
 
-## Ainda falta (PR 2 e PR 3 deste plano)
-- Gente sorteada que volta e lembra (hoje quem traz a notícia tem nome, mas não volta).
-- Mais acontecimentos e cadeias mais longas, para passar de 80.
+## Cadeias
+- Uma resposta pode marcar `segue: {id, dias}`: a continuação chega naquela janela de dias, na mesma província. Continuações têm `cadeia: true` e o narrador nunca as sorteia sozinho.
+- Algumas continuações são trazidas por outra pessoa (lista `NOVA_PESSOA` no narrador): a pista do furto vem da capitã da guarda, não do escrivão.
+- `corte-estrangeiros` só aparece com dois ou mais forasteiros na corte (liga os acontecimentos ao PR 2).
+
+## Ainda falta
+- Os acontecimentos ainda não leem a memória do elenco nem dos forasteiros (um forasteiro magoado poderia causar um acontecimento).
 - O narrador não tem "personalidade" escolhível (no RimWorld há três). Ideia para depois.

@@ -7,13 +7,15 @@ import { issue } from '../src/engine/decrees';
 import { acoesDaLista, alvos, tardesLivres, TARDES } from '../src/engine/systems/agenda';
 import { herdeiro, temBebe, PARTO } from '../src/engine/systems/familia';
 import { WEEK_DAYS } from '../src/engine/systems/triagem';
+import { calarNarrador } from '../src/engine/systems/eventos';
 import type { AcaoId } from '../src/engine/systems/agenda';
 import type { PretId } from '../src/data/pretendentes';
 import type { World } from '../src/engine/types';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
 const agir = (w: World, acao: AcaoId, alvo?: string) => issue(w, { decree: { verb: 'agenda', acao, ...(alvo ? { alvo } : {}) }, publico: true });
-const casado = (seed: number, com: PretId) => { const w = fresh(seed); w.familia = { afeto: { [com]: 90 }, conjuge: { id: com, desde: w.day } }; return w; };
+// sem acontecimentos sorteados: aqui se testa a família, e um granizo no ano 1 mudava quando o bebê vinha (e o cofre de um reino parado já estava vazio)
+const casado = (seed: number, com: PretId) => { const w = fresh(seed); calarNarrador(w); w.familia = { afeto: { [com]: 90 }, conjuge: { id: com, desde: w.day } }; return w; };
 /** Avança mês a mês, mantendo o casal bem, até o bebê ser anunciado. */
 function ateEspera(w: World, meses = 60) {
   for (let i = 0; i < meses && !w.familia!.espera; i++) { w.familia!.afeto[w.familia!.conjuge!.id] = 90; stepDays(w, 30); }
