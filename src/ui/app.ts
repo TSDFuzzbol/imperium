@@ -279,7 +279,7 @@ function dispatchCard(w: World, d: Dispatch) {
     <div class="disp-body">
       <header>${who.head}<h3>${esc(d.title)}</h3></header>
       ${eco || who.memo}
-      <p class="quote">${esc(quoteText(d))}</p>
+      <p class="quote">${esc(quoteText(d)).replace(/\n/g, '<br>')}</p>
       ${voices ? `<div class="voices">${voices}</div>` : ''}
       ${conselhoBlock(w, d)}
       ${busy ? `<p class="lotado">${esc(busy)}</p>` : ''}

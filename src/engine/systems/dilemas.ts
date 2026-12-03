@@ -9,6 +9,7 @@ import { PEOPLE_DATA } from '../../data/elenco';
 import { EVENTO } from '../../data/eventos';
 import { ECO } from '../../data/ecos';
 import { PEDIDOS } from '../../data/pedidos';
+import { DISPUTA } from '../../data/disputas';
 import { clamp, remember } from '../core';
 import { PROVS } from '../types';
 import type { Dispatch, DispatchOption, GroupId, HouseId, OptionMemory, ProvId, World } from '../types';
@@ -65,6 +66,7 @@ export function grupoDoPedido(d: Dispatch): GroupId | undefined {
 /** Chamado a cada resposta: o outro lado lembra. */
 export function oOutroLado(w: World, d: Dispatch, mem: OptionMemory | null, kind: string) {
   if (!mem || kind === 'adiar' || kind === 'ignorou') return;
+  if (/^(disputa|palavra):/.test(d.topic ?? '')) return; // disputas já dizem quem ganha e quem perde (src/engine/systems/disputas.ts)
   if (Math.abs(mem.weight) < PESO_MIN) return;
   const g = grupoDoPedido(d);
   if (!g) return;
@@ -150,7 +152,7 @@ GESTURES['cobra:nao'] = {
 const porque = (d: Dispatch) => `Porque o soberano ${d.eco ? d.eco.acao.replace(/^Você /i, '').replace(/[.]$/, '') : 'favoreceu outro grupo'} (${d.eco ? fmtMonth(d.eco.dia) : ''})`;
 AO_RESPONDER.push(oOutroLado);
 /** "ao Exército", "à Liga Mercantil", "ao povo de Veyra", "à Casa Vaelmont". */
-const aoGrupo = (g: string) => {
+export const aoGrupo = (g: string) => {
   const n = groupName(g);
   return n.startsWith('Povo') ? 'ao p' + n.slice(1) : n === 'Exército' ? 'ao Exército' : 'à ' + n;
 };
@@ -161,6 +163,8 @@ const dele = (g: string) => (g === 'exercito' || g.startsWith('povo:') ? 'dele' 
 export interface Previa { ganha: string[]; perde: string[] }
 /** Quem gosta e quem não gosta desta opção, antes de escolher. Só nomes; os números ficam nos Fios. */
 export function previa(w: World, d: Dispatch, o: DispatchOption): Previa {
+  const dp = previaDisputa(o);
+  if (dp) return dp;
   const sobe = new Map<string, number>();
   const add = (g: string, x: number) => { if (w.groups[g]) sobe.set(g, (sobe.get(g) ?? 0) + x); };
   const g = grupoDoPedido(d);
@@ -181,5 +185,16 @@ export function previa(w: World, d: Dispatch, o: DispatchOption): Previa {
   }
   const nomes = (xs: [string, number][]) => xs.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).map(([x]) => curto(x));
   return { ganha: nomes([...sobe].filter(([, x]) => x >= 1)), perde: nomes([...sobe].filter(([, x]) => x <= -1)) };
+}
+/** Disputas e a hora de cumprir: quem ganha e quem perde está escrito em cada opção. */
+function previaDisputa(o: DispatchOption): Previa | null {
+  if (o.decree.verb !== 'gesto') return null;
+  const [tipo, id, l] = o.decree.gesture.split(':');
+  const x = DISPUTA[id];
+  if (!x || (tipo !== 'disputa' && tipo !== 'palavra')) return null;
+  const A = curto(x.a.g), B = curto(x.b.g);
+  if (l === 'a') return { ganha: [A], perde: [B] };
+  if (l === 'b') return { ganha: [B], perde: [A] };
+  return { ganha: [A, B], perde: [] };
 }
 const curto = (g: string) => groupName(g).replace(/^Povo de /, 'Povo de ').replace(/^Ordem da Fé$/, 'Ordem').replace(/^Liga Mercantil$/, 'Liga');
