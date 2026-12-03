@@ -93,7 +93,7 @@ export function cost(w: World, d: Decree): number {
 
 export function validate(w: World, d: Decree): string | null {
   const c = cost(w, d);
-  if (c > w.treasury.coin + 0.5) return `O tesouro tem ${fmt(w.treasury.coin)} coroas; isso custa ${fmt(c)}.`;
+  if (c > 0 && c > w.treasury.coin + 0.5) return `O tesouro tem ${fmt(w.treasury.coin)} coroas; isso custa ${fmt(c)}.`;
   if (d.verb === 'distribuir_grao' && d.qty > w.granary + 0.5) return `O celeiro real tem só ${fmt(w.granary)} sacas.`;
   if (d.verb === 'enviar_tropas' && (d.qty > w.provinces[d.from].garrison.soldiers || d.from === d.to)) return 'Não há soldados suficientes para isso.';
   if (d.verb === 'credito_liga' && !w.liga.offer) return 'A Liga não está oferecendo crédito agora.';

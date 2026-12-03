@@ -6,6 +6,7 @@ import { GOOD_DATA, HOUSES, NEEDS, PROV_DATA, WAGE } from '../data/eldoria';
 import { fact, remember } from './core';
 import { seedRng, gauss } from './rng';
 import { createPeople } from './systems/elenco';
+import { sortearInicio } from './systems/inicio';
 import { GOODS, PROVS, SAVE_VERSION, STRATA } from './types';
 import type { GoodId, Group, Province, ProvId, Sovereign, Stratum, StratumId, World } from './types';
 
@@ -36,7 +37,8 @@ export function rivalForSeed(seed: number) {
   return RIVAL_IDS[(h >>> 0) % RIVAL_IDS.length];
 }
 
-export function createWorld(seed: number, base: Sovereign = DEFAULT_SOVEREIGN): World {
+/** `inicio: false` cria o começo de antes, sem sorteio (só para testes que isolam outra cadeia, como calarNarrador). */
+export function createWorld(seed: number, base: Sovereign = DEFAULT_SOVEREIGN, opts: { inicio?: boolean } = {}): World {
   // cópia: cada mundo tem o seu soberano; sem isso, mexer num mundo mudava o padrão de todos os outros
   const sovereign: Sovereign = JSON.parse(JSON.stringify(base));
   const rng = seedRng(seed);
@@ -135,5 +137,7 @@ export function createWorld(seed: number, base: Sovereign = DEFAULT_SOVEREIGN): 
   }
   if (sovereign.oficio === 'cavalarico') remember(groups.exercito.memory, { id: 'estabulos', label: 'Um dos nossos, dos estábulos', weight: 5, decay: 0.02, strata: [] });
   if (sovereign.title === 'rainha') remember(groups.igreja.memory, { id: 'rainha', label: 'Uma mulher sem sangue no trono', weight: -4, decay: 0.01, strata: [] });
+  // o que esta semente tem de próprio: força da crise, províncias, laços, quem governa o rival e o passado (PROPOSTA)
+  if (opts.inicio !== false) sortearInicio(w);
   return w;
 }

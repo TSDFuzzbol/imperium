@@ -10,7 +10,7 @@ import { EVENTO } from '../../data/eventos';
 import { ECO } from '../../data/ecos';
 import { PEDIDOS } from '../../data/pedidos';
 import { DISPUTA } from '../../data/disputas';
-import { clamp, remember } from '../core';
+import { clamp, remember, quando } from '../core';
 import { PROVS } from '../types';
 import type { Dispatch, DispatchOption, GroupId, HouseId, OptionMemory, ProvId, World } from '../types';
 import { AO_RESPONDER, GESTURES } from './elenco';
@@ -149,7 +149,7 @@ GESTURES['cobra:nao'] = {
     chron(w, { kind: 'politica', weight: 1, fact: f, title: d.title, text: `${porque(d)}, ${groupName(d.group!)} veio cobrar a parte ${dele(d.group!)} e saiu de mãos vazias.` });
   },
 };
-const porque = (d: Dispatch) => `Porque o soberano ${d.eco ? d.eco.acao.replace(/^Você /i, '').replace(/[.]$/, '') : 'favoreceu outro grupo'} (${d.eco ? fmtMonth(d.eco.dia) : ''})`;
+const porque = (d: Dispatch) => `Porque o soberano ${d.eco ? d.eco.acao.replace(/^Você /i, '').replace(/[.]$/, '') : 'favoreceu outro grupo'} (${d.eco ? quando(d.eco.dia) : ''})`;
 AO_RESPONDER.push(oOutroLado);
 /** "ao Exército", "à Liga Mercantil", "ao povo de Veyra", "à Casa Vaelmont". */
 export const aoGrupo = (g: string) => {

@@ -7,7 +7,7 @@
 import { PEOPLE_DATA } from '../../data/elenco';
 import { PEDIDOS } from '../../data/pedidos';
 import { HOUSES } from '../../data/eldoria';
-import { chron, clamp, fact, fmtMonth, latest, remember, sum } from '../core';
+import { chron, clamp, fact, fmtMonth, latest, remember, sum, quando } from '../core';
 import { PEOPLE } from '../types';
 import type { Dispatch, FactFactor, GroupId, OptionMemory, Person, PersonId, PersonMemory, World } from '../types';
 
@@ -137,7 +137,7 @@ function personFact(w: World, id: PersonId): string {
   const mem = w.people[id].memory;
   return fact(w, `pessoa:${id}`, `O que ${D.name} pensa de você`,
     [{ label: `${D.role}. Quer: ${lower(D.wants)}` },
-      ...(mem.length ? mem.map((x) => ({ label: `${x.label} (${fmtMonth(x.day)})`, amount: x.weight })) : [{ label: 'Ainda não guarda nada de você' }])],
+      ...(mem.length ? mem.map((x) => ({ label: `${x.label} (${quando(x.day)})`, amount: x.weight })) : [{ label: 'Ainda não guarda nada de você' }])],
     { value: disposition(w, id), unit: 'de estima', source: D.rede ? 'você mesmo' : 'o que se diz na corte' });
 }
 

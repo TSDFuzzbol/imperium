@@ -45,6 +45,7 @@ flowchart TD
 | M5 | **Karsk com economia e política próprias** | P3 | PENDENTE | BLOQUEADO |
 | M6 | **Audiências e agenda do rei** (o tempo do rei como recurso escasso) | M3, M4 | Direção CONFIRMADA (30/11/2026) | EM DESENVOLVIMENTO (branch `claude/project-thread-59sqjj`): 5 audiências de manhã e 3 tardes por semana com 5 ações (PR #28, merge); crises com rosto (PR #29, merge); conselho que discute (PR 3) |
 | R1 | **Partidas imprevisíveis** (estilo RimWorld): baralho de acontecimentos + narrador (PR 1), gente sorteada que volta e lembra (PR 2), mais acontecimentos encadeados, 80+ (PR 3) | — | Direção CONFIRMADA (02/12/2026) | IMPLEMENTADO: PR 1 (#44), PR 2 (#45) e PR 3 (86 acontecimentos) feitos |
+| R1b | **Simulador de histórias**: começo sorteado por partida (ganchos de 1427 com força variável, situação de províncias, laços com o elenco, quem governa o rival, passado do soberano) e acontecimentos que nascem da memória | — | Direção aprovada (03/12/2026); detalhes PROPOSTA | IMPLEMENTADO (`docs/systems/inicio.md`) |
 | M7 | **Vida privada e família** | P5 | PENDENTE | BLOQUEADO |
 | M8 | **Texto livre por IA** convertido em decreto estruturado | P7 | CONFIRMADO como extra (D3) | BLOQUEADO |
 | V | **Fatia vertical "O Primeiro Ano"**: critério de aceitação da Memória Mestra §14.1 (partida de 2 a 4 horas com uma cadeia longa sem roteiro, explicável pelos Fios) | M1 a M8 | Escopo CONFIRMADO (D2) | PENDENTE |

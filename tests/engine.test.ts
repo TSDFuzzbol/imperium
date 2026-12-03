@@ -88,7 +88,8 @@ test('o primeiro ano sem intervenção é tenso, mas não desaba', () => {
 
 test('cadeia: seca em Veyra → colheita menor → grão mais caro na capital', () => {
   const run = (rain: number) => {
-    const w = fresh(9);
+    // sem o começo sorteado: nesta semente os celeiros de Valtheris começam cheios, e a cadeia testada é só a do clima
+    const w = createWorld(9, undefined, { inicio: false }); bootstrap(w);
     w.rival = 'karsk'; // o rival desta semente (Edria) faz fronteira com Veyra; a cadeia testada é só a do clima
     calarNarrador(w); // pelo mesmo motivo: um acontecimento (feira, colheita farta) mexeria nos estoques de um lado só
     // força a primavera de Veyra

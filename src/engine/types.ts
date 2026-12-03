@@ -208,6 +208,25 @@ export interface Dispatch {
   memo?: { label: string; day: number; weight: number }; // a lembrança que ela trouxe ao chegar (combina com a primeira frase)
   conselho?: Conselho[]; // o que o Conselho defende, nos pedidos grandes (campo opcional)
   eco?: { acao: string; titulo: string; dia: number; bom: boolean; quem?: string }; // volta de uma escolha antiga: "Porque você…" (src/engine/systems/ecos.ts)
+  motivo?: Motivo; // acontecimento que nasceu de uma escolha, do passado do soberano ou do começo da partida (campo opcional)
+}
+
+/** Por que um acontecimento chegou: o que o mundo lembrou (src/engine/systems/eventos.ts). */
+export interface Motivo {
+  texto: string; // "Porque você aumentou o imposto em Veyra", "Seu irmão Rui fugiu para Karsk há quinze anos"
+  tipo: 'escolha' | 'passado' | 'inicio';
+  bom: boolean;
+  dia: number; // quando a causa aconteceu (no passado do soberano, o dia da coroação)
+  fact?: string; // o Fio da causa
+}
+
+/** O começo sorteado da partida (src/engine/systems/inicio.ts). */
+export interface Inicio {
+  situacoes: { id: string; prov: ProvId; fact?: string }[];
+  lacos: { pessoa: PersonId; bom: boolean }[];
+  rival: { temperamento: string; nome: string };
+  passado: { id: string; prov: ProvId; casa?: HouseId };
+  ganchos: { chuvaVeyra: number; mesesRhovan: number; cofre: number; divida: number; oferta: number; juros: number };
 }
 
 export interface Report {
@@ -351,6 +370,8 @@ export interface World {
   legado?: Legado; // reinados que acabaram, quem herda, regência (campo opcional: saves antigos não têm)
   /** O narrador dos acontecimentos: tensão, fila e o que já aconteceu (campo opcional: saves antigos começam do zero). */
   narrador?: Narrador;
+  /** O que a semente sorteou no começo desta partida (campo opcional: saves antigos não têm). */
+  inicio?: Inicio;
   /** Sorteios do narrador, separados para não mudar clima, colheita nem rival (criado na primeira vez). */
   rngEv?: RngState;
   /** Forasteiros desta partida, montados de peças (campo opcional: saves antigos ganham na primeira vez). */

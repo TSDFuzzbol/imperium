@@ -10,6 +10,7 @@ import { HOUSES, PROV_DATA } from '../../data/eldoria';
 import { deLinha, RIVAIS, type RivalId } from '../../data/rivais';
 import { GESTURES } from './elenco';
 import type { GroupId } from '../types';
+import { temperamentoDe } from './inicio';
 
 /** O rival desta partida. Saves antigos, sem o campo, são Karsk. */
 export const rivalOf = (w: World) => RIVAIS[(w.rival as RivalId) ?? 'karsk'] ?? RIVAIS.karsk;
@@ -133,7 +134,10 @@ export function karsk(w: World) {
   const tributo = (K.tribute ?? 0) > 0 ? TRIBUTO_ALIVIO : 0;
   if (K.tribute) K.tribute -= 1;
   const before = K.pressure ?? Math.min(K.aggression, PRESSAO_INICIAL);
-  let dp = APETITE + APETITE_POR_TRIBUTO * (K.paid ?? 0) + PESO_FRAQUEZA * weak - PESO_MEDO * (deter - 1) - tributo;
+  // quem governa o rival muda o apetite e o faro para fraqueza (src/data/inicio.ts; saves antigos: 1)
+  const temp = temperamentoDe(w);
+  const apetite = APETITE * (temp?.apetite ?? 1), fraqueza = PESO_FRAQUEZA * (temp?.fraqueza ?? 1);
+  let dp = apetite + APETITE_POR_TRIBUTO * (K.paid ?? 0) + fraqueza * weak - PESO_MEDO * (deter - 1) - tributo;
   const tregua = (K.truce ?? 0) > 0;
   if (tregua) { K.truce! -= 1; dp = Math.min(dp, 0); }
   K.pressure = clamp(before + dp + 0.01 * gauss(w.rng), 0, 1);
@@ -143,8 +147,8 @@ export function karsk(w: World) {
   K.aggression = K.pressure;
   K.estimate = K.troops * (1 + 0.2 * gauss(w.rng));
   const kf = fact(w, 'karsk', `Tropas de ${rv.name} na fronteira`, [
-    { label: `Apetite de ${rv.name}`, amount: APETITE },
-    { label: `Fraqueza que ${rv.name} vê em Eldoria`, amount: PESO_FRAQUEZA * weak, ref: latest(w, 'pretendente') },
+    { label: temp && w.inicio ? `Apetite de ${w.inicio.rival.nome}` : `Apetite de ${rv.name}`, amount: apetite },
+    { label: `Fraqueza que ${rv.name} vê em Eldoria`, amount: fraqueza * weak, ref: latest(w, 'pretendente') },
     { label: `Medo da guarnição de ${pname}`, amount: -PESO_MEDO * (deter - 1), ref: latest(w, `guarnicao:${rv.border}`) },
     ...(tributo ? [{ label: 'Tributo pago pela coroa', amount: -tributo, ref: latest(w, 'rival:tributo') }] : []),
     ...(tregua ? [{ label: `${rv.name} ainda se refaz da guerra`, ref: latest(w, 'rival:guerra') }] : []),

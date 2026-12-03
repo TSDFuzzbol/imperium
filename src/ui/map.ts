@@ -3,7 +3,7 @@ import MAP from '../data/map.json';
 import { PROV_DATA, ROADS } from '../data/eldoria';
 import { PROVS } from '../engine/types';
 import type { ProvId, World } from '../engine/types';
-import { ecos } from '../engine/systems/ecos';
+import { voltas } from '../engine/systems/ecos';
 import { n0, n2, pct, humorWord, hungerWord, UNREST_WORD } from './fmt';
 
 const MARCA_DIAS = 60; // PROPOSTA
@@ -184,7 +184,7 @@ export function paintMap(w: World, layer: Layer, selected: ProvId | null) {
   const mk = document.getElementById('marcas');
   if (mk) {
     const ult = new Map<ProvId, boolean>();
-    for (const h of ecos(w).historia) if (h.prov && w.day - h.dia <= MARCA_DIAS) ult.set(h.prov, h.bom);
+    for (const h of voltas(w)) if (h.prov && w.day - h.dia <= MARCA_DIAS) ult.set(h.prov, h.bom);
     mk.innerHTML = [...ult].map(([id, bom]) => {
       const [x, y] = PROV_DATA[id].center;
       const bx = x + 40, by = y - 62;
