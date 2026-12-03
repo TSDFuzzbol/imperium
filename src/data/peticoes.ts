@@ -20,6 +20,8 @@ export interface Peticao {
   id: string;
   quando?: Situacao; // só chega de uma província nessa situação (e chega antes das outras)
   nao?: Situacao[]; // não chega de uma província nessas situações (o texto não faria sentido)
+  familia?: 'obra' | 'lei' | 'esmola'; // casos parecidos não chegam colados (pausa em src/engine/systems/peticoes.ts)
+  tema?: string; // id do acontecimento do narrador com o mesmo assunto (sem isso, vale o próprio id)
   face: Dispatch['face'];
   who: string; // papel de quem pede
   title: string;
@@ -41,7 +43,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'viuva', face: 'campones', who: 'Viúva',
+    id: 'viuva', familia: 'esmola', face: 'campones', who: 'Viúva',
     title: '{nome} ficou viúva e sem nada',
     text: '"Meu marido morreu na pedreira de {prov}. O dono diz que a culpa foi dele. Tenho quatro bocas em casa."',
     options: [
@@ -51,7 +53,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'ladrao', face: 'soldado', who: 'Guarda da vila',
+    id: 'ladrao', familia: 'lei', face: 'soldado', who: 'Guarda da vila',
     title: 'Pegaram {nome} roubando um cavalo',
     text: '"Pegamos {nome} com o cavalo do moleiro em {prov}. Diz que era para levar a mãe doente ao mosteiro. A lei manda cortar a mão."',
     options: [
@@ -61,7 +63,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'ponte', face: 'campones', who: 'Gente da aldeia',
+    id: 'ponte', familia: 'obra', face: 'campones', who: 'Gente da aldeia',
     title: 'A ponte de {prov} caiu',
     text: '"A ponte velha caiu com a cheia. Agora a feira fica do outro lado do rio, e o barqueiro cobra o dobro."',
     options: [
@@ -107,7 +109,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'divida', face: 'campones', who: 'Devedor',
+    id: 'divida', familia: 'esmola', face: 'campones', who: 'Devedor',
     title: '{nome} vai perder a casa por uma dívida',
     text: '"Devo 250 coroas a um agiota de {prov}. Ele quer a casa onde meu avô nasceu. Eu pago, Majestade, só preciso de tempo."',
     options: [
@@ -126,7 +128,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'colheita', face: 'campones', who: 'Lavradores',
+    id: 'colheita', tema: 'granizo', face: 'campones', who: 'Lavradores',
     title: 'Granizo nos campos de {prov}',
     text: '"O granizo deitou o trigo de três aldeias. Se a coroa mandar semente, a gente planta de novo antes do frio."',
     options: [
@@ -136,7 +138,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'soldado', face: 'soldado', who: 'Soldado velho',
+    id: 'soldado', familia: 'esmola', face: 'soldado', who: 'Soldado velho',
     title: '{nome} serviu 20 anos e quer uma terra',
     text: '"Vinte anos de Dorn, Majestade, e duas cicatrizes. Teodoro prometia um pedaço de terra a quem voltava. Eu voltei."',
     options: [
@@ -145,7 +147,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'poco', face: 'campones', who: 'Gente da aldeia',
+    id: 'poco', familia: 'obra', face: 'campones', who: 'Gente da aldeia',
     title: 'O poço de {prov} secou',
     text: '"O poço da praça secou e a água do rio está turva. As crianças de {prov} já estão com dor de barriga."',
     options: [
@@ -164,7 +166,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'feira', face: 'mercador', who: 'Mercadores da vila',
+    id: 'feira', familia: 'obra', face: 'mercador', who: 'Mercadores da vila',
     title: '{prov} quer uma feira nova',
     text: '"Com uma feira por mês, os mercadores de fora param aqui. Só precisamos da licença da coroa e de um pouco para as barracas."',
     options: [
@@ -173,7 +175,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'desertor', face: 'soldado', who: 'Sargento',
+    id: 'desertor', familia: 'lei', face: 'soldado', who: 'Sargento',
     title: 'Pegaram {nome}, desertor',
     text: '"{nome} fugiu da guarnição de {prov} para ver a mulher parir. Voltou sozinho três dias depois. O regulamento manda enforcar."',
     options: [
@@ -183,7 +185,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'escola', face: 'clerigo', who: 'Irmão leigo',
+    id: 'escola', familia: 'obra', face: 'clerigo', who: 'Irmão leigo',
     title: 'Uma escola para as crianças de {prov}',
     text: '"Tenho sala, tenho giz e tenho paciência. Falta pão para as crianças que vêm aprender em vez de ir para o campo."',
     options: [
@@ -201,7 +203,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'incendio', face: 'campones', who: 'Gente da rua',
+    id: 'incendio', familia: 'obra', face: 'campones', who: 'Gente da rua',
     title: 'Incêndio numa rua de {prov}',
     text: '"Pegou fogo na padaria e levou nove casas. Ninguém morreu, graças à Ordem. Mas tem família dormindo na praça."',
     options: [
@@ -211,7 +213,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'peso', face: 'mercador', who: 'Fiscal do mercado',
+    id: 'peso', familia: 'lei', face: 'mercador', who: 'Fiscal do mercado',
     title: 'Balança falsa no mercado de {prov}',
     text: '"O vendedor de sal {nome} usava pedra oca na balança. Roubou um pouco de cada um durante anos. O povo quer a cabeça dele."',
     options: [
@@ -221,7 +223,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'orfaos', face: 'clerigo', who: 'Madre do orfanato',
+    id: 'orfaos', familia: 'obra', face: 'clerigo', who: 'Madre do orfanato',
     title: 'O orfanato de {prov} está cheio',
     text: '"Trinta e duas crianças e camas para vinte. No inverno, elas dormem de três em três para não passar frio."',
     options: [
@@ -230,7 +232,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'cacada', face: 'campones', who: 'Caçador',
+    id: 'cacada', familia: 'lei', face: 'campones', who: 'Caçador',
     title: '{nome} caçou na mata do duque',
     text: '"Matei um cervo na mata da casa nobre de {prov}. Minha família não comia carne desde a primavera. O guarda-caça quer me ver no tronco."',
     options: [
@@ -269,7 +271,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'maefome', quando: 'fome', face: 'campones', who: 'Mãe',
+    id: 'maefome', familia: 'esmola', quando: 'fome', face: 'campones', who: 'Mãe',
     title: '{nome} veio a pé pedir pão',
     text: '"Tenho quatro filhos, Majestade, e em {prov} já se come uma vez por dia. Não peço moeda. Peço pão, e que alguém em Valtheris saiba que a gente existe."',
     options: [
@@ -289,7 +291,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'palicada', quando: 'fronteira', face: 'campones', who: 'Gente da fronteira',
+    id: 'palicada', familia: 'obra', quando: 'fronteira', face: 'campones', who: 'Gente da fronteira',
     title: 'A aldeia de {nome} quer uma paliçada',
     text: '"Moramos a meio dia do outro lado {linha}. Todo mundo em {prov} olha para lá antes de dormir. Uma paliçada de madeira, Majestade, e a gente mesmo vigia."',
     options: [
@@ -299,7 +301,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'mulhersoldado', quando: 'soldo', face: 'campones', who: 'Mulher de soldado',
+    id: 'mulhersoldado', familia: 'esmola', quando: 'soldo', face: 'campones', who: 'Mulher de soldado',
     title: '{nome}, mulher de soldado, sem o soldo do marido',
     text: '"Meu marido está na guarnição de {prov} e faz meses que não vê uma moeda. Eu compro fiado, e o fiado acabou."',
     options: [

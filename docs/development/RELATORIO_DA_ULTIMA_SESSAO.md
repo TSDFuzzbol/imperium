@@ -59,3 +59,9 @@
 - `tests/filhos.test.ts` passou a calar o narrador: um granizo no ano 1 mudava quando o bebê vinha, e o cofre de um reino parado (sem ninguém jogando) já estava vazio no ano 3.
 - Testado: 188 testes (187 passando, 1 TODO antigo), build, auditoria sem alertas, teste do macaco nas sementes 3, 7 e 11 sem erros.
 - Não está bom ainda: os acontecimentos não leem a memória de quem está na corte. Um reino parado esvazia o cofre em uns 3 anos (isso já era assim antes; vale olhar a economia).
+
+## Depois: ajustes do teste do Tales (03/12/2026)
+- **"pq n tem opcao boa?"** (ponte de Rhovan sem a opção de pagar): a opção cara sumia para sempre se o cofre estivesse baixo no dia em que a pessoa chegava. Agora toda opção fica no cartão; a que o cofre não paga aparece apagada com "faltam X coroas" e volta a valer quando o dinheiro entra. Teste novo em `tests/peticoes.test.ts`.
+- **"vi mt coisa parecida"**: medido em 3 sementes, 2 de cada 3 audiências eram petições e cada uma voltava ~14 vezes por ano. Agora: até 3 petições por semana (eram 6), cada caso descansa 70 dias (eram 21, e a lembrança se perdia porque os cartões só ficam 40 dias; agora fica em `w.peticoesVistas`), casos parecidos (obras, julgamentos, esmolas) não vêm colados, a petição não repete um assunto que o narrador acabou de trazer (ponte, lobos, febre, granizo...), e só um cartão de pão caro por vez no reino. O narrador ficou mais ativo: ~22 acontecimentos por ano (eram ~15). Resultado: cada petição chega no máximo ~5 vezes por ano.
+- **Bug achado:** o que acontecia na corte mudava a chuva (audiências diferentes mexiam nos grupos, que puxavam o mesmo sorteio do clima). Agora o tempo tem sorteio próprio (`w.rngClima`).
+- Testes mudados com motivo: `tests/peticoes.test.ts` (sala com 3+ pedidos em 80% das semanas, antes 6+ em 90%: o limite de 5 por semana não existe mais desde 30/11) e `tests/eventos.test.ts` (30 a 60 acontecimentos em 2 anos, antes 18 a 45).

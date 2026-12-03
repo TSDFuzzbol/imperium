@@ -26,12 +26,27 @@ function playYear(w: World, days = 365) {
   return sizes;
 }
 
-test('a sala do trono não fica vazia: quase toda semana tem mais de cinco pedidos, inclusive no segundo ano', () => {
+// Mudou em 03/12/2026: o Tales achou tudo repetido. Antes eram 6 petições por semana (2 de cada 3 audiências) e cada
+// uma voltava umas 14 vezes por ano; agora são até 3, cada caso descansa 70 dias, e as audiências não têm mais limite
+// por semana (30/11/2026). A sala continua com escolha, mas sem encher de caso repetido. Números PROPOSTA.
+test('a sala do trono não fica vazia: quase toda semana tem três ou mais pedidos, inclusive no segundo ano', () => {
   for (const seed of [3, 7, 11]) {
     const sizes = playYear(fresh(seed), 730);
-    const cheia = sizes.filter((n) => n > 5).length / sizes.length;
-    assert.ok(cheia >= 0.9, `semente ${seed}: só ${Math.round(cheia * 100)}% das semanas com escolha`);
+    const cheia = sizes.filter((n) => n >= 3).length / sizes.length;
+    assert.ok(cheia >= 0.8, `semente ${seed}: só ${Math.round(cheia * 100)}% das semanas com escolha`);
+    assert.ok(sizes.reduce((a, b) => a + b, 0) / sizes.length >= 4, `semente ${seed}: sala vazia demais`);
   }
+});
+
+test('nenhuma petição se repete demais: em dois anos, cada caso chega no máximo 12 vezes', () => {
+  const w = fresh(7);
+  const vezes = new Map<string, number>();
+  const vistos = new Set<string>();
+  for (let i = 0; i < 730; i++) {
+    for (const d of w.dispatches) if (d.topic?.startsWith('peticao:') && !vistos.has(d.id)) { vistos.add(d.id); const id = d.topic.split(':')[1]; vezes.set(id, (vezes.get(id) ?? 0) + 1); }
+    stepDay(w);
+  }
+  for (const [id, n] of vezes) assert.ok(n <= 12, `${id} chegou ${n} vezes`);
 });
 
 test('responder uma petição muda o humor da província e deixa Fio', () => {
@@ -99,4 +114,23 @@ test('metade das petições de uma província em situação traz uma frase sobre
     }
   }
   assert.ok(com / total > 0.3 && com / total < 0.7, `${com} de ${total}`);
+});
+
+test('com o cofre baixo, a opção cara continua no cartão (apagada) e volta a valer quando o dinheiro entra', async () => {
+  const { cost, validate } = await import('../src/engine/decrees');
+  const cara = (w: World) => w.dispatches.flatMap((d) => d.topic?.startsWith('peticao:') && !d.answered ? d.options : []).find((o) => o.decree.verb === 'gesto' && cost(w, o.decree) > 10);
+  // acha o dia em que chega uma petição com opção paga; depois repete a partida com o cofre quase vazio nesse dia
+  const a = fresh(3);
+  while (!cara(a) && a.day < 300) stepDay(a);
+  const dia = a.day;
+  const w = fresh(3);
+  while (w.day < dia - 1) stepDay(w);
+  w.treasury.coin = 10;
+  stepDay(w);
+  const paga = cara(w);
+  assert.ok(paga, 'a opção paga sumiu do cartão');
+  w.treasury.coin = 10;
+  assert.ok(validate(w, paga.decree), 'sem dinheiro, a opção fica apagada');
+  w.treasury.coin = 50000;
+  assert.equal(validate(w, paga.decree), null, 'com dinheiro, a mesma opção vale');
 });

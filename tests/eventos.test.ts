@@ -65,7 +65,7 @@ test('mesma semente, mesmos acontecimentos; o salvamento não muda o que vem dep
 
 test('cada partida é diferente: as sementes contam histórias diferentes', () => {
   const hist = [3, 7, 11, 19, 23, 31].map((s) => ids(play(fresh(s), 720)));
-  for (const h of hist) assert.ok(h.length >= 18 && h.length <= 45, `acontecimentos em dois anos: ${h.length}`);
+  for (const h of hist) assert.ok(h.length >= 30 && h.length <= 60, `acontecimentos em dois anos: ${h.length}`); // ~20 a 25 por ano (03/12/2026)
   // os seis primeiros acontecimentos quase nunca coincidem entre partidas
   let iguais = 0, pares = 0;
   for (let i = 0; i < hist.length; i++) for (let j = i + 1; j < hist.length; j++) {
