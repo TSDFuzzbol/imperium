@@ -5,7 +5,6 @@ import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDay } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
 import { palavra, podePrometer, quebrasRecentes } from '../src/engine/systems/disputas';
-import { previa } from '../src/engine/systems/dilemas';
 import { ecos } from '../src/engine/systems/ecos';
 import { DISPUTA } from '../src/data/disputas';
 import type { Dispatch, World } from '../src/engine/types';
@@ -21,13 +20,12 @@ const opcao = (d: Dispatch, fim: string) => d.options.find((o) => o.decree.verb 
 const mem = (w: World, g: string, id: string) => w.groups[g as keyof World['groups']].memory.find((m) => m.id === id)?.weight ?? 0;
 const responder = (w: World, d: Dispatch, fim: string) => assert.equal(issue(w, { decree: opcao(d, fim).decree, publico: true, dispatch: d.id }), null);
 
-test('uma disputa: dar a um lado agrada esse lado e magoa o outro, e a prévia diz isso antes', () => {
+test('uma disputa: dar a um lado agrada esse lado e magoa o outro (sem contar antes: Tales quer imersão)', () => {
   const w = fresh(7);
   const d = ate(w, 'disputa:');
   const x = DISPUTA[d.topic!.split(':')[1]];
   assert.equal(d.options.length, 3, 'dar a A, dar a B, prometer aos dois');
-  assert.deepEqual(previa(w, d, opcao(d, ':a')).perde.length, 1);
-  assert.deepEqual(previa(w, d, opcao(d, ':p')).perde, []);
+  for (const o of d.options) assert.ok(!/[▲▼⚠(]/.test(o.label), `a opção conta o resultado antes: ${o.label}`);
   responder(w, d, ':b');
   assert.ok(mem(w, x.b.g, `disputa:${x.id}`) > 0, 'quem ganhou não lembrou');
   assert.ok(mem(w, x.a.g, `disputa:${x.id}`) < 0, 'quem perdeu não lembrou');
@@ -81,7 +79,7 @@ test('prometer sempre: três palavras quebradas em um ano viram crise anunciada,
   let avisou = false, crise: number | undefined;
   for (let i = 0; i < 900 && crise === undefined; i++) {
     for (const d of w.dispatches.filter((y) => naSala(y) && /^(disputa|palavra):/.test(y.topic ?? ''))) {
-      if (d.options.some((o) => /corte para de acreditar/.test(o.label))) avisou = true;
+      if (/sua palavra/.test(d.text)) avisou = true;
       if (d.topic!.startsWith('disputa:')) responder(w, d, ':p');
       else if (!d.topic!.startsWith('palavra:crise')) responder(w, d, ':a');
     }

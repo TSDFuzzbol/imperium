@@ -11,6 +11,9 @@
 - **Bug corrigido:** com o cofre negativo, nada podia ser respondido, nem dispensado. Agora o que não custa nada sempre passa.
 - Datas de lembranças da vida de antes aparecem como "antes da coroa".
 
+## Correção do Tales: sem previsão nas opções (CONFIRMADO, ADR-0017)
+- "nao gostei de ja falar antes mesmo de responder oq vai acontecer, isso vira um jogo de estatistica e nao imersivo". Saíram as setas ▲/▼ dos botões, o prazo "(cobram em cerca de um mês)" e o aviso ⚠ do botão de prometer. O aviso antes da crise virou cochicho da corte no texto do cartão. Preço e "faltam X coroas" ficaram.
+
 ## O que foi testado
 - `npm run typecheck`, `npm test` (226 testes: 225 passam, 1 TODO antigo; 8 novos em `tests/inicio.test.ts`), `npm run build`.
 - `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.

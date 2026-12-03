@@ -6,7 +6,7 @@ import { bootstrap, stepDay, stepDays } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
 import { weekDispatches } from '../src/engine/systems/triagem';
 import { ecos } from '../src/engine/systems/ecos';
-import { oOutroLado, previa, rivaisDe } from '../src/engine/systems/dilemas';
+import { oOutroLado, rivaisDe } from '../src/engine/systems/dilemas';
 import type { Dispatch, World } from '../src/engine/types';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
@@ -30,17 +30,6 @@ test('dizer sim a um grupo desagrada o rival dele; dizer não agrada um pouco; a
   // povo e casa da mesma terra ficam em lados opostos
   assert.ok(rivaisDe('povo:veyra').some((r) => r.g === 'casa:deveyr'));
   assert.ok(rivaisDe('casa:deveyr').some((r) => r.g === 'povo:veyra'));
-});
-
-test('cada opção mostra antes quem ganha e quem perde', () => {
-  const w = fresh(3);
-  const d = pedidoDa('liga');
-  const p = previa(w, d, d.options[0]);
-  assert.ok(p.ganha.includes('Liga'), `ganha: ${p.ganha}`);
-  assert.ok(p.perde.includes('Ordem') || p.perde.includes('Casa Merrow'), `perde: ${p.perde}`);
-  // nos cartões de verdade da primeira semana, algum mostra os dois lados
-  const cards = weekDispatches(w);
-  assert.ok(cards.some((c) => c.options.some((o) => { const x = previa(w, c, o); return x.ganha.length && x.perde.length; })), 'nenhum cartão tem dilema visível');
 });
 
 test('um favor grande pode trazer o outro lado para cobrar a parte dele; pagar ou não pagar muda o grupo e o cofre', () => {

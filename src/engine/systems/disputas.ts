@@ -87,15 +87,16 @@ export function disputasDispatches(w: World, add: Add) {
   const d = livres[Math.floor(rand(r) * livres.length)];
   const topic = `disputa:${d.id}`;
   const quebras = quebrasRecentes(w);
-  const aviso = quebras >= AVISO ? ' ⚠ mais uma palavra quebrada e a corte para de acreditar' : '';
+  // o aviso vem pela boca da corte, não como número no botão (Tales: imersão)
+  const aviso = quebras >= AVISO ? '\nNo fundo da sala, alguém cochicha que sua palavra já não vale o que valia.' : '';
   add(topic, {
     who: d.who, face: d.face, prov: d.prov, group: d.a.g, urgent: false, target: d.prov,
     title: d.title,
-    text: `${d.intro}\n${d.a.fala}\n${d.b.fala}`, // uma fala por linha (a tela quebra no \n)
+    text: `${d.intro}\n${d.a.fala}\n${d.b.fala}${aviso}`, // uma fala por linha (a tela quebra no \n)
     options: [
       { label: d.a.da, decree: { verb: 'gesto', dispatch: '', gesture: `disputa:${d.id}:a` }, mem: { label: d.a.da, weight: GANHA } },
       { label: d.b.da, decree: { verb: 'gesto', dispatch: '', gesture: `disputa:${d.id}:b` }, mem: { label: d.b.da, weight: GANHA } },
-      ...(podePrometer(w) ? [{ label: `Prometer aos dois e decidir depois (cobram em cerca de um mês)${aviso}`, decree: { verb: 'gesto' as const, dispatch: '', gesture: `disputa:${d.id}:p` }, mem: { label: 'Você prometeu aos dois', weight: PROMETE } }] : []),
+      ...(podePrometer(w) ? [{ label: 'Prometer aos dois e decidir depois', decree: { verb: 'gesto' as const, dispatch: '', gesture: `disputa:${d.id}:p` }, mem: { label: 'Você prometeu aos dois', weight: PROMETE } }] : []),
     ],
   });
   if (w.dispatches.some((x) => x.topic === topic && x.day === w.day)) {

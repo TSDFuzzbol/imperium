@@ -10,7 +10,7 @@ Aceitando sempre a primeira opção por 3 anos (sementes 3, 7 e 11), a Liga cheg
 ## Regras (PROPOSTA)
 1. **Todo grupo tem um outro lado.** Liga x Ordem e Casa Merrow; Exército x Casa Rhovar e Liga; Vaelmont x Avarenne e povo de Valtheris; Avarenne x Caldran; o povo de cada província x a casa nobre dela. Cada par tem um motivo escrito.
 2. **Sim desagrada o rival.** Uma resposta que agrada um grupo com peso 3 ou mais deixa no rival uma mágoa de metade desse peso. **Não agrada o rival** com um quarto do peso. A mágoa (ou o agrado) de um rival por um mesmo grupo não passa de 18 e esquece 12% por mês.
-3. **A prévia aparece antes.** Cada opção do cartão mostra ▲ quem ganha e ▼ quem perde (até dois nomes de cada lado), juntando o grupo de quem pede, os rivais dele e os grupos que a opção escrita já mexe (acontecimentos, pedidos e ecos).
+3. **Sem prévia.** Até 03/12/2026 cada opção mostrava ▲ quem ganha e ▼ quem perde. O Tales tirou ("vira um jogo de estatistica e nao imersivo", ADR-0017): o outro lado só aparece depois, na reação, na cobrança, nos ecos e na carta.
 4. **O outro lado vem cobrar.** Um favor de peso 5 ou mais tem 35% de chance de trazer o rival à sala de 7 a 21 dias depois (no máximo uma cobrança a cada 14 dias), com a faixa "Porque você…" e duas saídas: compensar (1.500 a 3.500 coroas, o rival fica satisfeito) ou dizer que a coroa não faz troca (o rival se magoa).
 5. **Gratidão tem teto.** Na legitimidade, as lembranças boas de um grupo somadas valem no máximo cerca de 25 pontos (curva suave). O Fio mostra a linha "Favores demais já não impressionam".
 
