@@ -29,6 +29,9 @@
 | P7 | Texto livre por IA: qual serviço, custo, funcionamento offline e privacidade | Camada de texto livre (D3) | PENDENTE (técnico e de produto) |
 | P9 | Criação em cena (29/11/2026): as falas de Teodoro, as respostas a cada ofício, laço e província, a morte dele no fim da noite e a coroação são PROPOSTA de Claude. Tales pode trocar qualquer texto | Nada trava | PROPOSTA |
 | P10 | Reação na hora (02/12/2026): tons, rótulos da estima (Leal, Grato, Simpático, Sem opinião, Desconfiado, Ressentido, Inimigo), as 72 falas dos 12 e as falas gerais são PROPOSTA de Claude. Tales pode trocar qualquer texto ou limite | Nada trava | PROPOSTA |
+| P11 | Ecos das escolhas (03/12/2026): limites (peso 4, 30-60%, 12-40 dias, 1 por semana, estima ±9 para agir), os 46 textos e efeitos são PROPOSTA de Claude. Tales pode trocar qualquer um | Nada trava | PROPOSTA |
+| P12 | Dilemas (03/12/2026): pares de rivais e motivos, metade/um quarto do peso, teto 18, cobrança de 1.500 a 3.500 coroas, teto da gratidão em 25 são PROPOSTA de Claude | Nada trava | PROPOSTA |
+| P13 | Carta do escrivão (03/12/2026): pausar o jogo todo fim de mês com a carta, limite de 5 pontos e 6 linhas, bandeirinhas de 60 dias são PROPOSTA de Claude. Se a pausa mensal incomodar, dá para virar só um aviso | Nada trava | PROPOSTA |
 | P8 | Cômodos do palácio como telas: trono = Salão, gabinete = Mesa, sala de guerra = Reino, tesouraria, biblioteca = Crônica, quarto = vida pessoal. Trocar as abas por cômodos? E o estilo antigo dos retratos em SVG fica ou sai? | Pôr a arte isométrica no jogo | PROPOSTA (ideia do Tales, 29/11/2026) |
 
 ## C. Decisões técnicas que precisam do ok do Tales

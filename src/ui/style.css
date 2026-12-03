@@ -92,6 +92,13 @@ small { font-size: .78rem; color: var(--dim); }
 .disp .lembra { grid-column: 1 / -1; font-size: .92rem; color: var(--dim); line-height: 1.4; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .03); border-left: 3px solid var(--verd); }
 .disp .lembra.ma { border-left-color: var(--wine); }
 .disp .lembra b { color: var(--ink); font-weight: 600; }
+/* ecos das escolhas: o cartão diz qual escolha causou a cena */
+.disp.eco { box-shadow: 0 0 0 2px var(--verd) inset; }
+.disp.eco.ma { box-shadow: 0 0 0 2px var(--wine) inset; }
+.disp .porque { grid-column: 1 / -1; margin: 0 0 2px; padding: 8px 10px; border-radius: 8px; font-size: .95rem; line-height: 1.35; color: var(--ink); background: rgba(120, 170, 110, .14); border-left: 4px solid var(--verd); }
+.disp .porque.ma { background: rgba(150, 50, 60, .18); border-left-color: var(--wine); }
+.disp .porque .eyebrow { display: block; margin-bottom: 2px; }
+.disp .porque small { color: var(--dim); }
 .disp .quem { text-align: left; padding: 6px 0; min-height: 40px; color: var(--gold); font-size: .95rem; line-height: 1.25; }
 .disp .quem b { font-weight: 700; }
 .disp .lotado { grid-column: 1 / -1; font-size: .92rem; color: var(--dim); line-height: 1.4; }
@@ -534,6 +541,10 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .fora-txt { margin: 0 0 4px; line-height: 1.4; }
 .fora-causa { margin: 0; color: var(--dim); font-size: .92rem; line-height: 1.4; }
 .fora-ok button { flex: 1; min-height: 44px; }
+/* a carta do escrivão */
+.carta-l { grid-template-columns: 22px 1fr; }
+.carta-s { font-size: 1rem; line-height: 1.4; color: var(--verd); }
+.carta-l.ma .carta-s { color: #f0a0a0; }
 .cena-in img.cena-full { left: 0; top: 0; width: 100%; height: 100%; }
 /* Tesouro: livro do mês e cofre no tempo */
 .livro h4 { margin-top: 2px; }
@@ -625,6 +636,7 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .ag-papo b { color: var(--gold); }
 
 /* ---------- reação na hora (PROPOSTA, 02/12/2026) ---------- */
+#reacao.atras { display: none; }
 #reacao { position: absolute; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 26; display: flex; justify-content: center; padding: 0 max(12px, env(safe-area-inset-left, 0px)); pointer-events: none; }
 #reacao:empty { display: none; }
 #reacao.on .rc-card { animation: rc-entra .26s cubic-bezier(.2, .9, .3, 1.15) both; }
@@ -679,3 +691,18 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .papo-rosto.tom-furioso .rc-face { animation: rc-treme .36s steps(6) .42s both; }
 .papo-rosto.tom-encantado .rc-face { animation: rc-pula .34s steps(4) .42s both; }
 @media (prefers-reduced-motion: reduce) { .papo-rosto .rc-antes { animation: none; opacity: 0; } .papo-rosto .rc-depois, .papo-rosto .rc-face { animation: none; } }
+
+/* dilemas: quem ganha e quem perde com cada opção */
+.opt .lados { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: .85rem; line-height: 1.3; }
+.opt .lados .ganha { color: #9fd08f; }
+.opt .lados .perde { color: #f0a0a0; }
+
+/* bandeirinhas do mapa: onde uma escolha voltou */
+.m-marca { pointer-events: none; transform-box: fill-box; }
+.m-marca .m-haste { stroke: #2a1d10; stroke-width: 5; }
+.m-marca .m-pano { stroke: #2a1d10; stroke-width: 3; fill: #7fc28a; }
+.m-marca.ma .m-pano { fill: #d0545d; }
+.prov-ecos { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.prov-ecos li { padding: 8px 10px; background: var(--bg2); border-left: 3px solid var(--verd); line-height: 1.35; }
+.prov-ecos li.ma { border-left-color: var(--wine); }
+.prov-ecos small { display: block; color: var(--dim); font-size: .9rem; }

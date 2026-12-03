@@ -182,9 +182,9 @@ function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
     disp.answered = true;
     const gi = disp.options.findIndex((o) => JSON.stringify(o.decree) === JSON.stringify(d));
     seguiu(w, disp, gi);
-    onAnswer(w, disp, null, 'gesto');
-    // quem não tem nome não guarda estima: o tom da reação vem do `mem` da opção, se houver
     const gm = disp.options[gi]?.mem;
+    onAnswer(w, disp, null, 'gesto', gm);
+    // quem não tem nome não guarda estima: o tom da reação vem do `mem` da opção, se houver
     if (!disp.person && gm && w.resposta) w.resposta.peso = gm.weight;
     GESTURES[d.gesture].apply(w, disp);
     return null;

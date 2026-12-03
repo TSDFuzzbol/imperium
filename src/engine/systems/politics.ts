@@ -25,6 +25,9 @@ const WEIGHTS: Record<'casa' | 'igreja' | 'exercito' | 'liga' | 'povo', W> = {
 };
 // deslocamento de base de cada tipo de grupo (PROPOSTA de calibração)
 const OFFSET = { casa: 28, igreja: 16, exercito: 24, liga: 22, povo: 26 };
+/** Gratidão tem teto (PROPOSTA de 03/12/2026, "dilemas de verdade"): favores somados acima disto valem cada vez menos.
+ *  Sem isto, dizer sim a todo mundo deixava todos os grupos satisfeitos e a mágoa de quem perdeu sumia no meio. */
+const GRATIDAO_TETO = 25;
 
 export const RUNG_NAMES = ['Aceita', 'Murmúrio', 'Recusa', 'Alternativa', 'Conspiração', 'Ruptura'];
 
@@ -119,6 +122,11 @@ export function legitimacy(w: World, c: Cycle) {
     }));
     const intF = interest(w, g);
     const memF: FactFactor[] = [...g.memory.map((m) => ({ label: m.label, amount: m.weight, ref: m.fact })), ...personFactors(w, g.id)];
+    const boas = sum(memF.map((x) => Math.max(0, x.amount ?? 0)));
+    if (boas > GRATIDAO_TETO * 0.5) {
+      const vale = GRATIDAO_TETO * Math.tanh(boas / GRATIDAO_TETO);
+      memF.push({ label: 'Favores demais já não impressionam', amount: vale - boas });
+    }
     const target = clamp(OFFSET[k] + sum([...srcF, ...intF, ...memF].map((x) => x.amount ?? 0)), -100, 100);
     const old = g.acceptance;
     g.acceptance = clamp(old + 0.3 * (target - old), -100, 100);

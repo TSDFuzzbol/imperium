@@ -19,6 +19,9 @@ import { tramaDiaria, tramaMensal } from './systems/tramas';
 import { legadoMensal } from './systems/legado';
 import { forget, introducePeople } from './systems/elenco';
 import { narradorSemanal } from './systems/eventos';
+import { ecosMensal } from './systems/ecos';
+import { cartaMensal } from './systems/carta';
+import './systems/dilemas'; // registra o outro lado de cada resposta (quem perde quando alguém ganha)
 import { forasteirosMensal } from './systems/forasteiros';
 import { closeWeek, fillWeek, isWeekStart, openWeek } from './systems/triagem';
 import { PROVS, STRATA } from './types';
@@ -41,6 +44,7 @@ export function monthly(w: World) {
   crisesMensal(w);
   conselhoMensal(w);
   forget(w);
+  ecosMensal(w);
   forasteirosMensal(w);
   familiaMensal(w);
   tramaMensal(w);
@@ -50,6 +54,7 @@ export function monthly(w: World) {
   rungEffects(w);
   makeReports(w);
   makeDispatches(w);
+  cartaMensal(w); // depois dos cartões do mês: a carta do escrivão conta o que as escolhas causaram
   monthSummary(w);
   pruneFacts(w);
 }

@@ -157,8 +157,12 @@ export function forget(w: World) {
   }
 }
 
-/** A pessoa respondeu: conta a visita e grava a lembrança da resposta. */
-export function onAnswer(w: World, d: Dispatch, mem: OptionMemory | null, kind: string) {
+/** Quem mais quer saber de cada resposta (os ecos das escolhas, src/engine/systems/ecos.ts). Lista, para não criar import circular. */
+export const AO_RESPONDER: ((w: World, d: Dispatch, mem: OptionMemory | null, kind: string) => void)[] = [];
+
+/** A pessoa respondeu: conta a visita e grava a lembrança da resposta. `gesto` é a lembrança da opção num gesto (só para os ecos). */
+export function onAnswer(w: World, d: Dispatch, mem: OptionMemory | null, kind: string, gesto?: OptionMemory | null) {
+  for (const h of AO_RESPONDER) h(w, d, mem ?? gesto ?? null, kind);
   // guarda a resposta para a reação na hora (src/engine/systems/reacao.ts fecha no fim do decreto)
   if (kind !== 'ignorou') w.resposta = { day: w.day, dispatch: d.id, kind, peso: mem ? mem.weight : null, antes: d.person && w.people?.[d.person] ? disposition(w, d.person) : 0 };
   if (!d.person) return;

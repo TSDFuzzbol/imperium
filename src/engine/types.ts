@@ -6,6 +6,8 @@ import type { Legado } from './systems/legado';
 import type { Crise } from './systems/crises';
 import type { Narrador } from './systems/eventos';
 import type { Forasteiro } from './systems/forasteiros';
+import type { Ecos } from './systems/ecos';
+import type { Carta } from './systems/carta';
 import type { Conselho, ConselhoState } from './systems/conselho';
 import type { Reacao, RespostaPendente } from './systems/reacao';
 
@@ -204,6 +206,7 @@ export interface Dispatch {
   opener?: string; // a primeira frase da pessoa, escolhida pela memória dela
   memo?: { label: string; day: number; weight: number }; // a lembrança que ela trouxe ao chegar (combina com a primeira frase)
   conselho?: Conselho[]; // o que o Conselho defende, nos pedidos grandes (campo opcional)
+  eco?: { acao: string; titulo: string; dia: number; bom: boolean; quem?: string }; // volta de uma escolha antiga: "Porque você…" (src/engine/systems/ecos.ts)
 }
 
 export interface Report {
@@ -354,6 +357,11 @@ export interface World {
   peticoesVistas?: Record<string, number>; // id da petição → último dia em que chegou (a lista de cartões só guarda 40 dias)
   /** Sorteios dos forasteiros (criado na primeira vez). */
   rngGente?: RngState;
+  /** Ecos das escolhas: sementes esperando, o que já voltou e quando cada pessoa agiu (campo opcional). */
+  ecos?: Ecos;
+  rngEco?: RngState; // sorteios dos ecos (criado na primeira vez)
+  carta?: Carta; // a carta do escrivão do último mês (src/engine/systems/carta.ts; campo opcional)
+  rngDilema?: RngState; // sorteios das cobranças do outro lado (criado na primeira vez)
   rngClima?: RngState; // chuva e praga: fluxo próprio, para a corte não mudar o tempo
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };

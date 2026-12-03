@@ -10,6 +10,9 @@ import { createWorld } from '../engine/world';
 import { migrate } from '../engine/save';
 import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
+import { ecos, porqueTexto } from '../engine/systems/ecos';
+import { previa } from '../engine/systems/dilemas';
+import { tituloCarta } from '../engine/systems/carta';
 import { antessala, canReceive, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
 import { CONSELHEIROS, placar } from '../engine/systems/conselho';
@@ -122,7 +125,8 @@ function tick() {
   if (!w) return;
   w.pauseRequest = null;
   const cycled = stepDay(w);
-  if (w.pauseRequest && S.autoPause) {
+  if (cycled && cartaAberta(w)) w.pauseRequest = w.pauseRequest ?? 'Carta do escrivão'; // a carta do mês sempre para o tempo
+  if (w.pauseRequest && (S.autoPause || cartaAberta(w))) {
     S.toast = `Pausado: ${w.pauseRequest}`;
     setSpeed(0);
   }
@@ -216,6 +220,17 @@ function rostoDoPapo(face: Face, peso: number, mudou: number, nome: string) {
   return `<div class="papo-rosto ${peso <= -3 ? "tom-furioso" : peso >= 2 ? "tom-encantado" : ""}">${rostosAntesDepois(face, face.mood - mudou, tom, 3, `Retrato de ${nome}`)}</div>`;
 }
 
+/** A carta do escrivão: o que as escolhas do mês causaram, cada linha com o porquê (src/engine/systems/carta.ts). */
+const cartaAberta = (w: World) => !!w.carta && !w.carta.lida && w.carta.linhas.length > 0;
+function renderCarta(w: World) {
+  const c = w.carta!;
+  const rows = c.linhas.map((l) => `<li class="fora-item carta-l ${l.bom ? 'boa' : 'ma'}"><span class="carta-s" aria-hidden="true">${l.bom ? '▲' : '▼'}</span>
+      <div><p class="fora-txt">${esc(l.texto)}</p>${l.porque ? `<p class="fora-causa">${/^Porque /.test(l.porque) ? esc(l.porque) : `<b>Por quê:</b> ${esc(lowerFirst(l.porque))}`}${l.fact ? ` <button class="why" data-a="fios" data-v="${esc(l.fact)}">ver os fios</button>` : ''}</p>` : ''}</div></li>`).join('');
+  return `<div class="sheet-h"><div><p class="eyebrow">A carta do escrivão</p><h2>${esc(tituloCarta(c))}</h2></div><button class="x" data-a="closecarta" aria-label="Fechar">✕</button></div>
+    <ul class="fora-lista">${rows}</ul>
+    <div class="acts fora-ok"><button data-a="closecarta">Seguir reinando</button></div>`;
+}
+
 /** "Enquanto você estava fora": quem mudou o que sente, e por quê. */
 function renderRecap(w: World) {
   const rows = S.recap.map((it) => {
@@ -242,7 +257,10 @@ function dispatchCard(w: World, d: Dispatch) {
     const dis = !!busy || (o.decree.verb !== 'esperar' && !!validate(w, o.decree));
     const falta = o.decree.verb !== 'esperar' ? cost(w, o.decree) - w.treasury.coin : 0;
     const dica = falta > 0.5 ? ` <small class="falta">· faltam ${n0(falta)} coroas</small>` : '';
-    return `<button class="opt ${o.decree.verb === 'esperar' ? 'wait' : ''}" ${dis ? 'disabled' : ''} data-a="decree" data-d="${esc(d.id)}" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}${dica}</button>`;
+    // quem ganha e quem perde com esta opção, antes de escolher (src/engine/systems/dilemas.ts)
+    const pv = previa(w, d, o);
+    const lados = pv.ganha.length || pv.perde.length ? `<span class="lados">${pv.ganha.length ? `<span class="ganha">▲ ${esc(pv.ganha.join(', '))}</span>` : ''}${pv.perde.length ? `<span class="perde">▼ ${esc(pv.perde.join(', '))}</span>` : ''}</span>` : '';
+    return `<button class="opt ${o.decree.verb === 'esperar' ? 'wait' : ''}" ${dis ? 'disabled' : ''} data-a="decree" data-d="${esc(d.id)}" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}${dica}${lados}</button>`;
   });
   // testes: só a chance em porcentagem; uma tentativa por audiência
   const checks = dispatchChecks(w, d).map((c) => {
@@ -255,11 +273,12 @@ function dispatchCard(w: World, d: Dispatch) {
   const wait = wi >= 0 ? opts.splice(wi, 1)[0] : '';
   const allOpts = [...opts, ...checks, wait].join('');
   const voices = (d.voices ?? []).map((v) => `<p class="voice ${v.skill === 'memoria' ? 'mem' : 'a-' + SKILL_DATA[v.skill].attr}"><b>${v.skill === 'memoria' ? 'Memória de Criado' : SKILL_DATA[v.skill].name}</b> ${esc(v.text)}</p>`).join('');
-  return `<article class="disp ${d.urgent ? 'urgent' : ''}">
+  const eco = d.eco ? `<p class="porque ${d.eco.bom ? 'boa' : 'ma'}"><span class="eyebrow">${d.eco.bom ? 'Uma escolha sua voltou' : 'Uma escolha sua cobrou o preço'}</span>${esc(porqueTexto(d.eco))}</p>` : '';
+  return `<article class="disp ${d.urgent ? 'urgent' : ''}${d.eco ? ` eco ${d.eco.bom ? 'boa' : 'ma'}` : ''}">
     <div class="disp-face">${pixelPortrait(who.face, 2, 'cabeca', 'Retrato')}</div>
     <div class="disp-body">
       <header>${who.head}<h3>${esc(d.title)}</h3></header>
-      ${who.memo}
+      ${eco || who.memo}
       <p class="quote">${esc(quoteText(d))}</p>
       ${voices ? `<div class="voices">${voices}</div>` : ''}
       ${conselhoBlock(w, d)}
@@ -463,6 +482,12 @@ function agendaBlock(w: World) {
 }
 
 // ---------------- Reino ----------------
+/** O que suas escolhas fizeram nesta província (os últimos ecos e cobranças daqui). */
+function ecosDaProv(w: World, id: ProvId) {
+  const hs = ecos(w).historia.filter((h) => h.prov === id && h.titulo).slice(-3).reverse();
+  if (!hs.length) return '';
+  return `<h4>Suas escolhas aqui</h4><ul class="prov-ecos">${hs.map((h) => `<li class="${h.bom ? 'boa' : 'ma'}">${esc(h.titulo!)}${h.porque ? `<small>${esc(h.porque)}</small>` : ''}</li>`).join('')}</ul>`;
+}
 function provSheet(w: World, id: ProvId) {
   const r = w.reports[id];
   const p = w.provinces[id];
@@ -486,6 +511,7 @@ function provSheet(w: World, id: ProvId) {
       ${row('Produção do mês', w.treasury.history.length ? `${n0(w.facts[r.facts.producao]?.value ?? 0)} coroas` : 'conta no fim do mês', r.facts.producao)}
       ${row(HOUSES[d.house].name, `${RUNG_NAMES[house.rung]}${house.present ? '' : ' · ausente da corte'}`, w.factIndex[`grupo:${house.id}`], house.rung >= 2 ? 'bad' : '')}
     </div>
+    ${ecosDaProv(w, id)}
     <h4>Grupos da província</h4>
     <div class="strata">${(['camponeses', 'artesaos', 'mercadores', 'clero', 'nobreza'] as const).map((s) => {
       const st = p.strata[s];
@@ -832,9 +858,12 @@ function render() {
   over.innerHTML = (S.prov && S.view === 'reino' ? `<div class="sheet prov">${provSheet(w, S.prov)}</div>` : '')
     + (S.fios.length ? `<div class="sheet fios-s">${renderFios(w)}</div>` : '')
     + (S.recap.length && !S.fios.length ? `<div class="sheet fora">${renderRecap(w)}</div>` : '')
-    + (S.papo && !S.fios.length && !S.recap.length && papoDaSemana(w) ? `<div class="sheet papo">${renderPapo(w)}</div>` : '');
+    + (S.papo && !S.fios.length && !S.recap.length && papoDaSemana(w) ? `<div class="sheet papo">${renderPapo(w)}</div>` : '')
+    + (cartaAberta(w) && !S.fios.length && !S.recap.length && !(S.papo && papoDaSemana(w)) ? `<div class="sheet fora carta">${renderCarta(w)}</div>` : '');
   syncToast();
-  over.classList.toggle('dim', !!S.fios.length || !!S.recap.length || (S.papo && !!papoDaSemana(w)) || (!!S.prov && S.view === 'reino'));
+  over.classList.toggle('dim', !!S.fios.length || !!S.recap.length || (S.papo && !!papoDaSemana(w)) || (!!S.prov && S.view === 'reino') || cartaAberta(w));
+  // com uma folha aberta (carta, fios, província...), o cartão de reação espera atrás dela em vez de cobrir o texto
+  document.getElementById('reacao')?.classList.toggle('atras', over.classList.contains('dim'));
 }
 
 // ---------------- resultado de um teste ----------------
@@ -931,6 +960,7 @@ function onClick(e: Event) {
     case 'fiosback': S.fios = S.fios.slice(0, Number(v) + 1); break;
     case 'closefios': S.fios = []; break;
     case 'closerecap': S.recap = []; break;
+    case 'closecarta': if (S.w?.carta) S.w.carta.lida = true; void save(); break;
     case 'closepapo': S.papo = false; break;
     case 'papo': if (S.speed) setSpeed(0); S.papo = true; break;
     case 'help': openHelp(); return;
