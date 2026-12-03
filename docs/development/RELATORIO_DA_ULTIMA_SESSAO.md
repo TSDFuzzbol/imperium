@@ -26,3 +26,10 @@
 - Bloco "Forasteiros na corte" no Salão, com retrato, mania, o que fazem e como estão com o soberano.
 - Testado: 185 testes (7 novos em `tests/forasteiros.test.ts`), auditoria sem alertas, teste do macaco nas sementes 3, 7 e 11, e jogando na tela até quatro forasteiros chegarem.
 - Mudou um teste: `tests/crises.test.ts` (ver PENDENCIAS.md, seção do fim). Não está bom ainda: forasteiro não tem conversa a sós, e o retrato é o genérico do ofício.
+
+## Depois: PR 3, mais acontecimentos (mesma branch, depois do merge do #45)
+- 39 acontecimentos novos: agora são 86 (68 sorteáveis e 18 continuações). Cadeias de até três passos (furto do tesouro → pista → ladrão; carta anônima → verdade; greve → volta; refugiados → ficam; poeta → sátira; mel → fama). Um deles só aparece com dois ou mais forasteiros na corte.
+- **Bug do motor achado e corrigido:** todos os mundos usavam o mesmo objeto de soberano (`DEFAULT_SOVEREIGN`). Mexer nas habilidades de um mundo mudava o próximo mundo criado (quebra da regra 3, nada de estado escondido). Agora `createWorld` faz uma cópia. Teste novo cobre isso.
+- `tests/filhos.test.ts` passou a calar o narrador: um granizo no ano 1 mudava quando o bebê vinha, e o cofre de um reino parado (sem ninguém jogando) já estava vazio no ano 3.
+- Testado: 188 testes (187 passando, 1 TODO antigo), build, auditoria sem alertas, teste do macaco nas sementes 3, 7 e 11 sem erros.
+- Não está bom ainda: os acontecimentos não leem a memória de quem está na corte. Um reino parado esvazia o cofre em uns 3 anos (isso já era assim antes; vale olhar a economia).

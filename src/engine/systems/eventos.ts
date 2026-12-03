@@ -38,6 +38,8 @@ const SKILL_RISCO: Record<string, SkillId> = {
   desertores: 'rostos', 'herdeiro-aparece': 'rostos', incendio: 'teia', 'peste-gado': 'tinta', febre: 'tinta', lobo: 'aco',
   'bandido-lenda': 'aco', desabamento: 'mao', espiao: 'teia', falsificador: 'tinta', ponte: 'tinta', embaixada: 'lingua',
   pregador: 'vela', curandeira: 'faro', ruina: 'faro', profeta: 'encanto', duelo: 'peso',
+  'chuva-paga': 'vela', 'aposta-lisandro': 'faro', escaramuca: 'aco', 'furto-tesouro': 'teia', 'furto-pista': 'teia', 'carta-anonima': 'rostos',
+  'greve-teceloes': 'lingua', 'boato-morte': 'teia', 'mapa-tesouro': 'faro', 'seca-pocos': 'faro',
 };
 
 export interface Fila { id: string; dia: number; prov: ProvId; nome: string; fem?: boolean; etapa: 'sinal' | 'golpe' | 'evento'; prep?: true }
@@ -229,7 +231,7 @@ export function aplicar(w: World, e: Evento, ef: Efeito, prov: ProvId, nome: str
   const P = w.provinces[prov];
   const fs: FactFactor[] = [];
   const pn = PROV_DATA[prov].name;
-  if (ef.gain) { w.treasury.coin += ef.gain; fs.push({ label: 'Entrou no cofre', amount: ef.gain }); }
+  if (ef.gain) { w.treasury.coin += ef.gain; fs.push({ label: ef.gain > 0 ? 'Entrou no cofre' : 'Saiu do cofre', amount: ef.gain }); }
   if (ef.cost) fs.push({ label: 'Saiu do cofre', amount: -ef.cost });
   if (ef.grain) { const q = ef.grain < 0 ? -Math.min(w.granary, -ef.grain) : ef.grain; w.granary = Math.max(0, w.granary + q); fs.push({ label: 'Celeiro real (sacas)', amount: q }); }
   for (const [good, frac] of ef.estoque ?? []) {
@@ -268,7 +270,7 @@ export function aplicar(w: World, e: Evento, ef: Efeito, prov: ProvId, nome: str
   return f;
 }
 /** Continuações em que quem fala é outra pessoa. */
-const NOVA_PESSOA = new Set(['herdeiro-aparece', 'bandido-lenda', 'mercenarios-rival', 'especiarias-moda', 'rota-volta', 'astronomo', 'curandeira', 'ruina-dentro', 'prodigio-cresce']);
+const NOVA_PESSOA = new Set(['poeta-satira', 'furto-pista', 'carta-verdade', 'herdeiro-aparece', 'bandido-lenda', 'mercenarios-rival', 'especiarias-moda', 'rota-volta', 'astronomo', 'curandeira', 'ruina-dentro', 'prodigio-cresce']);
 
 /** Responde: aplica a opção (com o risco, se houver) e prepara o golpe, se for um sinal. */
 function responder(w: World, d: Dispatch, e: Evento, o: Opcao) {
