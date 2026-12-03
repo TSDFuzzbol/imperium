@@ -19,6 +19,7 @@ import { mundoSpecs } from './systems/mundo';
 import { eventosDispatches } from './systems/eventos';
 import { ecosDispatches } from './systems/ecos';
 import { cobrancasDispatches } from './systems/dilemas';
+import { disputasDispatches, juramentoDispatch } from './systems/disputas';
 import { forasteirosDispatches } from './systems/forasteiros';
 import { peticaoSpecs } from './systems/peticoes';
 import { RIVAL_PRECOS, rivalOf, stageOf, tributoPreco } from './systems/karsk';
@@ -126,6 +127,8 @@ export function makeDispatches(w: World) {
   eventosDispatches(w, add); // acontecimentos do narrador: chegam antes de tudo (src/engine/systems/eventos.ts)
   ecosDispatches(w, add); // escolhas antigas que voltam (src/engine/systems/ecos.ts)
   cobrancasDispatches(w, add); // o outro lado cobra a parte dele (src/engine/systems/dilemas.ts)
+  juramentoDispatch(w, add); // depois de três palavras quebradas, a saída (src/engine/systems/disputas.ts)
+  disputasDispatches(w, add); // dois lados querem a mesma coisa; promessas que vencem
   forasteirosDispatches(w, add); // gente nova de cada partida (src/engine/systems/forasteiros.ts)
 
   const rg = w.provinces.rhovan.garrison;

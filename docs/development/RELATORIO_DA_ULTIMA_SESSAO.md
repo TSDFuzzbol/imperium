@@ -22,11 +22,18 @@
 - Mapa: bandeirinha verde ou vinho onde uma escolha voltou nos últimos 60 dias; a folha da província ganhou "Suas escolhas aqui".
 - O cartão de reação não cobre mais as folhas abertas. Spec: `docs/systems/carta.md`.
 
+## PR 4: pedidos que se excluem (tudo PROPOSTA)
+- Depois do merge do #48, o Tales deu ok para "pedidos que se excluem". `src/engine/systems/disputas.ts` e `src/data/disputas.ts`: 12 disputas em que dois lados querem a mesma coisa. Dar a um magoa o outro. Prometer aos dois agrada agora e cobra em um mês: cumprir com um quebra a palavra com o outro, ou paga-se caro para atender os dois. Três palavras quebradas em um ano viram a crise "A palavra do rei não vale nada" (todos os grupos −6, sem promessa por 180 dias), com juramento na catedral como saída.
+- O texto dos cartões agora aceita quebra de linha (uma fala por linha nas disputas).
+- Medido em 3 anos: prometendo sempre, 13-14 palavras quebradas e 3 crises por partida; escolhendo lados, nenhuma. Spec: `docs/systems/disputas.md`; medição: `tools/medir-disputas.ts`.
+- Testado: 6 testes novos em `tests/disputas.test.ts` (218 no total, 217 passam e 1 TODO antigo), build, `tools/audit.cjs` sem alertas, `tools/playtest.cjs` nas sementes 3, 7 e 11 sem erro, e jogando na tela até prometer e cumprir.
+
 ## O que foi testado
 - `npm run typecheck`, `npm test` (6 testes novos em `tests/ecos.test.ts`, 5 em `tests/dilemas.test.ts` e 3 em `tests/carta.test.ts`), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11, e jogando na tela dispensando todos (veio o troco da Madre) e atendendo todos (vieram os soldados que seguraram a linha).
 
 ## O que ainda não está bom
-- O "sim a tudo" ainda não leva a nenhuma crise, só a um cofre vazio e aplausos mornos. Faltam pedidos que se excluem de verdade.
+- Escolher sempre a primeira opção ainda não leva a crise: nas disputas, isso é escolher um lado. Quem leva à crise é prometer a todos.
+- Algumas reações gerais usam a forma masculina para mulher ("Caçador" para Bertolina), bug antigo dos forasteiros.
 - Cada pessoa tem só um favor e um troco escritos.
 - Ecos gerais de soldado falam do "vau" mesmo longe da fronteira.
 

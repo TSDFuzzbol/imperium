@@ -8,6 +8,7 @@ import type { Narrador } from './systems/eventos';
 import type { Forasteiro } from './systems/forasteiros';
 import type { Ecos } from './systems/ecos';
 import type { Carta } from './systems/carta';
+import type { Palavra } from './systems/disputas';
 import type { Conselho, ConselhoState } from './systems/conselho';
 import type { Reacao, RespostaPendente } from './systems/reacao';
 
@@ -362,6 +363,8 @@ export interface World {
   rngEco?: RngState; // sorteios dos ecos (criado na primeira vez)
   carta?: Carta; // a carta do escrivão do último mês (src/engine/systems/carta.ts; campo opcional)
   rngDilema?: RngState; // sorteios das cobranças do outro lado (criado na primeira vez)
+  palavra?: Palavra; // disputas, promessas e palavras quebradas (src/engine/systems/disputas.ts; campo opcional)
+  rngPalavra?: RngState; // sorteios das disputas (criado na primeira vez)
   rngClima?: RngState; // chuva e praga: fluxo próprio, para a corte não mudar o tempo
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };

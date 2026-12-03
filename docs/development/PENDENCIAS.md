@@ -32,6 +32,7 @@
 | P11 | Ecos das escolhas (03/12/2026): limites (peso 4, 30-60%, 12-40 dias, 1 por semana, estima ±9 para agir), os 46 textos e efeitos são PROPOSTA de Claude. Tales pode trocar qualquer um | Nada trava | PROPOSTA |
 | P12 | Dilemas (03/12/2026): pares de rivais e motivos, metade/um quarto do peso, teto 18, cobrança de 1.500 a 3.500 coroas, teto da gratidão em 25 são PROPOSTA de Claude | Nada trava | PROPOSTA |
 | P13 | Carta do escrivão (03/12/2026): pausar o jogo todo fim de mês com a carta, limite de 5 pontos e 6 linhas, bandeirinhas de 60 dias são PROPOSTA de Claude. Se a pausa mensal incomodar, dá para virar só um aviso | Nada trava | PROPOSTA |
+| P14 | Disputas e a palavra do rei (03/12/2026): as 12 disputas e seus textos, prometer aos dois, −9 por palavra quebrada, crise com 3 em um ano, 180 dias sem promessa e o juramento de 3.000 são PROPOSTA de Claude | Nada trava | PROPOSTA |
 | P8 | Cômodos do palácio como telas: trono = Salão, gabinete = Mesa, sala de guerra = Reino, tesouraria, biblioteca = Crônica, quarto = vida pessoal. Trocar as abas por cômodos? E o estilo antigo dos retratos em SVG fica ou sai? | Pôr a arte isométrica no jogo | PROPOSTA (ideia do Tales, 29/11/2026) |
 
 ## C. Decisões técnicas que precisam do ok do Tales
