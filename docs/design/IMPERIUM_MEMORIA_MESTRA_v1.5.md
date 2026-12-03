@@ -641,6 +641,8 @@ Os documentos de 1.0 a 1.2 foram produzidos em conversas com o ChatGPT e não es
 
 ## 19. Registro de versões
 
+- **03/12/2026, correção do Tales (CONFIRMADO):** as opções não contam antes o que vai acontecer (sem setas de quem ganha e quem perde, sem prazos nem avisos no botão). A consequência aparece depois, na reação, nos ecos e na fala das pessoas. O foco do jogo é imersão. Ver `docs/decisions/ADR-0017-sem-previsao-nas-opcoes.md`.
+
 - **1.0 (21/11/2026):** primeira consolidação, com base no GDD 1.0, na Seção 24, no Documento de Desenvolvimento 1.1 e no Atlas de Asterra 1.0.
 - **1.1 (21/11/2026):** incorporação do Dossiê de Eldoria 1.2.
 - **1.2 (21/11/2026):** divisão de trabalho: design com Tales + ChatGPT; implementação com o Claude; protocolo de transferência.
