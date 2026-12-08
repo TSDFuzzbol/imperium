@@ -26,7 +26,7 @@
 | Mestre das leis | humor do povo de cada província (±0,3 por mês, esquece 10%) |
 | Intendente do reino | celeiro real (±1.000 sacas por mês) |
 | Confessor real | lembrança da Ordem (±0,4 por mês) |
-| Mestre dos segredos | quando uma trama deixa de ser segredo: na hora (leva jeito), na 2ª etapa (dá conta) ou na 3ª (vago ou fora do lugar) |
+| Mestre dos segredos | quando uma trama deixa de ser segredo: na 2ª etapa (leva jeito), na 3ª (dá conta) ou só na 4ª (vago ou fora do lugar); traz relatórios de pista, certos ou errados pelo jeito dele, e lê a letra das cartas sem assinatura (desde 08/12/2026, ver `tramas.md`) |
 | Mordomo | cofre (±600 coroas por mês) |
 | Capitão da guarda | quanto uma trama que estoura consegue desviar (metade, inteiro ou uma vez e meia) |
 | Cozinheiro-mor | lembrança do povo da capital (±0,3 por mês) |

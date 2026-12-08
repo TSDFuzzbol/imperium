@@ -23,9 +23,10 @@ import { rotuloEstima } from '../engine/systems/reacao';
 import { acoesAgora, crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
 import { PRETENDENTES, PRET_IDS, type PretId } from '../data/pretendentes';
 import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
-import { pista } from '../engine/systems/tramas';
+import { femNaTrama, nomeNaTrama, pista, suspeitos, tramaAberta, tramaRecente, type Pista } from '../engine/systems/tramas';
+import { ARES } from '../data/tramas';
 import { anosDeReinado, AVISO, chanceMorte, epiteto, idadeSoberano, MORTE_DESDE, SINAIS_DESDE, sucessorAtual, sucessores } from '../engine/systems/legado';
-import { ACOES, acoesDaLista, ESCOLHAS, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, papoAberto, papoDaSemana, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
+import { ACOES, acoesDaLista, ESCOLHAS, investigacoes, naCorte as naCorteAgenda, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, papoAberto, papoDaSemana, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
 import { abertura, AFETO_PESO, cenaPorId, falante, maniaDe, textoDe } from '../engine/systems/conversas';
 import { CONVERSAS } from '../data/conversas';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
@@ -77,6 +78,7 @@ const S = {
   papo: false, // a folha da conversa a sós aberta
   cargo: null as CargoId | null, // a folha de um cargo aberta (quem ocupa, quem pode ocupar)
   escolhido: null as string | null, // candidato tocado, esperando confirmar
+  suspeito: null as string | null, // suspeito aberto no cartão da trama
 };
 
 // ---------------- salvamento ----------------
@@ -298,7 +300,7 @@ function dispatchCard(w: World, d: Dispatch) {
   const mvTit = !mv ? '' : mv.tipo === 'passado' ? 'Do seu passado' : mv.tipo === 'inicio' ? 'Vem do começo do reinado' : mv.bom ? 'Nasceu de uma escolha sua' : 'Uma escolha sua cobrou o preço';
   const motivo = mv && !d.eco ? `<p class="porque ${mvCls}"><span class="eyebrow">${mvTit}</span>${esc(porqueDoMotivo(mv))}${mv.fact && w.facts[mv.fact] ? ` <button class="why" data-a="fios" data-v="${esc(mv.fact)}">ver os fios</button>` : ''}</p>` : '';
   return `<article class="disp ${d.urgent ? 'urgent' : ''}${d.eco ? ` eco ${d.eco.bom ? 'boa' : 'ma'}` : mv ? ` eco ${mvCls}` : ''}">
-    <div class="disp-face">${pixelPortrait(who.face, 2, 'cabeca', 'Retrato')}</div>
+    <div class="disp-face">${d.topic?.startsWith('trama:carta') ? `<span class="disp-carta">${icone('carta', 48)}</span>` : pixelPortrait(who.face, 2, 'cabeca', 'Retrato')}</div>
     <div class="disp-body">
       <header>${who.head}<h3>${esc(d.title)}</h3></header>
       ${eco || motivo || who.memo}
@@ -459,6 +461,7 @@ function renderSalao(w: World) {
   const open = visibleDispatches(w).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
   return `${cena('trono', w, `Sala do trono · ${esc(title(w))}`)}
     ${crisesBlock(w)}
+    ${tramaBlock(w)}
     <section class="card"><h2>Pedem audiência <span class="count">${open.length}</span></h2>
       ${weekLine(w)}
       ${ambicaoLine(w)}
@@ -470,6 +473,61 @@ function renderSalao(w: World) {
     ${forasteirosBlock(w)}
     ${ordersBlock(w)}
     ${legitimacyBlock(w)}`;
+}
+
+// ---------------- Tramas da corte: o que o soberano sabe, com rostos ----------------
+/** Rosto de quem aparece numa trama (inclui o criado sem nome no elenco), sempre neutro: a cara não entrega ninguém. */
+function rostoTrama(w: World, id: string): Face {
+  if (id !== 'criado') return rostoGente(w, id, 0);
+  const fem = femNaTrama(w, id);
+  return { ...roleFace(nomeNaTrama(w, id), 'campones', 0), female: fem, ...(fem ? { beard: 0 } : {}) };
+}
+const COMO_NOME: Record<Pista['como'], string> = { rede: '', carta: 'Carta sem assinatura', boato: 'O que a cidade cochicha', segredos: '', confissao: '', pardal: 'O Pardal', disfarce: 'Você, disfarçado', corte: 'A corte cochicha' };
+const COMO_ICONE: Partial<Record<Pista['como'], string>> = { carta: 'carta', boato: 'boato', corte: 'boato', disfarce: 'vela' };
+function pistaItem(w: World, p: Pista) {
+  const rosto = p.de && !COMO_ICONE[p.como] ? `<span class="tr-pf">${pixelPortrait(rostoTrama(w, p.de), 1, 'cabeca', `Retrato de ${nomeNaTrama(w, p.de)}`)}</span>` : `<span class="tr-pf tr-ic">${icone(COMO_ICONE[p.como] ?? 'vela', 22)}</span>`;
+  const quem = COMO_NOME[p.como] || (p.de ? nomeNaTrama(w, p.de) : 'Alguém');
+  return `<li class="tr-p${p.descartada ? ' fora' : ''}">${rosto}<div><small><b>${esc(quem)}</b> · ${esc(fmtDate(p.dia, false))}${p.descartada ? ' · você disse que era intriga' : ''}</small>
+    <p>${esc(p.texto.replace(/^\([^)]*\)\s*/, ''))}</p>${p.nota ? `<p class="tr-nota">${esc(p.nota)}</p>` : ''}</div></li>`;
+}
+function tramaBlock(w: World) {
+  const t = tramaAberta(w);
+  if (!t) {
+    const r = tramaRecente(w);
+    if (!r?.fim || !r.pistas) return '';
+    const como = r.fim.como === 'estourou' ? 'estourou' : r.fim.como === 'presa' ? 'acabou na cela' : 'acabou numa conversa';
+    return `<section class="card trama fim"><h2>A trama de ${esc(nomeNaTrama(w, r.lider))} ${como}</h2>
+      <p class="tr-ar">${esc(r.fim.como === 'estourou' ? 'O castelo dorme de novo, mas ficou o estrago. Dá para consertar com tempo e com gestos.' : 'As reuniões da meia-noite acabaram. O castelo dorme de novo, por enquanto.')}</p>
+      <footer>${thread(w.factIndex[r.fim.como === 'estourou' ? 'trama:fim' : 'trama'], 'ver os fios')}</footer></section>`;
+  }
+  if (!t.pistas) return ''; // trama de save antigo: a linha da agenda basta
+  const sus = suspeitos(w).sort((a, b) => Number(b.id === t.lider && !!t.revelada) - Number(a.id === t.lider && !!t.revelada)); // quem chama as reuniões, quando se sabe, vem primeiro
+  const sel = sus.find((x) => x.id === S.suspeito)?.id ?? null;
+  const ultimo = w.lastAgenda && w.lastAgenda.acao === 'prender' && w.day - w.lastAgenda.day <= 7 ? w.lastAgenda.text : '';
+  const cartao = (x: { id: string; pistas: number }) => `<li><button class="tr-s${sel === x.id ? ' on' : ''}${x.id === t.lider && t.revelada ? ' lider' : ''}" data-a="suspeito" data-v="${esc(x.id)}" aria-pressed="${sel === x.id}">
+      <span class="tr-sf">${pixelPortrait(rostoTrama(w, x.id), 2, 'cabeca', `Retrato de ${nomeNaTrama(w, x.id)}`)}</span>
+      <b>${esc(x.id === 'criado' ? nomeNaTrama(w, x.id).split(',')[0] : curtoDe(w, x.id))}</b><small>${x.id === 'criado' ? `${esc(t.criado!.oficio)} · ` : ''}${x.id === t.lider && t.revelada ? 'chama as reuniões' : x.pistas === 1 ? '1 pista' : `${x.pistas} pistas`}</small></button></li>`;
+  const oculto = t.revelada ? '' : `<li><div class="tr-s tr-q" aria-label="Quem chama as reuniões ainda não se sabe"><span class="tr-sf">?</span><b>Quem chama?</b><small>ninguém sabe</small></div></li>`;
+  let acoes = '';
+  if (sel) {
+    const btn = (acao: AcaoId, label: string) => { const err = podeAgir(w, acao, sel); return `<button class="opt" ${err ? 'disabled' : ''} data-a="agir" data-v="${acao}" data-p="${esc(sel)}">${esc(label)}<small>${esc(err ?? `${ACOES[acao].tardes} tarde`)}</small></button>`; };
+    const conversa = (naCorteAgenda(w) as string[]).includes(sel) ? btn('conversa', `Chamar ${nomeNaTrama(w, sel).split(' ')[0]} para conversar a sós`) : '';
+    const sobre = t.pistas.filter((p) => p.aponta === sel && !p.descartada);
+    acoes = `<div class="tr-sel"><p class="eyebrow">O que se diz ${femNaTrama(w, sel) ? 'dela' : 'dele'}</p><ol class="tr-lista">${sobre.map((p) => pistaItem(w, p)).join('')}</ol><div class="opts">${conversa}${btn('prender', 'Mandar a guarda buscar')}</div></div>`;
+  }
+  const pardal = investigacoes(w).includes('trama') ? (() => { const a = alvos(w, 'investigar').find((x) => x.id === 'trama')!; const err = podeAgir(w, 'investigar', 'trama'); return `<button class="opt" ${err ? 'disabled' : ''} data-a="agir" data-v="investigar" data-p="trama">Mandar o Pardal seguir quem sai das reuniões<small>${esc(err ?? a.dica)}</small></button>`; })() : '';
+  const lista = t.pistas.slice().reverse();
+  return `<section class="card trama e${t.etapa}" id="trama"><h2>Algo se trama no castelo <span class="count">${t.pistas.filter((p) => !p.descartada).length}</span></h2>
+    <div class="tr-topo"><span class="tr-vela" aria-hidden="true">${icone('vela', 32)}</span><p class="tr-ar">${esc(ARES[t.etapa])}</p></div>
+    ${ultimo ? `<p class="ag-feito">${esc(ultimo)}</p>` : ''}
+    <p class="eyebrow">Suspeitos</p>
+    ${sus.length || !t.revelada ? `<ul class="tr-sus">${sus.map(cartao).join('')}${oculto}</ul>` : ''}
+    ${sus.length ? '' : '<p class="note">Ainda nenhuma pista aponta um rosto. Quem gosta de você conta o que vê; cartas e boatos também chegam.</p>'}
+    ${acoes}
+    ${pardal ? `<div class="opts">${pardal}</div>` : ''}
+    ${lista.length ? `<details class="tr-todas"${sel ? '' : ' open'}><summary><span class="eyebrow">Todas as pistas (${lista.length})</span></summary><ol class="tr-lista">${lista.map((p) => pistaItem(w, p)).join('')}</ol></details>` : ''}
+    <footer>${thread(w.factIndex.trama, 'ver os fios')}<small>desde ${esc(fmtMonth(t.desde))}</small></footer>
+  </section>`;
 }
 
 /** Forasteiros acolhidos: quem são, a mania, o que fazem pela coroa e como andam com o soberano. */
@@ -1093,6 +1151,7 @@ function onClick(e: Event) {
     case 'toagenda': document.getElementById('agenda')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
     case 'crise': S.crise = v; break;
     case 'crisetodas': S.criseTodas = true; break;
+    case 'suspeito': S.suspeito = S.suspeito === v ? null : v; break;
     case 'agopen': S.agenda = S.agenda === v ? null : v as AcaoId; break;
     case 'agir': {
       if (!w) return;
@@ -1106,6 +1165,7 @@ function onClick(e: Event) {
       if (v === 'responder') { save(); render(); if (!err && w.lastCheck && w.lastCheck.id.startsWith('papo:') && w.lastCheck.day === w.day && w.agenda?.papo?.ok !== undefined && cenaPorId(w.agenda.papo.cena)!.cena.respostas[w.agenda.papo.resp!].teste) showCheck(w.lastCheck); return; }
       if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { reacaoDepoisDoTeste = w.reacao ?? null; save(); render(); showCheck(w.lastCheck); return; }
       if (!err && w.reacao && !cenaAberta(w)) { save(); render(); showReacao(w.reacao); return; } // ir à província de uma crise: quem fala por ela reage na hora
+      if (!err && v === 'prender') { S.suspeito = null; save(); break; } // o cartão da trama conta o que houve na cela
       S.toast = err ?? (v === 'viagem' ? (herdeiroQuePodeIr(w) ? `Falta decidir se ${herdeiroQuePodeIr(w)!.nome} vai junto.` : 'Falta escolher o regente.') : v === 'comitiva' ? 'Falta escolher o regente.' : v === 'disfarce' || v === 'regente' ? '' : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;

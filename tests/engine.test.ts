@@ -97,7 +97,9 @@ test('cadeia: seca em Veyra → colheita menor → grão mais caro na capital', 
       stepDay(w);
       w.provinces.veyra.growRain = w.provinces.veyra.growRain.map(() => rain);
     }
-    months(w, 1);
+    // dois meses: a colheita fecha no fim do sexto mês, e o grão leva um mês de estrada até a capital
+    // (com um mês só, a diferença de preço vinha de sorteios que nada tinham a ver com a chuva; achado em 08/12/2026)
+    months(w, 2);
     return w;
   };
   const dry = run(-0.9), wet = run(0.3);

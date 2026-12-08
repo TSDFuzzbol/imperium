@@ -1,7 +1,7 @@
 import type { RngState } from './rng';
 import type { AcaoId, AgendaState, Viagem } from './systems/agenda';
 import type { Familia } from './systems/familia';
-import type { Trama } from './systems/tramas';
+import type { Trama, TramaTipo } from './systems/tramas';
 import type { Legado } from './systems/legado';
 import type { Crise } from './systems/crises';
 import type { Narrador } from './systems/eventos';
@@ -377,6 +377,9 @@ export interface World {
   familia?: Familia;
   /** A trama da corte aberta ou a última (campo opcional: saves antigos não têm). */
   trama?: Trama;
+  /** As tramas que já acabaram nesta partida: o mesmo líder com o mesmo objetivo não volta (campo opcional). */
+  tramasFeitas?: { lider: PersonId; tipo: TramaTipo; dia: number; como: string }[];
+  rngTrama?: RngState; // sorteios das tramas (criado na primeira vez)
   legado?: Legado; // reinados que acabaram, quem herda, regência (campo opcional: saves antigos não têm)
   /** O narrador dos acontecimentos: tensão, fila e o que já aconteceu (campo opcional: saves antigos começam do zero). */
   narrador?: Narrador;
