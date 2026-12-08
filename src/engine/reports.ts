@@ -368,7 +368,8 @@ function rivalDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | '
   if (st === 1) add('rival:exigencia', {
     who: `Enviado de ${rv.name}`, face: 'nobre', prov: rv.border, group: 'exercito', urgent: false, fact: latest(w, 'rival:degrau'),
     title: `${rv.name} manda um enviado`,
-    text: `"${rv.capital} saúda o novo soberano, e lembra que Teodoro era generoso com os vizinhos. ${fmt(tributoPreco(w))} coroas, e ${rv.povo} esquecem o caminho de ${bname}."`,
+    // "o novo soberano" só no primeiro meio ano: o enviado volta várias vezes (partida de teste de 08/12/2026)
+    text: `"${w.day - (w.legado?.inicio ?? 0) < 180 ? `${rv.capital} saúda o novo soberano, e lembra` : `${rv.capital} manda lembrar, mais uma vez,`} que Teodoro era generoso com os vizinhos. ${fmt(tributoPreco(w))} coroas, e ${rv.povo} esquecem o caminho de ${bname}."`,
     options: [
       { label: `Pagar o tributo (${fmt(tributoPreco(w))})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:tributo' } },
       { label: `Dar presentes e conversar (${fmt(P.PRESENTES)})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:presentes' } },
