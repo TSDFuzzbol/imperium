@@ -12,6 +12,7 @@ import type { Palavra } from './systems/disputas';
 import type { Conselho, ConselhoState } from './systems/conselho';
 import type { Reacao, RespostaPendente } from './systems/reacao';
 import type { CargosState } from './systems/cargos';
+import type { Aperto } from './systems/aperto';
 
 export const GOODS = ['grao', 'sal', 'la', 'tecido', 'ferro', 'madeira'] as const;
 export type GoodId = (typeof GOODS)[number];
@@ -355,6 +356,8 @@ export interface World {
   crises?: Crise[];
   /** Crises na primeira etapa há só um mês (viram crise se durarem mais um). */
   crisesQuase?: string[];
+  /** O aperto do cofre: avisos, saídas tomadas e medidas que alguém tomou pelo soberano (campo opcional). */
+  aperto?: Aperto;
   /** O Conselho: decisões esperando veredito e o placar de acertos (campo opcional). */
   conselho?: ConselhoState;
   /** O que aconteceu na última ação da agenda, para a tela mostrar. */

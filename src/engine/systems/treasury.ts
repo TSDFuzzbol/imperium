@@ -1,5 +1,6 @@
 // Tesouro: receitas, despesas, dívida e atrasos. Fórmulas: PROPOSTA.
-import { ADMIN_COST, COURT_COST, CROWN_LANDS, PROV_DATA, WAGE } from '../../data/eldoria';
+import { ADMIN_COST, HOUSES, PROV_DATA, WAGE } from '../../data/eldoria';
+import { cessaoDe, custoDaCorte, portoPenhorado, rendaDasTerras } from './aperto';
 import { chron, fact, latest, remember } from '../core';
 import { PROVS } from '../types';
 import type { FactFactor, World } from '../types';
@@ -10,12 +11,26 @@ export function treasury(w: World, c: Cycle) {
   const T = w.treasury;
   const start = T.coin;
   const income: FactFactor[] = [];
-  for (const id of PROVS) income.push({ label: `Impostos de ${PROV_DATA[id].name}`, amount: c.tax[id], ref: c.taxFact[id] });
+  for (const id of PROVS) {
+    // empréstimo de honra pago em cessão: os impostos da província vão para a casa (src/engine/systems/aperto.ts)
+    const casa = cessaoDe(w, id, c.mi);
+    if (casa) { w.groups[`casa:${casa}`].wealth += c.tax[id]; income.push({ label: `Impostos de ${PROV_DATA[id].name}: cedidos à ${HOUSES[casa].name}`, amount: 0, ref: c.taxFact[id], note: `${fmt(c.tax[id])} foram para a casa` }); }
+    else income.push({ label: `Impostos de ${PROV_DATA[id].name}`, amount: c.tax[id], ref: c.taxFact[id] });
+  }
   const tollF = fact(w, 'pedagios', 'Pedágios de Merovan', c.tollFacts.slice(0, 12), { value: c.tolls, unit: 'coroas', source: 'coletores de pedágio' });
   const tarF = fact(w, 'tarifas', 'Tarifas do porto de Altamar', c.tariffFacts, { value: c.tariffs, unit: 'coroas', source: 'alfândega de Altamar' });
-  income.push({ label: 'Pedágios de Merovan', amount: c.tolls, ref: tollF });
-  income.push({ label: 'Tarifas do porto de Altamar', amount: c.tariffs, ref: tarF });
-  income.push({ label: 'Terras da Coroa', amount: CROWN_LANDS });
+  if (portoPenhorado(w, c.mi)) {
+    // o porto em penhor: pedágios e tarifas vão para a Liga
+    w.groups.liga.wealth += c.tolls + c.tariffs;
+    const pf = latest(w, 'aperto:penhor');
+    income.push({ label: 'Pedágios de Merovan: penhorados à Liga', amount: 0, ref: pf, note: `${fmt(c.tolls)} foram para a Liga` });
+    income.push({ label: 'Tarifas do porto de Altamar: penhoradas à Liga', amount: 0, ref: pf, note: `${fmt(c.tariffs)} foram para a Liga` });
+  } else {
+    income.push({ label: 'Pedágios de Merovan', amount: c.tolls, ref: tollF });
+    income.push({ label: 'Tarifas do porto de Altamar', amount: c.tariffs, ref: tarF });
+  }
+  const terras = rendaDasTerras(w);
+  income.push({ label: w.aperto?.terras ? 'Terras da Coroa (o que sobrou depois das vendas)' : 'Terras da Coroa', amount: terras, ref: w.aperto?.terras ? latest(w, 'aperto:terras') : undefined });
   const totalIn = income.reduce((a, b) => a + (b.amount ?? 0), 0);
   T.coin += totalIn;
 
@@ -50,7 +65,7 @@ export function treasury(w: World, c: Cycle) {
   }
   if (share < 1) chron(w, { kind: 'tesouro', weight: 2, title: 'O soldo não foi pago inteiro', text: `O tesouro só cobriu ${Math.round(share * 100)}% do soldo deste mês. A diferença virou atraso nas guarnições.` });
   // 4. corte
-  pay('Corte e casa real', COURT_COST);
+  pay(w.aperto?.corte ? 'Corte e casa real (cortada pela metade)' : 'Corte e casa real', custoDaCorte(w), w.aperto?.corte ? latest(w, 'aperto:corte') : undefined);
   const totalOut = -out.reduce((a, b) => a + (b.amount ?? 0), 0);
   T.lastIncome = totalIn; T.lastExpense = totalOut;
   T.history.push({ month: c.mi, coin: T.coin, income: totalIn, expense: totalOut });

@@ -14,6 +14,7 @@ import { crisesMensal } from './systems/crises';
 import { conselhoMensal } from './systems/conselho';
 import { cargosMensal } from './systems/cargos';
 import { treasury } from './systems/treasury';
+import { apertoMensal } from './systems/aperto';
 import { viagemDiaria } from './systems/agenda';
 import { familiaDiaria, familiaMensal } from './systems/familia';
 import { tramaDiaria, tramaMensal } from './systems/tramas';
@@ -41,6 +42,7 @@ export function monthly(w: World) {
   unrest(w);
   garrisons(w);
   treasury(w, c);
+  apertoMensal(w); // o cofre apertado vira gente avisando, com saídas (src/engine/systems/aperto.ts)
   karsk(w);
   nationalPovo(w);
   crisesMensal(w);
