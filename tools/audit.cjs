@@ -125,6 +125,8 @@ const CHECK = (W) => {
   await click('[data-a=escolher][data-v=""]'); await click('[data-a=closecargo]');
   await click('[data-a=verb][data-v=enviar_tropas]'); await shot('18-mesa-tropas', 0);
   await shot('18b-mesa-baixo', 5000);
+  // assinar a ordem: "Ordens a caminho" mostra quem a leva (fato, sem previsão)
+  await click('[data-a=sign]'); await p.waitForTimeout(600); await click('[data-a=closereacao]'); await p.waitForTimeout(3500); await shot('18c-ordem-a-caminho', 9000);
   await click('[data-a=view][data-v=tesouro]'); await shot('19-tesouro', 0);
   await click('[data-a=view][data-v=quarto]'); await shot('20-quarto', 0);
   await shot('20b-quarto-jogo', 5000);
