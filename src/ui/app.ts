@@ -1102,7 +1102,8 @@ function onClick(e: Event) {
       if (!err && cenaAberta(w) && S.speed) setSpeed(0); // a noite disfarçada e a estrada da viagem abrem como cena // a pessoa fala logo depois (o teste, se houver, aparece por cima)
       if (!err && v === 'conversa' && papoAberto(w)) { if (S.speed) setSpeed(0); S.papo = true; save(); break; }
       if (v === 'responder') { save(); render(); if (!err && w.lastCheck && w.lastCheck.id.startsWith('papo:') && w.lastCheck.day === w.day && w.agenda?.papo?.ok !== undefined && cenaPorId(w.agenda.papo.cena)!.cena.respostas[w.agenda.papo.resp!].teste) showCheck(w.lastCheck); return; }
-      if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
+      if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { reacaoDepoisDoTeste = w.reacao ?? null; save(); render(); showCheck(w.lastCheck); return; }
+      if (!err && w.reacao && !cenaAberta(w)) { save(); render(); showReacao(w.reacao); return; } // ir à província de uma crise: quem fala por ela reage na hora
       S.toast = err ?? (v === 'viagem' ? 'Falta escolher o regente.' : v === 'disfarce' || v === 'regente' ? '' : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;

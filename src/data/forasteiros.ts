@@ -236,3 +236,20 @@ export const FALAS = {
   neutra: ['{bordao} Majestade.', 'Majestade, peço um minuto.', 'Com licença, Majestade. {bordao}', 'Majestade, de novo eu.'],
   ma: ['{bordao} Vim, Majestade, mas confesso que pensei duas vezes.', 'Majestade. Da última vez saí daqui de mãos vazias.', 'Ainda estou aqui, Majestade. Não sei bem por quê.', 'Majestade. Vou ser breve, que o senhor anda ocupado com outros.'],
 };
+
+/** Reação na hora (PROPOSTA de 08/12/2026): como o forasteiro sai da sala, na voz dele, com o bordão.
+ *  `boa` quando sai contente, `ma` quando sai magoado. O resto (contido, surpreso) usa as falas gerais. */
+export const REACAO_FORASTEIRO = {
+  boa: [
+    '{bordao} Eu sabia que tinha acertado de porta, Majestade.',
+    '(faz uma reverência torta, de quem aprendeu ontem) Não vou esquecer isso.',
+    'Vou escrever para casa contando. Ninguém vai acreditar. {bordao}',
+    'Obrigado, Majestade. De verdade, que eu não sou de dizer isso à toa.',
+  ],
+  ma: [
+    '{bordao} Bom. Pelo menos agora eu sei onde piso.',
+    '(guarda o chapéu devagar) Entendi, Majestade. Entendi direitinho.',
+    'Lá de onde eu venho dizem que corte tem porta larga e coração estreito. Pensei que fosse exagero.',
+    'Hum. {bordao}',
+  ],
+};
