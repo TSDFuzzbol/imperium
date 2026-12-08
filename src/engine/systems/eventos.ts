@@ -262,7 +262,12 @@ export function aplicar(w: World, e: Evento, ef: Efeito, prov: ProvId, nome: str
   const P = w.provinces[prov];
   const fs: FactFactor[] = causa ? [causa] : [];
   const pn = PROV_DATA[prov].name;
-  if (ef.gain) { w.treasury.coin += ef.gain; fs.push({ label: ef.gain > 0 ? 'Entrou no cofre' : 'Saiu do cofre', amount: ef.gain }); }
+  if (ef.gain) {
+    // uma perda nunca deixa o cofre abaixo de zero: o que não havia para tirar não sai (antes o cofre ficava negativo)
+    const g = ef.gain > 0 ? ef.gain : -Math.min(-ef.gain, Math.max(0, w.treasury.coin));
+    w.treasury.coin += g;
+    fs.push({ label: ef.gain > 0 ? 'Entrou no cofre' : 'Saiu do cofre', amount: g, note: g > ef.gain + 0.5 ? `o cofre só tinha ${Math.round(-g)}` : undefined });
+  }
   if (ef.cost) fs.push({ label: 'Saiu do cofre', amount: -ef.cost });
   if (ef.grain) { const q = ef.grain < 0 ? -Math.min(w.granary, -ef.grain) : ef.grain; w.granary = Math.max(0, w.granary + q); fs.push({ label: 'Celeiro real (sacas)', amount: q }); }
   for (const [good, frac] of ef.estoque ?? []) {

@@ -39,6 +39,7 @@
 | P18 | O aperto do cofre (08/12/2026): as 3 etapas (6 meses, 1 mês, cofre vazio), as 6 saídas e seus preços, a dívida de honra que volta em 240 dias, a ordem das medidas automáticas (porto em penhor, terras às pressas, casa real cortada) e o intervalo de 180 dias são PROPOSTA de Claude. O antigo cartão "O cofre está baixo" saiu. Tales pode trocar qualquer um | Nada trava | PROPOSTA |
 | P19 | **Repetição numa partida de 3 anos** (medido em 08/12/2026, duas partidas inteiras na tela do celular, ~800 audiências cada): a mesma Madre do orfanato com o mesmo texto ("Trinta e duas crianças") 10 a 12 vezes, em províncias diferentes; os favores de quem gosta do rei (`*:retribui`, a cada 90 dias) com o mesmo texto 10 a 13 vezes; "A Casa Merrow está ofendida" todo mês por 2 anos; as reações de gente sem nome caem quase sempre em "Entendo, Majestade" / "Se é o que o senhor diz" / "Vou esperar, então. De novo". Recomendação de Claude: (1) petição com o mesmo texto descansa no reino inteiro, não por província; (2) cada favor `retribui` tem 2 ou 3 textos e não repete o último; (3) casa ofendida que já recusou o presente só volta a pedir depois de 90 dias ou de algo novo; (4) mais falas gerais de reação. Corrigido já, por ser bug: festa, caçada, baile e missa recusados voltavam em 60 dias | Sensação de mundo vivo no reinado longo | PENDENTE (decisão de design do Tales) |
 | P20 | A fome do 2º ano (08/12/2026, `docs/systems/fome.md`, ADR-0019): colheita 15% maior em todo o reino; fome leva a motins, mas a revolta só vem do que a coroa fez ou de uma crise largada por 60 dias; aviso do pão caro (1,6 coroa a saca) antes da fome; luto com teto de -25. Responde a P17 (o reino parado se revoltava inteiro no 2º ano). Números e textos são PROPOSTA de Claude | Nada trava | PROPOSTA |
+| P21 | O cofre num reino parado (08/12/2026, `docs/systems/aperto.md` §11): (1) a mágoa de um grupo que não foi recebido na sala do trono vira uma só, de -3 por semana, com piso de -12 (antes somava sem teto: a Igreja e as casas iam ao último degrau só por isso, com sermões e agitadores em todas as províncias); (2) o grão que passa de 8 meses de consumo vira ração e cerveja (8% do excesso por mês), para a sobra da colheita de 1,15 não afundar o preço da saca e o imposto; (3) uma perda de acontecimento não deixa o cofre negativo. Números e textos são PROPOSTA de Claude. Efeito colateral: um reino parado tem menos crises de desordem (0 a 3 em três anos) | Nada trava | PROPOSTA |
 | P8 | Cômodos do palácio como telas: trono = Salão, gabinete = Mesa, sala de guerra = Reino, tesouraria, biblioteca = Crônica, quarto = vida pessoal. Trocar as abas por cômodos? E o estilo antigo dos retratos em SVG fica ou sai? | Pôr a arte isométrica no jogo | PROPOSTA (ideia do Tales, 29/11/2026) |
 
 ## C. Decisões técnicas que precisam do ok do Tales
@@ -62,6 +63,7 @@ Ver `docs/testing/RESULTADOS.md` para os detalhes e como reproduzir.
 5. O salvamento cresce ~500 KB por ano de jogo (4,5 MB em 10 anos), porque os Fios guardados pelas memórias se acumulam.
 6. As fontes vêm do Google Fonts e não ficam disponíveis offline na PWA.
 7. Textos do motor usam `toLocaleString('pt-BR')`, que depende da instalação de idioma do ambiente.
+9. **Corrigido em 08/12/2026 (P21):** acontecimentos com perda (`gain` negativo, como "Teseu levou a frota") deixavam o cofre negativo; e o teste de crises num reino parado passou a pedir crises em metade de seis sementes e 6 no total (as desordens que sumiram vinham da mágoa sem teto).
 8. Sem nenhuma ordem por 10 anos, 30 de 30 sementes chegam a humor −100 em alguma província, 6 perdem de 25% a 70% da população, e a Ordem nunca unge o soberano. Depende de P3 e P4.
 
 ## O mundo anda com o app fechado? (29/11/2026, CONFIRMADO)
@@ -110,7 +112,8 @@ O Tales aprovou ("pode fazer todas") o disfarce e a viagem em cenas próprias e 
 - Os 24 textos de cena e o que cada escolha muda (memórias, coroas, risco de ser reconhecido).
 - O reconhecimento passou para o fim da noite (antes era na hora de sair). A chance mostrada na lista de lugares continua.
 - Os quatro eixos do jeito dos filhos, os três temperamentos, os pesos e o esquecimento de 3% por mês.
-- O herdeiro de 6 a 15 anos vai sempre junto na viagem. Pergunta aberta: o jogador deveria escolher levar ou não?
+- Respondida (Tales, 08/12/2026, "escolher"): o jogador escolhe se o herdeiro de 6 a 15 anos vai junto na viagem.
+
 ## Quem cumpre as ordens (08/12/2026, direção CONFIRMADA; detalhes PROPOSTA)
 O Tales aprovou "quem ocupa o cargo age por você" ("pode fazer todas"). Entrou: cada ordem é levada por quem ocupa o cargo do assunto e pode sair do trilho (ver `docs/systems/execucao.md`). Inventado por Claude e esperando o ok:
 - A índole escondida de cada pessoa do elenco: Otaviano e Lisandro têm mão leve; o Duque Vhalmar é duro; Teseu, a Madre e a Dama Vaelmont puxam para os seus; o Pardal e o Bento são lentos; os outros são retos.

@@ -37,6 +37,15 @@ export const TOOLS_PER_PEASANT = 0.0018;
  * PROPOSTA (docs/systems/fome.md, 08/12/2026).
  */
 export const RENDIMENTO = 1.15;
+/**
+ * Grão velho: o que passa de SOBRA_MESES meses de consumo não fica parado no celeiro para sempre. Vira
+ * ração de porco, cerveja e paga de diarista, e sai do mercado aos poucos (SOBRA_USO do excesso por mês).
+ * Sem isso, com RENDIMENTO 1,15, a sobra se acumulava ano após ano (Veyra chegava a 17 meses de grão),
+ * o preço da saca afundava para 0,5-0,8 coroa e o imposto, que é cobrado sobre o valor da colheita,
+ * caía um terço: era a outra metade do cofre que secava num reino parado. PROPOSTA (08/12/2026).
+ */
+export const SOBRA_MESES = 8;
+export const SOBRA_USO = 0.08;
 export const UNREST_PROD: Record<Province['unrest'], number> = { calma: 1, tensa: 0.97, motins: 0.85, revolta: 0.6 };
 
 export function newCycle(w: World): Cycle {
@@ -410,6 +419,12 @@ export function consumption(w: World, c: Cycle) {
       const loss = p.stock[g] * GOOD_DATA[g].perishable;
       p.stock[g] -= loss;
       if (g === 'grao') c.grainParts[id].push({ label: 'Perdas nos celeiros (ratos e umidade)', amount: -loss });
+    }
+    const sobra = p.stock.grao - SOBRA_MESES * p.demandAvg.grao;
+    if (sobra > 0) {
+      const uso = sobra * SOBRA_USO;
+      p.stock.grao -= uso;
+      c.grainParts[id].push({ label: `Grão velho vira ração e cerveja (passa de ${SOBRA_MESES} meses de consumo)`, amount: -uso });
     }
     // fato da fome por estrato
     for (const s of ['camponeses', 'artesaos'] as StratumId[]) {

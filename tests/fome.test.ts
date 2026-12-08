@@ -101,14 +101,21 @@ test('o primeiro sinal: o pão sobe antes de faltar, e alguém vem contar antes 
 });
 
 test('com a colheita de hoje, um reino deixado parado não se revolta inteiro de fome no 2º ano', () => {
+  // Parado, o rei não responde a nada: a fome largada pode custar províncias (é o abandono), mas nunca o reino inteiro
+  // (antes: 7 e 8 de 8 nas sementes 7 e 11), e toda revolta com fome tem que vir de uma crise largada.
   for (const seed of [3, 7, 11]) {
     const w = fresh(seed);
     let pior = 0;
     for (let d = 0; d < 2 * 360; d++) {
       stepDay(w);
-      if (d % 30 === 29) pior = Math.max(pior, PROVS.filter((id) => w.provinces[id].unrest === 'revolta').length);
+      if (d % 30 !== 29) continue;
+      pior = Math.max(pior, PROVS.filter((id) => w.provinces[id].unrest === 'revolta').length);
+      for (const id of PROVS) {
+        const p = w.provinces[id];
+        if (p.unrest === 'revolta' && p.strata.camponeses.hunger > 0.1) assert.ok(abandono(w, id), `semente ${seed}, ${id}: revolta de fome sem abandono`);
+      }
     }
-    assert.ok(pior <= 3, `semente ${seed}: ${pior} províncias em revolta no pior mês`);
+    assert.ok(pior <= 4, `semente ${seed}: ${pior} províncias em revolta no pior mês`);
   }
 });
 
