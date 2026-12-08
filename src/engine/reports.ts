@@ -9,7 +9,8 @@ import { gauss, talkRng } from './rng';
 import { PROVS } from './types';
 import type { Dispatch, PersonId, ProvId, Report, World } from './types';
 import { travelDays, cost } from './decrees';
-import { harvestFactor, fmt } from './systems/economy';
+import { harvestFactor, fmt, monthsToHarvest } from './systems/economy';
+import { crisesAbertas, rostoDe } from './systems/crises';
 import { lowerHumor, lowerHunger, totalPop } from './systems/people';
 import { groupName } from './systems/politics';
 import { attachVoices } from './skills';
@@ -78,9 +79,11 @@ function hasOpen(w: World, topic: string) {
 
 /** Depois de encerrada, quantos dias um tópico descansa antes de pedir audiência de novo.
  * A colheita pede uma vez por estação: respondida (ou ignorada), só volta no ano seguinte. */
-const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 60, carta: 14, mundo: 28, peticao: 42, ambicao: 14, rival: 45 };
+const REST: Record<string, number> = { colheita: 240, soldo: 60, tarifa: 90, liga: 60, fome: 45, ordem: 45, karsk: 60, tesouro: 60, casa: 90, igreja: 90, brasia: 150, pardal: 100000, rosalva: 90, bento: 90, vhalmar: 150, ysolene: 180, pedido: 60, carta: 14, mundo: 28, peticao: 42, ambicao: 14, rival: 45, carestia: 60 };
 /** Pedido pessoal atendido: só volta se for coisa que se repete (festa, baile). */
 const NEVER = 100000;
+/** Preço do grão (coroas por saca) a partir do qual o povo vem avisar que o pão vai faltar. PROPOSTA. */
+const CARESTIA = 1.6;
 function grantedRest(topic: string) {
   const p = PEDIDOS.find((x) => `pedido:${x.id}` === topic);
   return p?.again ?? NEVER;
@@ -195,6 +198,32 @@ export function makeDispatches(w: World) {
       { ...wait, mem: { label: 'Você deixou a oferta da Liga esperando', weight: -1 } },
     ],
   });
+
+  // O primeiro sinal da fome (docs/systems/fome.md): o pão sobe antes de faltar. Quem fala pela fome da
+  // província com o pão mais caro vem contar, antes da colheita, enquanto ainda ninguém passa fome. PROPOSTA.
+  if (month <= 8 && monthsToHarvest(month) <= 7) {
+    const caras = PROVS.filter((id) => w.provinces[id].price.grao >= CARESTIA && lowerHunger(w.provinces[id]) < 0.03
+      && !crisesAbertas(w).some((c) => c.prov === id && c.tipo === 'fome'));
+    const id = caras.sort((a, b) => w.provinces[b].price.grao - w.provinces[a].price.grao)[0];
+    if (id) {
+      const p = w.provinces[id], name = PROV_DATA[id].name;
+      const r = rostoDe({ tipo: 'fome', prov: id }, w);
+      const qty = Math.round(Math.min(w.granary, p.demandAvg.grao * 0.25) / 500) * 500;
+      const preco = p.price.grao.toFixed(2).replace('.', ',');
+      add('carestia', {
+        who: `${r.nome}, ${r.papel.charAt(0).toLowerCase() + r.papel.slice(1)}`, ...(r.person ? { person: r.person } : {}), face: r.face,
+        prov: id, group: `povo:${id}`, urgent: false,
+        title: `O pão subiu em ${name}`, fact: latest(w, `preco:${id}:grao`),
+        text: `"A saca de grão já custa ${preco} coroas em ${name}. Na fila do moinho, as mulheres fazem a conta nos dedos e dizem que o que tem nos celeiros não chega até a colheita."`,
+        options: [
+          ...(qty >= 500 ? [{ label: `Mandar ${fmt(qty)} sacas do celeiro`, decree: { verb: 'distribuir_grao' as const, prov: id, qty }, mem: { label: 'Você mandou grão antes de faltar', weight: 6 } }] : []),
+          { label: 'Importar 10 mil sacas pelo porto', decree: { verb: 'importar_grao' as const, qty: 10000 }, mem: { label: 'Você mandou buscar grão antes de faltar', weight: 4 } },
+          { label: 'Isentar de impostos por 3 meses', decree: { verb: 'isentar', prov: id, months: 3 }, mem: { label: 'Você aliviou os impostos quando o pão subiu', weight: 4 } },
+          { ...wait, mem: { label: 'Você disse que o preço do pão ia baixar sozinho', weight: -3 } },
+        ],
+      });
+    }
+  }
 
   for (const id of PROVS) {
     const p = w.provinces[id];

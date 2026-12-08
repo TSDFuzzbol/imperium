@@ -15,6 +15,11 @@ const URGENT_EXTRA = 1; // um pedido urgente pode entrar no meio da semana, alé
 export const PASSED_REST = 10; // dias até quem ficou de fora pedir de novo
 const PASSED_WEIGHT = -7; // ficar de fora enquanto outro foi recebido
 const NOBODY_WEIGHT = -6; // ficar de fora numa semana em que ninguém foi recebido
+// Um grupo (Igreja, casa, Liga...) guarda UMA mágoa de ser deixado de fora, que não passa deste piso.
+// Antes cada semana somava -3 sem limite e, num reino parado, a Igreja e as casas iam ao último degrau
+// só por isso (sermões e agitadores em todas as províncias, impostos retidos, cofre seco). PROPOSTA.
+const GRUPO_PRETERIDO = -3;
+export const GRUPO_PRETERIDO_PISO = -12;
 
 export const weekIndex = (day: number) => Math.floor(day / WEEK_DAYS);
 export const isWeekStart = (day: number) => day % WEEK_DAYS === 0;
@@ -76,7 +81,12 @@ export function closeWeek(w: World) {
     if (d.answered || d.week !== w.week.index || (d.hiddenUntil ?? 0) > w.day) continue;
     d.answered = true;
     d.passed = true;
-    if (d.group) remember(w.groups[d.group].memory, { id: `preterido:${(d.topic ?? '').split(':')[0]}`, label: 'O soberano preferiu ouvir outros', weight: -3, decay: 0.1, strata: [] });
+    if (d.group) {
+      const mem = w.groups[d.group].memory;
+      remember(mem, { id: 'preterido', label: 'O soberano preferiu ouvir outros', weight: GRUPO_PRETERIDO, decay: 0.1, strata: [] });
+      const m = mem.find((x) => x.id === 'preterido')!;
+      m.weight = Math.max(GRUPO_PRETERIDO_PISO, m.weight);
+    }
     if (!d.person) continue;
     const other = received.find((r) => r.person && r.person !== d.person && !r.letter); // carta não ocupa a antessala
     lembrar(w, d.person, other
