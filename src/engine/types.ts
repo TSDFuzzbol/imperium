@@ -13,6 +13,7 @@ import type { Conselho, ConselhoState } from './systems/conselho';
 import type { Reacao, RespostaPendente } from './systems/reacao';
 import type { CargosState } from './systems/cargos';
 import type { Aperto } from './systems/aperto';
+import type { CenaFora } from './systems/cenas';
 
 export const GOODS = ['grao', 'sal', 'la', 'tecido', 'ferro', 'madeira'] as const;
 export type GoodId = (typeof GOODS)[number];
@@ -389,6 +390,8 @@ export interface World {
   /** Ecos das escolhas: sementes esperando, o que já voltou e quando cada pessoa agiu (campo opcional). */
   ecos?: Ecos;
   rngEco?: RngState; // sorteios dos ecos (criado na primeira vez)
+  cenaFora?: CenaFora; // a cena de fora aberta ou a última: disfarce, viagem, pergunta do herdeiro (systems/cenas.ts; campo opcional)
+  cenasVistas?: Record<string, number>; // batida → último dia em que foi jogada (para não repetir logo)
   carta?: Carta; // a carta do escrivão do último mês (src/engine/systems/carta.ts; campo opcional)
   rngDilema?: RngState; // sorteios das cobranças do outro lado (criado na primeira vez)
   palavra?: Palavra; // disputas, promessas e palavras quebradas (src/engine/systems/disputas.ts; campo opcional)

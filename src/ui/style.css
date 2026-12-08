@@ -740,3 +740,19 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .cg-ok .acts button { flex: 1; min-height: 44px; }
 .cg-ok .acts .pri { background: var(--gold); color: #1b1008; font-weight: 700; border-color: var(--gold); }
 .disp .conselho .cons-trocar { display: block; margin-top: 8px; min-height: 44px; padding: 10px 0; color: var(--gold); text-decoration: underline; font-size: .92rem; }
+
+/* ---------- cenas de fora do palácio (disfarce, viagem, a pergunta do herdeiro; PROPOSTA, 08/12/2026) ---------- */
+.cena-s { max-height: 94%; }
+.cena-s .cena { margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); border-top: 3px solid var(--sombra); }
+.cena-s .cena-box { aspect-ratio: auto !important; height: min(34vh, 300px); }
+.cena-s .cena-in { height: auto !important; aspect-ratio: 180 / 320; top: 50% !important; transform: translateY(-50%); }
+.cf-texto { margin: 0; line-height: 1.5; }
+.cf-reage { margin: 0; line-height: 1.5; padding: 10px 12px; background: var(--bg2, var(--panel2)); border-left: 3px solid var(--gold-d); animation: cf-entra .25s steps(3, jump-none); }
+.cena-s .ag-pergunta { font-weight: 600; color: var(--gold); margin: 0; }
+.cf-opts .opt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border-radius: 10px; min-height: 44px; }
+.cf-opts .opt span { display: block; }
+.cf-opts .opt small { display: block; margin-top: 2px; color: var(--dim); font-size: .82rem; }
+@keyframes cf-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cf-reage { animation: none; } }
+.filho-row { grid-template-columns: 1fr auto; }
+.filho-row .jeito { grid-column: 1 / -1; color: var(--dim); font-size: .85rem; line-height: 1.4; margin-top: -4px; }

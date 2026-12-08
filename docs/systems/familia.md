@@ -26,6 +26,9 @@ Três alianças (Celene Avarenne, Dário de Veyr, Mirela Dorn) e três amores de
 
 Save: `World.familia` é opcional. Sem migração.
 
+## O jeito dos filhos (08/12/2026)
+Cada filho forma personalidade com o que vê o soberano fazer: ver `docs/systems/herdeiro.md`.
+
 ## Lacunas
 - O tempo e o ensino dos filhos ainda não mudam nada além do registro: vão pesar no legado (herdeiro que assume).
 - A lei de sucessão não existe: o herdeiro é o filho mais velho (PROPOSTA).
