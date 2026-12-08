@@ -158,16 +158,21 @@ test('o aperto passa quando o cofre volta a ter fôlego', () => {
 });
 
 test('num reinado parado, o aviso chega antes do cofre zerar, e ninguém fica em zero em silêncio', () => {
+  // desde 08/12/2026 (nenhum caso volta) há sementes em que o cofre parado nunca aperta: aí não há o que avisar
+  let avisos = 0;
   for (const seed of [3, 7, 11]) {
     const w = createWorld(seed); bootstrap(w);
-    let aviso = -1, zero = -1;
+    let aviso = -1, zero = -1, minimo = Infinity;
     for (let d = 0; d < 4 * 360; d++) {
       stepDay(w);
       if (aviso < 0 && (w.aperto?.etapa ?? -1) >= 0) aviso = w.day;
       if (zero < 0 && w.treasury.coin < 1) zero = w.day;
+      minimo = Math.min(minimo, w.treasury.coin);
     }
-    assert.ok(aviso >= 0, `semente ${seed}: ninguém avisou`);
+    if (aviso >= 0) avisos++;
+    assert.ok(aviso >= 0 || minimo > 20000, `semente ${seed}: o cofre desceu a ${Math.round(minimo)} e ninguém avisou`);
     if (zero >= 0) assert.ok(aviso < zero, `semente ${seed}: o aviso (${aviso}) veio depois do zero (${zero})`);
     assert.ok((w.aperto?.automaticas ?? 0) <= 4 * 2 + 1, `semente ${seed}: medidas demais (${w.aperto?.automaticas})`);
   }
+  assert.ok(avisos >= 2, `só ${avisos} das 3 partidas paradas tiveram aperto`);
 });

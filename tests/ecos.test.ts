@@ -63,7 +63,8 @@ test('quem trata bem colhe mais favores; quem deixa esperar colhe mais troco', (
     for (const xs of [bom, mau]) assert.ok(xs.length >= 8 && xs.length <= 40, `semente ${seed}: ${xs.length} ecos no ano`);
   }
   assert.ok(bomF > bomT * 3, `generoso teve ${bomF} favores e ${bomT} trocos`);
-  assert.ok(mauT > mauF * 3, `sovina teve ${mauT} trocos e ${mauF} favores`);
+  // desde 08/12/2026 nenhum caso volta, então o sovina recusa menos gente e colhe menos troco (medido: 20 trocos e 7 favores)
+  assert.ok(mauT > mauF * 2.5, `sovina teve ${mauT} trocos e ${mauF} favores`);
 });
 
 test('gente do elenco com estima alta age sozinha: o favor vem com o nome dela e a lembrança que pesou', () => {

@@ -386,7 +386,9 @@ export interface World {
   rngEv?: RngState;
   /** Forasteiros desta partida, montados de peças (campo opcional: saves antigos ganham na primeira vez). */
   forasteiros?: Forasteiro[];
-  peticoesVistas?: Record<string, number>; // id da petição → último dia em que chegou (a lista de cartões só guarda 40 dias)
+  peticoesVistas?: Record<string, number>;
+  /** Casos que já pediram audiência nesta partida (chave → dia): caso visto não volta (Tales, 08/12/2026). */
+  casos?: Record<string, number>; // id da petição → último dia em que chegou (a lista de cartões só guarda 40 dias)
   /** Sorteios dos forasteiros (criado na primeira vez). */
   rngGente?: RngState;
   /** Ecos das escolhas: sementes esperando, o que já voltou e quando cada pessoa agiu (campo opcional). */

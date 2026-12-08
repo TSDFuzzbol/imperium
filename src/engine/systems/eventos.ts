@@ -28,7 +28,6 @@ const CALMA_DEPOIS_DE_GOLPE = 35; // dias sem outro golpe depois de um golpe
 const TENSAO_SEM_GOLPE = 55; // com a tensão acima disto, o narrador não manda golpe
 const TENSAO_GOLPE = 22; // quanto um golpe soma na tensão
 const TENSAO_ESQUECE = 0.88; // quanto da tensão dos golpes sobra a cada semana
-const PAUSA_PADRAO = 240; // dias até o mesmo acontecimento poder voltar
 const PREP_SOBRA = 0.3; // fração do golpe que chega numa província preparada
 const POVO_DECAY = 0.08; // quanto a lembrança do povo enfraquece por mês
 const SORTE_POR_PONTO = 0.07; // quanto cada ponto de habilidade acima de 3 soma na chance de um risco
@@ -136,8 +135,7 @@ function candidatos(w: World, tom: Evento['tom']) {
   const n = narrador(w);
   const { month } = dateOf(w.day);
   return EVENTOS.filter((e) => e.tom === tom && !e.cadeia
-    && !(e.unico && n.vistos[e.id] !== undefined)
-    && !(n.vistos[e.id] !== undefined && w.day - n.vistos[e.id] < (e.pausa ?? PAUSA_PADRAO))
+    && n.vistos[e.id] === undefined // acontecimento visto não volta na mesma partida (Tales, 08/12/2026: "não faz sentido ficar voltando")
     && w.day >= (e.desde ?? 0)
     && (!e.meses || e.meses.includes(month))
     && (e.quando?.(w) ?? true)

@@ -17,8 +17,16 @@ Um robô-jogador (Playwright, 390×844, toque) jogou duas partidas inteiras, de 
 - O aviso "Pausado: Carta do escrivão" cobria o texto da carta; não aparece mais quando a carta ou uma cena abre.
 - Textos que envelheciam mal: o enviado do rival "saúda o novo soberano" no 3º ano; a Madre dizia "Faz meses que o rei Teodoro morreu" todo ano.
 
+## Segunda parte: nada se repete (Tales, 08/12/2026)
+O Tales respondeu à repetição: "acho q nao deveria voltar nunca", e escolheu escrever mais casos para a sala não esvaziar (ADR-0019).
+- Caso visto não volta: petições (nem em outra província), pedidos, acontecimentos, ecos e os pedidos da rede do castelo. O que o reino pede pelo estado dele só volta quando a situação recomeça.
+- 160 casos novos de petição (cada tipo tem até 7), com opções, lembranças e Crônica próprias; 16 textos novos para os favores de quem gosta do rei; 54 falas e 18 gestos novos para quem não tem nome.
+- Bug encontrado no caminho: duas petições tinham o id `colheita`, e o granizo usava as opções da festa. A da festa virou `festa-colheita`.
+- Medido em 3 sementes × 3 anos: cerca de 3 audiências por semana do começo ao fim (antes 5, com repetição). Testes mudados com motivo: sala (`peticoes.test.ts`), sovina nos ecos, rival (agora em 4 partidas, porque a incursão é sorteada) e aperto (com cofre que nunca aperta não há aviso).
+
 ## O que ainda não está bom (para o Tales decidir)
-- Repetição no reinado longo (P19 em `PENDENCIAS.md`): a mesma petição com o mesmo texto em províncias diferentes, favores de quem gosta do rei com o mesmo texto a cada 3 meses, "A Casa Merrow está ofendida" todo mês por 2 anos, reações de gente sem nome quase sempre iguais.
+- Depois de uns 3 anos, as petições acabam; um reinado mais longo precisa de mais casos escritos.
+- O aviso de notícias da fronteira ("Quantos homens há do outro lado") continua vindo a cada 2 meses, porque é aviso de estado.
 - O cofre: numa das partidas ficou em 250 coroas por meses seguidos (fev-abr e nov de 1429), com dívida subindo de 830 mil para 990 mil.
 - "30 Fevereiro": o calendário de 30 dias por mês aparece na tela (PR #4, meses com nomes próprios, segue aberto).
 - O cartão de reação fica por cima do conteúdo por 5 a 9 segundos e cobre o começo das telas quando se troca de aba.

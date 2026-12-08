@@ -29,13 +29,37 @@ function playYear(w: World, days = 365) {
 // Mudou em 03/12/2026: o Tales achou tudo repetido. Antes eram 6 petições por semana (2 de cada 3 audiências) e cada
 // uma voltava umas 14 vezes por ano; agora são até 3, cada caso descansa 70 dias, e as audiências não têm mais limite
 // por semana (30/11/2026). A sala continua com escolha, mas sem encher de caso repetido. Números PROPOSTA.
-test('a sala do trono não fica vazia: quase toda semana tem três ou mais pedidos, inclusive no segundo ano', () => {
+test('a sala do trono não fica vazia: em média três pedidos por semana, inclusive no segundo ano', () => {
+  // desde 08/12/2026 nenhum caso volta (Tales: "não faz sentido ficar voltando"): a sala tem menos gente
+  // (antes eram 4 a 6 por semana, com repetição), e as petições são espalhadas pelos 3 anos
   for (const seed of [3, 7, 11]) {
     const sizes = playYear(fresh(seed), 730);
     const cheia = sizes.filter((n) => n >= 3).length / sizes.length;
-    assert.ok(cheia >= 0.8, `semente ${seed}: só ${Math.round(cheia * 100)}% das semanas com escolha`);
-    assert.ok(sizes.reduce((a, b) => a + b, 0) / sizes.length >= 4, `semente ${seed}: sala vazia demais`);
+    assert.ok(cheia >= 0.5, `semente ${seed}: só ${Math.round(cheia * 100)}% das semanas com três pedidos`);
+    assert.ok(sizes.reduce((a, b) => a + b, 0) / sizes.length >= 3, `semente ${seed}: sala vazia demais`);
+    assert.ok(sizes.slice(-26).reduce((a, b) => a + b, 0) / 26 >= 2.5, `semente ${seed}: sala vazia no fim do segundo ano`);
   }
+});
+
+test('nenhum caso volta: cada petição, pedido, acontecimento e eco chega uma vez só na partida, nem em outra província', () => {
+  const w = fresh(7);
+  const vistos = new Set<string>(), casos = new Map<string, string>();
+  // o caso de cada cartão: a petição e qual das versões dela, o pedido e o título, o acontecimento e o eco pelo id
+  const casoDe = (t: string, title: string) => {
+    const [fam, id, , n] = t.split(':');
+    return fam === 'peticao' ? `${fam}:${id}#${n}` : fam === 'pedido' ? `${t}|${title}` : `${fam}:${id}${fam === 'evento' ? ':' + t.split(':')[2] : ''}`;
+  };
+  for (let i = 0; i < 1080; i++) {
+    for (const d of w.dispatches) {
+      if (vistos.has(d.id) || !/^(peticao|pedido|evento|eco):/.test(d.topic ?? '')) continue;
+      vistos.add(d.id);
+      const k = casoDe(d.topic!, d.title);
+      assert.ok(!casos.has(k), `voltou: ${k} (${casos.get(k)} e ${d.id})`);
+      casos.set(k, d.id);
+    }
+    stepDay(w);
+  }
+  assert.ok(vistos.size > 150, `só ${vistos.size} casos em 3 anos`);
 });
 
 test('nenhuma petição se repete demais: em dois anos, cada caso chega no máximo 12 vezes', () => {
