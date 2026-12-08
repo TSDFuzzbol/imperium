@@ -163,7 +163,7 @@ function renderHeader() {
   const reign = w.day - (w.legado?.inicio ?? 0) + 1; // o dia do reinado atual, não da partida
   h.innerHTML = `
     <button class="hdr-who" data-a="view" data-v="quarto">${pixelPortrait(sovFace(w), 1.5, 'cabeca', esc(title(w)))}<span><b>${esc(title(w))}</b><small>dia ${reign} do reinado</small></span></button>
-    <div class="hdr-date"><span class="dd">${d.dom}</span><span class="mm">${fmtMonth(w.day)}</span><button class="help-b" data-a="help" aria-label="Como jogar">?</button></div>
+    <div class="hdr-date"><span class="dd">${d.dom}</span><span class="mm">${fmtMonth(w.day).replace(/ de (\d+)$/, '<small>$1</small>')}</span><button class="help-b" data-a="help" aria-label="Como jogar">?</button></div>
     <div class="speed" role="group" aria-label="Velocidade">
       ${['❚❚', '▶', '▶▶', '▶▶▶'].map((t, i) => `<button class="${S.speed === i ? 'on' : ''}" data-a="speed" data-v="${i}" aria-label="${['Pausar', 'Normal', 'Rápido', 'Muito rápido'][i]}">${t}</button>`).join('')}
     </div>

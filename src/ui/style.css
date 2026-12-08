@@ -38,7 +38,9 @@ small { font-size: .78rem; color: var(--dim); }
 .hdr-who svg { border-radius: 50%; border: 1px solid var(--gold-d); flex: none; }
 .hdr-date { grid-row: 1; grid-column: 2; display: flex; align-items: baseline; gap: 5px; font-family: var(--f-disp); }
 .hdr-date .dd { font-size: 1.7rem; color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
-.hdr-date .mm { font-size: 1rem; }
+.hdr-date .mm { font-size: 1rem; display: flex; flex-direction: column; line-height: 1.05; } /* o ano embaixo: "Novembro de 1429" numa linha empurrava a velocidade por cima do cofre */
+.hdr-date .mm small { font-size: .7rem; color: var(--dim); }
+.hdr-date { align-items: center; }
 .speed { grid-column: 2; grid-row: 2; display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; align-self: center; }
 .speed button { padding: 5px 9px; font-size: .72rem; letter-spacing: -1px; color: var(--dim); min-width: 36px; text-align: center; }
 .speed button.on { background: var(--gold); color: var(--bg); }

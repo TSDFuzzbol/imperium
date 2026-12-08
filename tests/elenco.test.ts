@@ -122,12 +122,14 @@ test('a rede dos de baixo aparece com pedidos e o segredo da Muda vira uma opç�
   assert.ok(knows(w, SECRET_OTAVIANO));
 
   // com o segredo, o tesoureiro pode ser cobrado quando pedir audiência
+  // o cartão do tesoureiro agora vem do aperto do cofre (src/engine/systems/aperto.ts), medido no fim do mês
   w.treasury.lastExpense = 100000; w.treasury.coin = 20000;
+  w.aperto = { etapa: 1, desde: w.day, etapaDia: w.day, boa: 0, vazio: 0, saidas: [] };
   w.topicRest = { ...w.topicRest, tesouro: -1 };
   makeDispatches(w);
   const t = w.dispatches.find((d) => !d.answered && d.topic === 'tesouro')!;
   t.week = w.week.index; w.week.received = []; // o tesoureiro entra na sala do trono numa semana livre
-  const cobrar = t.options.find((o) => o.decree.verb === 'gesto')!;
+  const cobrar = t.options.find((o) => o.decree.verb === 'gesto' && o.decree.gesture === 'otaviano:cobrar')!;
   assert.ok(cobrar, 'opção de cobrar o tesoureiro');
   const coin = w.treasury.coin;
   act(w, cobrar.decree);
