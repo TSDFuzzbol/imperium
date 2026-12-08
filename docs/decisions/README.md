@@ -22,3 +22,5 @@ Copie `ADR-0000-modelo.md`. Nunca apague um ADR: se a decisão mudar, crie outro
 | 0012 | Teodoro escolheu o plebeu porque gostava dele | CONFIRMADO (29/11/2026) |
 | 0013 | O rival é sorteado por partida | CONFIRMADO (29/11/2026) |
 | 0017 | As opções não contam antes o que vai acontecer (imersão) | CONFIRMADO (03/12/2026) |
+| 0019 | Revolta só pelo que a coroa fez ou deixou de fazer (a fome do 2º ano) | Pedido CONFIRMADO; números PROPOSTA (08/12/2026) |
+| 0020 | Caso visto não volta (petições, pedidos, acontecimentos e ecos chegam uma vez só) | CONFIRMADO (08/12/2026); textos PROPOSTA |

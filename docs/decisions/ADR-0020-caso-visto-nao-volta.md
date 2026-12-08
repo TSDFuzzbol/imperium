@@ -1,4 +1,4 @@
-# ADR-0019 — Caso visto não volta
+# ADR-0020 — Caso visto não volta
 
 **Estado:** CONFIRMADO pelo Tales em 08/12/2026 ("acho q nao deveria voltar nunca, nao faz sentido ficar voltando"; e, no cartão, "Nunca repete e escrevo mais casos").
 

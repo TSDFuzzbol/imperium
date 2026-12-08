@@ -3,34 +3,24 @@
 **08/12/2026 · Thread "Testar uma partida inteira de 3 anos"** · branch `claude/project-thread-817b4u`
 
 ## Pedido do Tales
-"sim" ao item 2 da lista do coordenador: jogar uma partida inteira (cerca de 3 anos) do começo ao fim, na tela do celular, com tudo o que entrou hoje (PRs 53 a 57), e listar o que ficou confuso, repetido, sem graça, quebrado ou feio. Bugs claros viram PR; decisões de design vão para o Tales. A fome do 2º ano é de outra thread.
+1. "sim" à ideia de jogar uma partida inteira de 3 anos no celular e listar o que ficou ruim (PR #60, já na main).
+2. Sobre a repetição achada nessa partida: "acho q nao deveria voltar nunca, nao faz sentido ficar voltando". No cartão, escolheu "Nunca repete e escrevo mais casos".
 
-## Como foi jogado
-Um robô-jogador (Playwright, 390×844, toque) jogou duas partidas inteiras, de março de 1427 a janeiro de 1430: a primeira antes dos PRs 53 a 55 e a segunda depois. Ele responde a toda audiência (às vezes dispensa), responde às crises, usa as tardes (disfarce, viagem, praça, cortejar, filhos), responde às conversas a sós e às cenas, lê a carta do mês e passa por todas as telas a cada 6 meses. Cerca de 800 audiências, 300 batidas de cena e 30 cartas por partida. Nenhum erro de console, nenhum NaN/undefined na tela, nenhuma rolagem lateral.
+## O que foi feito nesta parte (regra CONFIRMADA, textos e números PROPOSTA)
+- Caso visto não volta (ADR-0020): petições (nem em outra província), pedidos pessoais, acontecimentos do narrador, ecos e os pedidos da rede do castelo chegam uma vez só. O que o reino pede pelo estado dele (pão caro, casa ofendida...) só volta quando a situação acaba e recomeça. Avisos de estado com números (soldo, fronteira, cofre, crises) ficam de fora.
+- 256 casos novos de petição (288 no total), os 24 tipos comuns com 11 versões cada, com opções, lembranças e linhas da Crônica próprias (`mais` em `src/data/peticoes.ts`). As petições são gastas devagar para durarem cerca de 3 anos.
+- 16 textos novos para os favores de quem gosta do rei (`mais` em `src/data/pedidos.ts`); 54 falas e 18 gestos novos para quem não tem nome (`src/data/reacoes.ts`).
+- Bug achado no caminho: duas petições tinham o id `colheita`, e o granizo usava as opções da festa. A da festa virou `festa-colheita`.
 
-## Bugs corrigidos neste PR (com teste em `tests/partida-de-teste.test.ts`)
-- Festa de São Brás, caçada do duque, baile e missa: recusados, voltavam em 60 dias (a festa de São Brás apareceu 12 vezes em 3 anos, a caçada "na primeira neve" em junho). Agora só voltam na próxima data (`again`).
-- Petições: a viúva podia se chamar Gaspar, e "Ilda Trigueiro" saía de barba e "Saiu magoado". O nome agora segue o papel, e o retrato e a reação sabem quando é mulher.
-- "Já pensou no casamento de a Brites" virou "da Brites" (contrações de/em/por/a com `{o filho}`).
-- A carta do escrivão dizia "Porque você me tirou de primeira-ministra": a lembrança do cargo agora fica na 3ª pessoa, como as outras.
-- Crise: dava para assinar "Isentar de impostos" sem fim (o robô assinou 449 vezes, e o cartão continuava dizendo "A coroa ainda não fez nada"). A mesma isenção não pode ser assinada de novo, e o cartão conta a ação na hora.
-- O aviso "Pausado: Carta do escrivão" cobria o texto da carta; não aparece mais quando a carta ou uma cena abre.
-- Textos que envelheciam mal: o enviado do rival "saúda o novo soberano" no 3º ano; a Madre dizia "Faz meses que o rei Teodoro morreu" todo ano.
+## Medido
+3 sementes × 3 anos, respondendo a tudo: cerca de 3 audiências por semana do começo ao fim, todas novas (antes 5 a 6, com repetição; sem os casos novos, caía para 1 ou 2 no 2º ano). No último trimestre do 3º ano ainda cai para 1,5 a 2,5.
 
-## Segunda parte: nada se repete (Tales, 08/12/2026)
-O Tales respondeu à repetição: "acho q nao deveria voltar nunca", e escolheu escrever mais casos para a sala não esvaziar (ADR-0019).
-- Caso visto não volta: petições (nem em outra província), pedidos, acontecimentos, ecos e os pedidos da rede do castelo. O que o reino pede pelo estado dele só volta quando a situação recomeça.
-- 160 casos novos de petição (cada tipo tem até 7), com opções, lembranças e Crônica próprias; 16 textos novos para os favores de quem gosta do rei; 54 falas e 18 gestos novos para quem não tem nome.
-- Bug encontrado no caminho: duas petições tinham o id `colheita`, e o granizo usava as opções da festa. A da festa virou `festa-colheita`.
-- Medido em 3 sementes × 3 anos: cerca de 3 audiências por semana do começo ao fim (antes 5, com repetição). Testes mudados com motivo: sala (`peticoes.test.ts`), sovina nos ecos, rival (agora em 4 partidas, porque a incursão é sorteada) e aperto (com cofre que nunca aperta não há aviso).
+## Testes
+`npm run typecheck`, `npm test`, `npm run build`, `node tools/audit.cjs`, `node tools/playtest.cjs` (3, 7 e 11). Novo teste: nenhum caso volta em 3 anos. Testes mudados com motivo: a sala do trono (agora 3 por semana, não 4), o sovina nos ecos (recusa menos gente, colhe menos troco: 2,5 vezes e não 3) e o rival (a incursão é sorteada; agora vale em uma de quatro partidas, porque com uma semente só o teste quebrava a cada mudança na ordem dos sorteios).
 
-## O que ainda não está bom (para o Tales decidir)
-- Depois de uns 3 anos, as petições acabam; um reinado mais longo precisa de mais casos escritos.
-- O aviso de notícias da fronteira ("Quantos homens há do outro lado") continua vindo a cada 2 meses, porque é aviso de estado.
-- O cofre: numa das partidas ficou em 250 coroas por meses seguidos (fev-abr e nov de 1429), com dívida subindo de 830 mil para 990 mil.
-- "30 Fevereiro": o calendário de 30 dias por mês aparece na tela (PR #4, meses com nomes próprios, segue aberto).
-- O cartão de reação fica por cima do conteúdo por 5 a 9 segundos e cobre o começo das telas quando se troca de aba.
-- Em nenhuma das duas partidas o reino inteiro se revoltou: houve uma crise de fome numa província só, em cada partida (útil para a thread da fome do 2º ano comparar).
-
-## O que foi testado
-`npm run typecheck`, `npm test` (todos passam), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
+## O que ainda não está bom
+- Depois de uns 3 anos, as petições acabam (o fim do 3º ano já fica mais vazio); um reinado mais longo precisa de mais casos escritos.
+- As notícias da fronteira ("Quantos homens há do outro lado") ainda vêm a cada 2 meses, por serem aviso de estado.
+- "30 Fevereiro": o calendário de 30 dias por mês aparece na tela (PR #4 segue aberto).
+- O cartão de reação fica 5 a 9 segundos por cima do começo das telas quando se troca de aba.
+- O teste dos ecos do jogador sovina passou a pedir "o dobro de troco que de favor" e "bem menos favor que o generoso" (era 3x): depois da main de 08/12 o sovina tem 20 trocos e 10 favores, e os favores vêm de acontecimentos cuja última opção é generosa, não de deixar gente esperando. Comentário no teste.
