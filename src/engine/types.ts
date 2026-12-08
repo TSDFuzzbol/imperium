@@ -221,6 +221,8 @@ export interface Motivo {
   bom: boolean;
   dia: number; // quando a causa aconteceu (no passado do soberano, o dia da coroação)
   fact?: string; // o Fio da causa
+  /** Quando quem fala é alguém que o mundo já conhece (um forasteiro): nome, papel e rosto dele, no lugar de um nome sorteado. */
+  quem?: { nome: string; fem: boolean; papel?: string; face?: Dispatch['face']; fo?: string };
 }
 
 /** O começo sorteado da partida (src/engine/systems/inicio.ts). */

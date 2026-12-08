@@ -57,6 +57,6 @@ Entradas: tesouro do mês, histórico do cofre, guarnições, dívida, revoltas.
 `tests/aperto.test.ts` (9 testes). Medição: `npx tsx tools/medir-cofre.ts parado|crises|saidas`.
 
 ## 10. Lacunas
-- A maior causa do cofre vazio num reino parado não é o tesouro: é a fome de 1428 virando revolta em quase todas as províncias no segundo ano (ver PENDENCIAS P16). Nenhuma saída do cofre resolve província que não paga imposto.
+- A maior causa do cofre vazio num reino parado não é o tesouro: é a fome de 1428 virando revolta em quase todas as províncias no segundo ano (ver PENDENCIAS P17). Nenhuma saída do cofre resolve província que não paga imposto.
 - O empréstimo de honra sempre vem da casa mais rica; a casa ainda não pede um cargo ou um favor político em troca.
 - Recomprar terras, reabrir a casa real e resgatar o porto antes do prazo ainda não existem.
