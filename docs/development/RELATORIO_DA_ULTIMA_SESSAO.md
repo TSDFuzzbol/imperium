@@ -1,28 +1,31 @@
 # Relatório da última sessão
 
-**08/12/2026 · Thread "Fazer os cargos agirem pelo rei"** · branch `claude/project-thread-toa1jl`
+**08/12/2026 · Thread "Testar uma partida inteira de 3 anos"** · branch `claude/project-thread-817b4u`
 
 ## Pedido do Tales
-O coordenador propôs seis ideias de imersão e o Tales respondeu "pode fazer todas". Esta sessão fez a primeira: **quem ocupa o cargo age pelo rei**. As outras estão em threads próprias.
+"sim" ao item 2 da lista do coordenador: jogar uma partida inteira (cerca de 3 anos) do começo ao fim, na tela do celular, com tudo o que entrou hoje (PRs 53 a 57), e listar o que ficou confuso, repetido, sem graça, quebrado ou feio. Bugs claros viram PR; decisões de design vão para o Tales. A fome do 2º ano é de outra thread.
 
-## O que já existia
-12 cargos (PR #52) com jeito escondido para o cargo, que mexia num número do mundo por mês. As ordens assinadas viajavam e valiam sozinhas, sem ninguém no meio (M3 do roteiro).
+## Como foi jogado
+Um robô-jogador (Playwright, 390×844, toque) jogou duas partidas inteiras, de março de 1427 a janeiro de 1430: a primeira antes dos PRs 53 a 55 e a segunda depois. Ele responde a toda audiência (às vezes dispensa), responde às crises, usa as tardes (disfarce, viagem, praça, cortejar, filhos), responde às conversas a sós e às cenas, lê a carta do mês e passa por todas as telas a cada 6 meses. Cerca de 800 audiências, 300 batidas de cena e 30 cartas por partida. Nenhum erro de console, nenhum NaN/undefined na tela, nenhuma rolagem lateral.
 
-## O que foi feito (direção CONFIRMADA pela Memória Mestra 5.3; detalhes PROPOSTA; spec em `docs/systems/execucao.md`)
-- Cada ordem é levada por quem ocupa o cargo do assunto: o tesoureiro leva impostos e soldo, o intendente o grão, o marechal as tropas, o confessor as doações, o primeiro-ministro as convocações. Cargo vago: um escrivão.
-- Quando a ordem chega, a pessoa pode cumprir, cumprir bem, atrasar, desviar, exagerar, puxar para os seus ou engavetar, conforme o jeito para o cargo, a estima pelo soberano e uma índole escondida (Otaviano tem mão leve, o Duque Vhalmar é duro, a Madre puxa para a Ordem, o Pardal é lento…).
-- Imersão: nada no botão. Em "Ordens a caminho" aparece só quem leva a ordem. O resultado chega pela Crônica, com Fio. Desvio só tem culpado quando há um mestre dos segredos que dê conta.
-- Punição dosada: atraso de 5 a 14 dias, desvio de um quinto, engavetar só com mágoa funda e o gasto volta ao cofre.
+## Bugs corrigidos neste PR (com teste em `tests/partida-de-teste.test.ts`)
+- Festa de São Brás, caçada do duque, baile e missa: recusados, voltavam em 60 dias (a festa de São Brás apareceu 12 vezes em 3 anos, a caçada "na primeira neve" em junho). Agora só voltam na próxima data (`again`).
+- Petições: a viúva podia se chamar Gaspar, e "Ilda Trigueiro" saía de barba e "Saiu magoado". O nome agora segue o papel, e o retrato e a reação sabem quando é mulher.
+- "Já pensou no casamento de a Brites" virou "da Brites" (contrações de/em/por/a com `{o filho}`).
+- A carta do escrivão dizia "Porque você me tirou de primeira-ministra": a lembrança do cargo agora fica na 3ª pessoa, como as outras.
+- Crise: dava para assinar "Isentar de impostos" sem fim (o robô assinou 449 vezes, e o cartão continuava dizendo "A coroa ainda não fez nada"). A mesma isenção não pode ser assinada de novo, e o cartão conta a ação na hora.
+- O aviso "Pausado: Carta do escrivão" cobria o texto da carta; não aparece mais quando a carta ou uma cena abre.
+- Textos que envelheciam mal: o enviado do rival "saúda o novo soberano" no 3º ano; a Madre dizia "Faz meses que o rei Teodoro morreu" todo ano.
+
+## O que ainda não está bom (para o Tales decidir)
+- Repetição no reinado longo (P19 em `PENDENCIAS.md`): a mesma petição com o mesmo texto em províncias diferentes, favores de quem gosta do rei com o mesmo texto a cada 3 meses, "A Casa Merrow está ofendida" todo mês por 2 anos, reações de gente sem nome quase sempre iguais.
+- O cofre: numa das partidas ficou em 250 coroas por meses seguidos (fev-abr e nov de 1429), com dívida subindo de 830 mil para 990 mil.
+- "30 Fevereiro": o calendário de 30 dias por mês aparece na tela (PR #4, meses com nomes próprios, segue aberto).
+- O cartão de reação fica por cima do conteúdo por 5 a 9 segundos e cobre o começo das telas quando se troca de aba.
+- Em nenhuma das duas partidas o reino inteiro se revoltou: houve uma crise de fome numa província só, em cada partida (útil para a thread da fome do 2º ano comparar).
 
 ## O que foi testado
-- `npm run typecheck`, `npm test` (248 passam; 10 novos em `tests/execucao.test.ts`), `npm run build`.
-- `node tools/audit.cjs` sem alertas, com uma captura nova da ordem a caminho (`18c-ordem-a-caminho`); `node tools/playtest.cjs` nas sementes 3, 7 e 19 sem erros.
-
-## O que ainda não está bom
-- A pessoa não resiste a uma ordem que contraria o que ela quer.
-- Não dá para escolher a quem encarregar uma ordem, nem dar ordem secreta.
-- Não dá para acusar ou prender quem desviou; só trocar a pessoa.
-- Com o marechal e o intendente vagos no começo, uma em cada quatro ordens de tropas e de grão atrasa. Pode parecer duro no início.
+`npm run typecheck`, `npm test` (todos passam), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
 
 ## Também em 08/12/2026 (thread "Viver o reino de dentro", PR #58)
 O Tales pediu para escolher se o herdeiro vai na viagem. Agora, com o herdeiro de 6 a 15 anos, aparece "O herdeiro vai junto?" antes do regente. Quem fica não vê a estrada. Detalhes das cenas e do jeito dos filhos em `docs/systems/cenas-de-fora.md` e `docs/systems/herdeiro.md`.
