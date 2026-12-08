@@ -1,4 +1,5 @@
 // Interface: só lê o mundo e emite decretos. Toda regra está no motor (src/engine).
+import { quemLeva } from '../engine/systems/execucao';
 import { deLinha } from '../data/rivais';
 import { GOOD_DATA, HOUSES, PROV_DATA, START_OFFSET, STRATUM_NAMES } from '../data/eldoria';
 import { clamp, dateOf, fmtDate, fmtMonth, monthIndex, quando } from '../engine/core';
@@ -394,7 +395,7 @@ function ordersBlock(w: World) {
   if (!open.length) return '';
   return `<section class="card"><h2>Ordens a caminho</h2><ul class="orders">${open.map((o) => {
     const tot = Math.max(1, o.arrives - o.issued), done = w.day - o.issued;
-    return `<li><span>${esc(o.label)}</span><span class="prog"><i style="width:${Math.min(100, (done / tot) * 100)}%"></i></span><small>chega em ${fmtDate(o.arrives, false)}</small></li>`;
+    return `<li><span>${esc(o.label)}</span><span class="prog"><i style="width:${Math.min(100, (done / tot) * 100)}%"></i></span><small>${(() => { const q = quemLeva(w, o); return q ? `${esc(q)} · ` : ''; })()}chega em ${fmtDate(o.arrives, false)}</small></li>`;
   }).join('')}</ul></section>`;
 }
 

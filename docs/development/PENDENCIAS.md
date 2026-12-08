@@ -99,3 +99,10 @@ O Tales pediu: "tenho que ter controle total sobre o castelo, quem está no cons
 - 10 perfis de gente nova que pede para servir (5 por partida) e o que a corte diz de cada candidato.
 - Mudança de comportamento: quem fala no "Conselho discute" agora sai dos cargos (até três vozes por assunto). No começo são os mesmos três de antes, então nada muda até o jogador trocar alguém. Teste mudado com motivo: `tests/conselho.test.ts` usa `estimaDe` (aceita qualquer pessoa) no lugar de `disposition` (só o elenco), porque um conselheiro agora pode ser forasteiro ou gente nova.
 - Pergunta aberta: o "que a corte diz" de cada candidato é sempre verdade. Dá para fazer a corte errar às vezes (informação imperfeita).
+
+## Quem cumpre as ordens (08/12/2026, direção CONFIRMADA; detalhes PROPOSTA)
+O Tales aprovou "quem ocupa o cargo age por você" ("pode fazer todas"). Entrou: cada ordem é levada por quem ocupa o cargo do assunto e pode sair do trilho (ver `docs/systems/execucao.md`). Inventado por Claude e esperando o ok:
+- A índole escondida de cada pessoa do elenco: Otaviano e Lisandro têm mão leve; o Duque Vhalmar é duro; Teseu, a Madre e a Dama Vaelmont puxam para os seus; o Pardal e o Bento são lentos; os outros são retos.
+- As chances (5%, 12% ou 30% de sair do trilho, pelo jeito), o desvio de um quinto, o atraso de 5 a 14 dias, engavetar só com mágoa funda (e o gasto volta).
+- Mudança de comportamento: com o marechal e o intendente vagos no começo, uma em cada quatro ordens de tropas e de grão atrasa; Otaviano desvia em cerca de 1 de cada 4 soldos. Se o Tales achar demais para o começo, é calibração.
+- Pergunta aberta: dar ao rei como acusar ou prender quem desviou, quando o mestre dos segredos acha o rastro.
