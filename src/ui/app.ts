@@ -12,7 +12,6 @@ import { markSession, recap, type RecapItem } from '../engine/systems/recap';
 import { disposition, memoLine } from '../engine/systems/elenco';
 import { porqueTexto, voltas } from '../engine/systems/ecos';
 import { porqueDoMotivo } from '../engine/systems/eventos';
-import { previa } from '../engine/systems/dilemas';
 import { tituloCarta } from '../engine/systems/carta';
 import { antessala, canReceive, WEEK_DAYS, weekDispatches } from '../engine/systems/triagem';
 import { ambicaoAtual } from '../engine/systems/ambicoes';
@@ -258,10 +257,7 @@ function dispatchCard(w: World, d: Dispatch) {
     const dis = !!busy || (o.decree.verb !== 'esperar' && !!validate(w, o.decree));
     const falta = o.decree.verb !== 'esperar' ? cost(w, o.decree) - w.treasury.coin : 0;
     const dica = falta > 0.5 ? ` <small class="falta">· faltam ${n0(falta)} coroas</small>` : '';
-    // quem ganha e quem perde com esta opção, antes de escolher (src/engine/systems/dilemas.ts)
-    const pv = previa(w, d, o);
-    const lados = pv.ganha.length || pv.perde.length ? `<span class="lados">${pv.ganha.length ? `<span class="ganha">▲ ${esc(pv.ganha.join(', '))}</span>` : ''}${pv.perde.length ? `<span class="perde">▼ ${esc(pv.perde.join(', '))}</span>` : ''}</span>` : '';
-    return `<button class="opt ${o.decree.verb === 'esperar' ? 'wait' : ''}" ${dis ? 'disabled' : ''} data-a="decree" data-d="${esc(d.id)}" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}${dica}${lados}</button>`;
+    return `<button class="opt ${o.decree.verb === 'esperar' ? 'wait' : ''}" ${dis ? 'disabled' : ''} data-a="decree" data-d="${esc(d.id)}" data-v='${esc(JSON.stringify(o.decree))}'>${esc(o.label)}${dica}</button>`;
   });
   // testes: só a chance em porcentagem; uma tentativa por audiência
   const checks = dispatchChecks(w, d).map((c) => {

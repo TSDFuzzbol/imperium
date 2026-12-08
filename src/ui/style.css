@@ -695,9 +695,6 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 @media (prefers-reduced-motion: reduce) { .papo-rosto .rc-antes { animation: none; opacity: 0; } .papo-rosto .rc-depois, .papo-rosto .rc-face { animation: none; } }
 
 /* dilemas: quem ganha e quem perde com cada opção */
-.opt .lados { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: .85rem; line-height: 1.3; }
-.opt .lados .ganha { color: #9fd08f; }
-.opt .lados .perde { color: #f0a0a0; }
 
 /* bandeirinhas do mapa: onde uma escolha voltou */
 .m-marca { pointer-events: none; transform-box: fill-box; }

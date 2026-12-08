@@ -2,17 +2,13 @@
 // Medido antes: dizer sim a tudo deixava todos os grupos satisfeitos por 5 anos. Agora todo sim tem alguém do outro lado:
 // - quando o soberano favorece um grupo, o rival desse grupo lembra (Liga x Ordem, Exército x Casa Rhovar, povo x casa da terra...);
 // - quando recusa, o rival gosta um pouco;
-// - cada opção mostra antes quem ganha e quem perde (a tela lê `previa`).
+// - nada disso aparece antes nas opções (Tales, 03/12/2026: "vira um jogo de estatistica e nao imersivo"); aparece depois, na reação, nos ecos e na carta.
 // A mágoa do rival tem teto, para a punição ficar dosada (regra do Tales).
 import { HOUSES, PROV_DATA } from '../../data/eldoria';
 import { PEOPLE_DATA } from '../../data/elenco';
-import { EVENTO } from '../../data/eventos';
-import { ECO } from '../../data/ecos';
-import { PEDIDOS } from '../../data/pedidos';
-import { DISPUTA } from '../../data/disputas';
 import { clamp, remember, quando } from '../core';
 import { PROVS } from '../types';
-import type { Dispatch, DispatchOption, GroupId, HouseId, OptionMemory, ProvId, World } from '../types';
+import type { Dispatch, GroupId, HouseId, OptionMemory, ProvId, World } from '../types';
 import { AO_RESPONDER, GESTURES } from './elenco';
 import { ecos, porqueTexto } from './ecos';
 import { chron, fact, fmtMonth } from '../core';
@@ -158,43 +154,3 @@ export const aoGrupo = (g: string) => {
 };
 /** Exército e povo são "ele"; Liga, Ordem e casas são "ela". */
 const dele = (g: string) => (g === 'exercito' || g.startsWith('povo:') ? 'dele' : 'dela');
-
-// ---------- prévia para a tela ----------
-export interface Previa { ganha: string[]; perde: string[] }
-/** Quem gosta e quem não gosta desta opção, antes de escolher. Só nomes; os números ficam nos Fios. */
-export function previa(w: World, d: Dispatch, o: DispatchOption): Previa {
-  const dp = previaDisputa(o);
-  if (dp) return dp;
-  const sobe = new Map<string, number>();
-  const add = (g: string, x: number) => { if (w.groups[g]) sobe.set(g, (sobe.get(g) ?? 0) + x); };
-  const g = grupoDoPedido(d);
-  const peso = o.mem?.weight ?? (o.decree.verb === 'esperar' ? -2 : 0);
-  if (g && Math.abs(peso) >= 1) add(g, peso);
-  if (g && Math.abs(peso) >= PESO_MIN) for (const r of rivaisDe(g)) add(r.g, peso > 0 ? -peso * PARTE_SIM : -peso * PARTE_NAO);
-  // o que a opção escrita já diz que faz com os grupos (acontecimentos, pedidos e ecos)
-  if (o.decree.verb === 'gesto') {
-    const parts = o.decree.gesture.split(':');
-    const tipo = parts[0], id = parts.slice(1, -1).join(':'), i = parts[parts.length - 1];
-    const prov = (d.target ?? d.prov) as ProvId | undefined;
-    const casa = prov && PROV_DATA[prov] ? `casa:${PROV_DATA[prov].house}` : '';
-    const grupos = tipo === 'evento' ? (i.startsWith('s') ? EVENTO[id]?.sinal?.options[+i.slice(1)] : EVENTO[id]?.options[+i])?.grupos
-      : tipo === 'eco' ? ECO[id]?.options[+i]?.grupos
-      : tipo === 'pedido' ? PEDIDOS.find((x) => x.id === id)?.options[+i]?.groups
-      : undefined;
-    for (const [gg, , p] of grupos ?? []) add(gg === 'casa' ? casa : gg, p);
-  }
-  const nomes = (xs: [string, number][]) => xs.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).map(([x]) => curto(x));
-  return { ganha: nomes([...sobe].filter(([, x]) => x >= 1)), perde: nomes([...sobe].filter(([, x]) => x <= -1)) };
-}
-/** Disputas e a hora de cumprir: quem ganha e quem perde está escrito em cada opção. */
-function previaDisputa(o: DispatchOption): Previa | null {
-  if (o.decree.verb !== 'gesto') return null;
-  const [tipo, id, l] = o.decree.gesture.split(':');
-  const x = DISPUTA[id];
-  if (!x || (tipo !== 'disputa' && tipo !== 'palavra')) return null;
-  const A = curto(x.a.g), B = curto(x.b.g);
-  if (l === 'a') return { ganha: [A], perde: [B] };
-  if (l === 'b') return { ganha: [B], perde: [A] };
-  return { ganha: [A, B], perde: [] };
-}
-const curto = (g: string) => groupName(g).replace(/^Povo de /, 'Povo de ').replace(/^Ordem da Fé$/, 'Ordem').replace(/^Liga Mercantil$/, 'Liga');
