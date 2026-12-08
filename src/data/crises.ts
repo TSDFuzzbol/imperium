@@ -75,3 +75,62 @@ export const CRISE_FALA: Record<CriseTipo, [string[], string[], string[]]> = {
     ['Não é mais guarnição, Majestade. É meia dúzia de fiéis e um portão aberto. A moral está em {n} de cem.', 'Os que ficaram vendem a armadura para comer. A moral está em {n} de cem.'],
   ],
 };
+
+// ---------- reação na hora (PROPOSTA de 08/12/2026) ----------
+// Quem fala pela crise reage logo que a coroa responde, como nas audiências. Só depois da escolha: nada aqui
+// aparece no botão. "{p}" é a província. O que vem entre parênteses no começo é gesto, não fala.
+
+/** O que a coroa fez pela crise, do jeito que quem fala por ela enxerga. */
+export type AcaoCrise = 'grao' | 'isentar' | 'importar' | 'tropas' | 'soldo' | 'visita' | 'praca';
+
+/** A primeira resposta da coroa a esta crise. */
+export const REACAO_CRISE: Record<AcaoCrise, string[]> = {
+  grao: [
+    '(fecha os olhos um instante) Sacas do celeiro real. Vou mandar avisar as panelas de {p}.',
+    'Grão de verdade, Majestade? Então hoje à noite alguém em {p} dorme de barriga cheia.',
+    '(conta nos dedos, perde a conta, ri) Vai dar para muita casa. Obrigado.',
+  ],
+  isentar: [
+    'Três meses sem o coletor na porta. Em {p}, isso é quase uma festa.',
+    '(solta o ar devagar) O que ia para o imposto vai para o pão. Vou dizer isso lá.',
+    'Ninguém em {p} vai acreditar até o coletor não aparecer. Mas eu acredito.',
+  ],
+  importar: [
+    'Navio com grão, Majestade? Vou ficar de olho no porto como quem espera filho.',
+    '(olha para a janela, para os lados do mar) Que o vento ajude. Obrigado por mandar buscar.',
+    'Grão de fora. Caro, eu sei. Mas fome sai mais caro.',
+  ],
+  tropas: [
+    '(fica sério) Soldados a caminho de {p}. A rua vai ficar quieta, pelo menos por uns dias.',
+    'Mais lanças em {p}. Vou avisar quem precisa saber.',
+    '(endireita os ombros) Entendido, Majestade. Vamos receber os homens.',
+  ],
+  soldo: [
+    'O soldo atrasado! Os homens vão contar as moedas duas vezes, só pelo gosto.',
+    '(bate no peito) Guarnição paga é guarnição de pé, Majestade.',
+    'Vou levar a notícia antes do baú. Eles merecem ouvir primeiro.',
+  ],
+  visita: [
+    'O senhor vem em pessoa? (alisa a roupa, sem perceber) Vou preparar {p} para receber.',
+    'Em {p} ninguém viu um soberano de perto em anos. Vão sair todos na estrada.',
+    '(arregala os olhos) Em pessoa, Majestade? Isso vale mais que muito decreto.',
+  ],
+  praca: [
+    'Na praça, Majestade, no meio do povo? (sorri de canto) Vão falar disso a semana inteira.',
+    '(olha pela janela, para a cidade) Gente que vê o soberano de perto reclama mais baixo.',
+  ],
+};
+
+/** A coroa já tinha ajudado nesta crise e ajuda de novo. */
+export const REACAO_CRISE_DE_NOVO = [
+  'Mais isso, Majestade? Vou dizer lá embaixo que a coroa não esqueceu de {p}.',
+  '(assente devagar) Não acabou ainda. Mas ajuda.',
+  'De novo a coroa. Em {p} já tem gente que acredita.',
+];
+
+/** A coroa ficou parada até a crise piorar, e só agora age: quem fala por ela estranha. */
+export const REACAO_CRISE_TARDE = [
+  '(demora a responder) Agora, Majestade? Bom. Antes tarde.',
+  'Eu já tinha deixado de esperar. (pigarreia) Obrigado, mesmo assim.',
+  '(olha bem para o senhor, como quem confere) {p} vai querer saber por que demorou.',
+];

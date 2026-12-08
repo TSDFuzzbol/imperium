@@ -22,6 +22,7 @@ A simulação já produzia fome, motins e guarnições desfeitas, mas isso só a
 - **Ações que contam:** distribuir grão, isentar ou taxar a província, importar grão (fome), pagar soldo e mandar tropas (desordem e guarnição), e a visita da agenda.
 - **Acabar:** com ação da coroa, +6 em quem falou e +5 no povo ("A coroa ajudou na hora ruim"). Sem ação, −2 nos dois. A crise encerrada fica 60 dias na tela.
 - **Na tela:** a pior crise aberta mostra o cartão (rosto, etapa, fala, respostas prontas com custo); as outras ficam numa linha que abre ao tocar. A visita gasta tardes.
+- **Reação na hora (08/12/2026, PROPOSTA):** quando a coroa responde a uma crise aberta (grão, isenção, importação, tropas, soldo, visita ou, na capital, a praça), quem fala por ela reage logo, no mesmo cartão das audiências (`reagirACrise`, falas em `REACAO_CRISE`). Primeira resposta: fala da ação e, se é do elenco, +2 de estima (menos com tropas). Respostas seguintes: fala de "de novo", sem estima. Se a coroa só agiu depois de deixar piorar: fala de quem estranha a demora (contido, ou surpreso se estava ressentido). Quem é da província (fora do elenco) reage sem barra de estima, e a tela diz que a província vai contar. Imposto conta para a crise, mas não faz ninguém reagir. A praça passou a contar como ação na crise da capital (o cartão já oferecia o botão, mas ele não contava).
 - Save: `World.crises` é opcional. Sem migração.
 
 ## Lacunas

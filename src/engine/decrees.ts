@@ -11,7 +11,8 @@ import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from
 import { canReceive, fillWeek, receive } from './systems/triagem';
 import { ACOES, agir } from './systems/agenda';
 import { seguiu } from './systems/conselho';
-import { fecharReacao } from './systems/reacao';
+import { estimaDoAlvo, fecharReacao } from './systems/reacao';
+import { reagirACrise } from './systems/crises';
 
 const dist: Record<string, number> = {};
 function shortest(a: ProvId, b: ProvId): number {
@@ -124,9 +125,11 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
     if (busy) return busy;
   }
   delete w.reacao; delete w.resposta; // a reação mostrada é sempre a desta ação
+  const antesAlvo = cardDisp ? estimaDoAlvo(w, cardDisp) : undefined; // quem tem estima fora do elenco (forasteiros)
   const r = issueInner(w, cmd);
   if (!r && cardDisp) receive(w, cardDisp);
-  if (r) delete w.resposta; else fecharReacao(w);
+  if (r) delete w.resposta; else fecharReacao(w, antesAlvo);
+  if (!r && !w.reacao && !card) reagirACrise(w, d); // respondeu a uma crise: quem fala por ela reage na hora
   return r;
 }
 
