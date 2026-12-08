@@ -30,6 +30,7 @@ import { rivalOf } from './karsk';
 import { lowerHumor, lowerHunger } from './people';
 import { groupName } from './politics';
 import { tramaAberta } from './tramas';
+import { BATIDAS_DA_LINHAGEM, linhagemValida, olhoDaLinhagem } from './linhagem';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const RISCO_MIN = 0.05, RISCO_MAX = 0.75; // a chance final de ser reconhecido fica entre estes limites
@@ -39,8 +40,8 @@ const FILHO_ESPERA = 20; // dias que a pergunta do herdeiro espera resposta ante
 const REPETE = 120; // dias antes de a mesma batida poder voltar
 const PONTE = 400, POBRE = 30, BOLSA = 30, PAO = 300, APREENSAO = 150; // coroas
 
-export type TipoCena = 'disfarce' | 'viagem' | 'filho';
-export type Ambiente = Lugar | 'estrada' | 'salao' | 'quarto';
+export type TipoCena = 'disfarce' | 'viagem' | 'filho' | 'marco' | 'casa';
+export type Ambiente = Lugar | 'estrada' | 'salao' | 'quarto' | 'trono' | 'biblioteca' | 'gabinete';
 
 export interface CenaFora {
   tipo: TipoCena;
@@ -69,17 +70,18 @@ export interface BatidaVista {
   opcoes: { id: string; nome: string; chance?: number; skill?: SkillId }[];
   feito?: { texto: string };
   ultimo: boolean;
+  fechar: string; // o texto do botão depois da última batida
 }
 
-type Contexto = { w: World; c: CenaFora };
-interface Opcao {
+export type Contexto = { w: World; c: CenaFora };
+export interface Opcao {
   id: string;
   nome: (x: Contexto) => string;
   quando?: (x: Contexto) => boolean;
   teste?: { skill: SkillId; dc: number };
   fazer: (x: Contexto, ok: boolean) => string;
 }
-interface Batida {
+export interface Batida {
   id: string;
   ambiente: (x: Contexto) => Ambiente;
   quando?: (x: Contexto) => boolean;
@@ -536,7 +538,7 @@ const CHEGADAS: Record<Lugar, Batida> = {
   quartel: chegada('quartel', (w) => `A cantina do quartel é barulho de colher em prato de lata. Mais um ${roupa(w)} não chama atenção, desde que coma calado.`, 'Entrar na fila do caldo com os soldados', 'Sentar no fim do banco, longe da luz', 'Ir dar uma mão na cozinha do quartel'),
   cozinhas: chegada('cozinhas', (w) => `Nas cozinhas do palácio, de madrugada, ninguém olha para quem chega de avental. Você está a vinte passos do seu próprio quarto, vestid${ela(w)} de ${roupa(w)}.`, 'Sentar à mesa grande e descascar batatas', 'Ficar perto da lareira, de costas', 'Pegar o pano e trabalhar como antigamente'),
 };
-const TODAS: Batida[] = [OUVIR, RECONHECIDO, BANQUETE, PERGUNTA, ...INCIDENTES, ...ESTRADA, ...PRACA, ...Object.values(CHEGADAS)];
+const TODAS: Batida[] = [OUVIR, RECONHECIDO, BANQUETE, PERGUNTA, ...INCIDENTES, ...ESTRADA, ...PRACA, ...Object.values(CHEGADAS), ...BATIDAS_DA_LINHAGEM];
 const POR_ID = new Map(TODAS.map((b) => [b.id, b]));
 const batida = (id: string) => POR_ID.get(id)!;
 
@@ -596,12 +598,13 @@ export function cenaAberta(w: World): BatidaVista | null {
   const b = batida(id);
   if (!b) return null;
   const tipo = x.c.tipo;
-  const eyebrow = tipo === 'disfarce' ? `Disfarçad${ela(w)} de ${roupa(w)}` : tipo === 'viagem' ? `A comitiva em ${nomeP(prov(x.c))}` : 'No corredor do castelo';
+  const eyebrow = tipo === 'disfarce' ? `Disfarçad${ela(w)} de ${roupa(w)}` : tipo === 'viagem' ? `A comitiva em ${nomeP(prov(x.c))}` : tipo === 'marco' || tipo === 'casa' ? olhoDaLinhagem(w, x.c) : 'No corredor do castelo';
   return {
     id, ambiente: b.ambiente(x), eyebrow, titulo: b.titulo(x), texto: b.texto(x),
     opcoes: opcoesDe(x, b).map((o) => ({ id: o.id, nome: o.nome(x), ...(o.teste ? { chance: chanceDe(w, o.teste), skill: o.teste.skill } : {}) })),
     ...(x.c.feito ? { feito: { texto: x.c.feito.texto } } : {}),
     ultimo: x.c.passo === x.c.batidas.length - 1 && !(tipo === 'disfarce' && id !== RECONHECIDO.id),
+    fechar: tipo === 'disfarce' || tipo === 'viagem' ? 'Voltar ao castelo' : 'Seguir',
   };
 }
 
@@ -665,6 +668,7 @@ export function cenasDiarias(w: World) {
   if (c.tipo === 'disfarce' && Math.floor(w.day / 7) !== Math.floor(c.desde / 7)) { c.fim = true; return; } // a semana virou: a noite acabou
   if (c.tipo === 'viagem' && (!w.viagem || w.viagem.voltou || w.day >= w.viagem.ate)) { c.fim = true; return; }
   if (c.tipo === 'filho' && (w.day - c.desde > FILHO_ESPERA || !filhoDe(w, c.alvo))) { c.fim = true; return; }
+  if ((c.tipo === 'marco' || c.tipo === 'casa') && !linhagemValida(w, c)) { c.fim = true; return; } // o filho ou o cônjuge não está mais aqui
   if (c.tipo === 'viagem' && w.day === c.abre && c.passo > 0) w.pauseRequest = w.pauseRequest ?? 'A viagem';
 }
 

@@ -10,6 +10,7 @@ import { rand, talkRng } from '../rng';
 import { chanceOf, SKILL_DATA, skillOf } from '../skills';
 import { SKILLS } from '../types';
 import type { CheckResult, GroupId, SkillId, World } from '../types';
+import type { CasasDoCasamento, Crescer } from './linhagem';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const CORTE_DC = 8;
@@ -52,6 +53,7 @@ export interface Familia {
   convalesce?: number; // até que dia o soberano se recupera de um parto difícil
   papos?: Partial<Record<PretId, number>>; // encontros com voz já vistos com cada pretendente (conversas, PROPOSTA)
   paposCasados?: number; // cenas de casados já vistas
+  casas?: CasasDoCasamento; // o dote, os pedidos da família, as desfeitas e quem ficou para trás (systems/linhagem.ts)
 }
 export interface Filho {
   id: string;
@@ -66,6 +68,7 @@ export interface Filho {
   vistos?: { dia: number; texto: string; eixo: 'mao' | 'lado' | 'palavra' | 'animo'; lado: number; perguntado?: boolean }[];
   perguntou?: number; // último dia em que perguntou sobre algo que viu
   marcou?: string[]; // traços já anunciados na crônica
+  crescer?: Crescer; // padrinho, preceptor, noivado, tarefa e os marcos já vividos (systems/linhagem.ts)
 }
 
 export function familiaDe(w: World): Familia {

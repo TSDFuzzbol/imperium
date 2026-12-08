@@ -117,3 +117,11 @@ O Tales aprovou "quem ocupa o cargo age por você" ("pode fazer todas"). Entrou:
 - As chances (5%, 12% ou 30% de sair do trilho, pelo jeito), o desvio de um quinto, o atraso de 5 a 14 dias, engavetar só com mágoa funda (e o gasto volta).
 - Mudança de comportamento: com o marechal e o intendente vagos no começo, uma em cada quatro ordens de tropas e de grão atrasa; Otaviano desvia em cerca de 1 de cada 4 soldos. Se o Tales achar demais para o começo, é calibração.
 - Pergunta aberta: dar ao rei como acusar ou prender quem desviou, quando o mestre dos segredos acha o rastro.
+
+## Casamento com peso e herdeiro que cresce (08/12/2026, ideia CONFIRMADA; detalhes PROPOSTA)
+O Tales aprovou ("pode fazer todas") a escolha do casamento mexer com as casas e o herdeiro crescer de verdade (ver `docs/systems/linhagem.md`). Inventado por Claude e esperando o ok:
+- Os dotes (3.000, 2.000 e 4.000 coroas), os 9 pedidos das famílias, as 3 desfeitas da corte e o casamento de quem ficou para trás com outra casa.
+- Os 7 marcos do herdeiro e as idades (0, 2, 4, 7, 9/12, 13, 16), com a primeira palavra contada pela ama no 1º ano.
+- Os 6 preceptores e o que cada um ensina; o padrinho e o noivado lembrados por muito tempo (some 3% por mês).
+- Mudança de comportamento: `tests/herdeiro.test.ts` (pergunta do herdeiro) passou a marcar os marcos da idade como já vividos, porque aos 8 anos o marco "diante da corte" abre antes da pergunta.
+- Pergunta aberta: o herdeiro prometido deveria casar de verdade aos 18 (e o casamento dele mexer com as casas de novo)?

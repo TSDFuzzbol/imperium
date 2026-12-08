@@ -19,6 +19,9 @@ O herdeiro tem personalidade, e ela se forma com o que vê o soberano fazer. O j
 - A partir de 3 pontos, o eixo vira frase no Quarto, e a primeira vez que o traço do herdeiro aparece vira Crônica ("A ama veio contar...").
 - Na sucessão, o traço mais forte do herdeiro faz grupos reagirem (por exemplo: perto do povo agrada o povo e desagrada as casas) e sobe um ponto numa habilidade ligada a ele.
 
+## 6. Fases da vida
+Padrinho, preceptor, noivado e tarefa empurram o jeito e a corte: ver `docs/systems/linhagem.md`.
+
 ## 8. Critérios de aceitação
 `tests/herdeiro.test.ts`.
 
