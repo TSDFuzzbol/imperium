@@ -1,31 +1,32 @@
 # Relatório da última sessão
 
-**08/12/2026 · Thread "Testar uma partida inteira de 3 anos"** · branch `claude/project-thread-817b4u`
+**08/12/2026 · Thread "Consertar a fome do 2º ano"** · branch `claude/project-thread-t28gnk`
 
 ## Pedido do Tales
-"sim" ao item 2 da lista do coordenador: jogar uma partida inteira (cerca de 3 anos) do começo ao fim, na tela do celular, com tudo o que entrou hoje (PRs 53 a 57), e listar o que ficou confuso, repetido, sem graça, quebrado ou feio. Bugs claros viram PR; decisões de design vão para o Tales. A fome do 2º ano é de outra thread.
+"sim" ao item 1 da lista do coordenador: consertar a fome do 2º ano. Quase o reino inteiro se revoltava de fome no 2º ano, mesmo respondendo às crises (P17, achado no aperto do cofre). A revolta deve vir só do que o rei fez ou deixou de fazer, com sinais antes, sem previsão nas opções, com punição dosada e saída.
 
-## Como foi jogado
-Um robô-jogador (Playwright, 390×844, toque) jogou duas partidas inteiras, de março de 1427 a janeiro de 1430: a primeira antes dos PRs 53 a 55 e a segunda depois. Ele responde a toda audiência (às vezes dispensa), responde às crises, usa as tardes (disfarce, viagem, praça, cortejar, filhos), responde às conversas a sós e às cenas, lê a carta do mês e passa por todas as telas a cada 6 meses. Cerca de 800 audiências, 300 batidas de cena e 30 cartas por partida. Nenhum erro de console, nenhum NaN/undefined na tela, nenhuma rolagem lateral.
+## O que estava errado (medido em 6 sementes)
+- Num ano normal o reino colhia menos do que comia (perdas nos celeiros e anos ruins mais fundos que os bons). Uma colheita de 80% esvaziava o grão de todas as províncias em julho do ano seguinte.
+- A revolta só olhava o humor, e a fome levava o humor a -100 em dois meses. Revolta corta 40% da colheita: a fome do ano seguinte vinha da própria revolta.
+- O luto pelos mortos de fome somava sem teto.
+- Pior mês somado nas 6 sementes: 26 províncias em revolta parado, 27 respondendo a toda crise.
 
-## Bugs corrigidos neste PR (com teste em `tests/partida-de-teste.test.ts`)
-- Festa de São Brás, caçada do duque, baile e missa: recusados, voltavam em 60 dias (a festa de São Brás apareceu 12 vezes em 3 anos, a caçada "na primeira neve" em junho). Agora só voltam na próxima data (`again`).
-- Petições: a viúva podia se chamar Gaspar, e "Ilda Trigueiro" saía de barba e "Saiu magoado". O nome agora segue o papel, e o retrato e a reação sabem quando é mulher.
-- "Já pensou no casamento de a Brites" virou "da Brites" (contrações de/em/por/a com `{o filho}`).
-- A carta do escrivão dizia "Porque você me tirou de primeira-ministra": a lembrança do cargo agora fica na 3ª pessoa, como as outras.
-- Crise: dava para assinar "Isentar de impostos" sem fim (o robô assinou 449 vezes, e o cartão continuava dizendo "A coroa ainda não fez nada"). A mesma isenção não pode ser assinada de novo, e o cartão conta a ação na hora.
-- O aviso "Pausado: Carta do escrivão" cobria o texto da carta; não aparece mais quando a carta ou uma cena abre.
-- Textos que envelheciam mal: o enviado do rival "saúda o novo soberano" no 3º ano; a Madre dizia "Faz meses que o rei Teodoro morreu" todo ano.
-
-## O que ainda não está bom (para o Tales decidir)
-- Repetição no reinado longo (P19 em `PENDENCIAS.md`): a mesma petição com o mesmo texto em províncias diferentes, favores de quem gosta do rei com o mesmo texto a cada 3 meses, "A Casa Merrow está ofendida" todo mês por 2 anos, reações de gente sem nome quase sempre iguais.
-- O cofre: numa das partidas ficou em 250 coroas por meses seguidos (fev-abr e nov de 1429), com dívida subindo de 830 mil para 990 mil.
-- "30 Fevereiro": o calendário de 30 dias por mês aparece na tela (PR #4, meses com nomes próprios, segue aberto).
-- O cartão de reação fica por cima do conteúdo por 5 a 9 segundos e cobre o começo das telas quando se troca de aba.
-- Em nenhuma das duas partidas o reino inteiro se revoltou: houve uma crise de fome numa província só, em cada partida (útil para a thread da fome do 2º ano comparar).
+## O que foi feito (pedido CONFIRMADO; números e textos PROPOSTA)
+- `docs/systems/fome.md`, ADR-0019.
+- Colheita 15% maior em todo o reino (`RENDIMENTO` em `economy.ts`).
+- O humor guarda a parte que vem da miséria (`Province.miseria`). Fome leva a motins; para virar revolta, a conta do rei (o humor sem a miséria) precisa estar em -45 ou menos, a não ser que a coroa tenha largado a crise de fome ou desordem da província por 60 dias (`abandono()` em `crises.ts`). Saída: quando a coroa volta a agir, a revolta esfria para motins.
+- O Fio da ordem da província diz se a fome está pesando contra o rei ou não, e a Crônica da revolta por abandono diz "o rei os deixou sozinhos".
+- Luto com teto de -25.
+- O primeiro sinal: quando o grão passa de 1,6 coroa a saca antes da colheita e ainda ninguém passa fome, quem fala pela fome da província vem dizer que "não chega até a colheita". Uma por vez, opções sem previsão.
+- Ferramentas de medição: `tools/medir-fome.ts` (parado, crises, atento; `detalhe` mostra a causa de cada revolta), `tools/balanco-grao.ts` (grão do reino mês a mês), `tools/por-que-humor.ts` (de que é feito o humor de cada província).
 
 ## O que foi testado
-`npm run typecheck`, `npm test` (todos passam), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
+- `npm run typecheck`, `npm test` (302 passam depois de juntar a main, 8 novos em `tests/fome.test.ts`), `npm run build`.
+- `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
+- Depois: pior mês somado 11 parado, 8 respondendo a cada etapa, 6 respondendo a cada 60 dias. As revoltas que sobram são de uma província, curtas, e vêm de agitadores, sermões, casas nobres, saques do rival e repressão.
+- Teste mudado com motivo: `tests/filhos.test.ts` agora põe 5.000 coroas no cofre antes de pagar o médico do parto, porque o cofre daquela semente mudou com a colheita maior e o teste é sobre o preço do parto, não sobre o cofre.
 
-## Também em 08/12/2026 (thread "Viver o reino de dentro", PR #58)
-O Tales pediu para escolher se o herdeiro vai na viagem. Agora, com o herdeiro de 6 a 15 anos, aparece "O herdeiro vai junto?" antes do regente. Quem fica não vê a estrada. Detalhes das cenas e do jeito dos filhos em `docs/systems/cenas-de-fora.md` e `docs/systems/herdeiro.md`.
+## O que ainda não está bom
+- O cartão do pão caro não foi visto na tela (não há atalho para chegar a ele no build); usa o mesmo desenho dos outros cartões.
+- O celeiro real (6 mil sacas) e a importação (10 mil) são pequenos perto do que o reino come (230 mil por mês). Contra fome grande, responder vale mais pelo gesto do que pelo grão.
+- Agitadores e sermões ainda levam Valtheris e Altamar a revoltas curtas no 2º ano de quem não cuida da Ordem e das casas.
