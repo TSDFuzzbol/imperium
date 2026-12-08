@@ -1,5 +1,5 @@
 // Relatórios (o que o soberano sabe, com atraso e erro) e despachos (quem pede audiência).
-import { falaPeloTesouro, ocupante } from './systems/cargos';
+import { ocupante } from './systems/cargos';
 import { deLinha } from '../data/rivais';
 import { HOUSES, PROV_DATA } from '../data/eldoria';
 import { PEOPLE_DATA } from '../data/elenco';
@@ -27,6 +27,7 @@ import { peticaoSpecs } from './systems/peticoes';
 import { RIVAL_PRECOS, rivalOf, stageOf, tributoPreco } from './systems/karsk';
 import { AMBICOES, AMBICAO_IDS } from './systems/ambicoes';
 import { aconselhar } from './systems/conselho';
+import { apertoDispatches } from './systems/aperto';
 
 export function makeReports(w: World) {
   const o = w.sovereign.oficio;
@@ -265,18 +266,7 @@ export function makeDispatches(w: World) {
     ],
   });
 
-  const T = w.treasury;
-  if (T.coin < T.lastExpense * 0.6 && T.lastExpense > 0) add('tesouro', {
-    ...falaPeloTesouro(w), urgent: false, fact: latest(w, 'tesouro'),
-    title: 'O cofre está baixo',
-    text: `"Restam ${fmt(T.coin)} coroas. No mês passado entraram ${fmt(T.lastIncome)} e saíram ${fmt(T.lastExpense)}. Ou cobramos mais, ou devemos mais."`,
-    options: [
-      { label: 'Imposto de 10% no reino', decree: { verb: 'taxar', prov: 'reino', rate: 0.1 }, mem: { label: 'Você seguiu o conselho do imposto', weight: 4 } },
-      ...(w.liga.offer ? [{ label: 'Aceitar o crédito da Liga', decree: { verb: 'credito_liga' as const, accept: true }, mem: { label: 'Você aceitou o crédito que eu defendia', weight: 6 } }] : []),
-      ...(knows(w, SECRET_OTAVIANO) && falaPeloTesouro(w).person === 'otaviano' ? [{ label: 'Cobrar dele as dívidas com a Liga', decree: { verb: 'gesto' as const, dispatch: '', gesture: 'otaviano:cobrar' } }] : []),
-      { ...wait, mem: { label: 'Você ignorou o alerta do cofre', weight: -2 } },
-    ],
-  });
+  apertoDispatches(w, add); // o cofre apertado: tesoureiro, credores e a casa que emprestou (src/engine/systems/aperto.ts)
 
   for (const h of Object.values(HOUSES)) {
     const g = w.groups[`casa:${h.id}`];

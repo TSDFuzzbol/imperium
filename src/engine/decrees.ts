@@ -7,12 +7,14 @@ import type { Command, Decree, Dispatch, HouseId, Order, ProvId, World } from '.
 import { groupName } from './systems/politics';
 import { fmt } from './systems/economy';
 import { runCheck } from './skills';
+import { creditoNoAperto, impostoNoAperto } from './systems/aperto';
 import { exemploDoDecreto } from './systems/herdeiro';
 import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from './systems/elenco';
 import { canReceive, fillWeek, receive } from './systems/triagem';
 import { ACOES, agir } from './systems/agenda';
 import { seguiu } from './systems/conselho';
 import { fecharReacao } from './systems/reacao';
+import { depois, encarregar, engavetar, executar, type Execucao } from './systems/execucao';
 
 const dist: Record<string, number> = {};
 function shortest(a: ProvId, b: ProvId): number {
@@ -201,11 +203,14 @@ function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
   w.treasury.coin -= c;
   if (d.verb === 'distribuir_grao') w.granary -= d.qty;
   if (d.verb === 'enviar_tropas') w.provinces[d.from].garrison.soldiers -= d.qty;
-  if (d.verb === 'credito_liga') { applyDecree(w, d); markAnswered(w, d); return null; }
+  if (d.verb === 'credito_liga') { if (d.accept) creditoNoAperto(w); applyDecree(w, d); markAnswered(w, d); return null; }
+  if (d.verb === 'taxar' && d.rate > (d.prov === 'reino' ? Math.min(...PROVS.map((p) => w.provinces[p].taxRate)) : w.provinces[d.prov].taxRate) + 0.004) impostoNoAperto(w);
   const to = target(d);
   const from = d.verb === 'enviar_tropas' ? d.from : 'valtheris';
   const days = travelDays(from, to) + (d.verb === 'importar_grao' ? 18 : 0) + (d.verb === 'comprar_grao' ? travelDays(to, 'valtheris') : 0);
   const o: Order = { id: nextId(w, 'o'), issued: w.day, arrives: w.day + days, target: to, decree: d, label: describe(d), done: false };
+  const exec = encarregar(w, d, c);
+  if (exec) o.exec = exec;
   w.orders.push(o);
   markAnswered(w, d);
   chron(w, { kind: 'decreto', weight: 1, title: 'Decreto assinado', text: `${describe(d)}.${cmd.text ? ` Nas palavras do soberano: "${cmd.text}".` : ''} A ordem chega ao destino em ${days} ${days === 1 ? 'dia' : 'dias'} (${fmtDate(o.arrives, false)}).` });
@@ -234,14 +239,22 @@ function answeredWith(w: World, disp: Dispatch, i: number) {
 export function processOrders(w: World) {
   for (const o of w.orders) {
     if (o.done || o.arrives > w.day) continue;
+    // quem leva a ordem decide o que ela vira (src/engine/systems/execucao.ts)
+    const r = executar(w, o);
+    if (r === 'adiada') continue;
     o.done = true;
-    applyDecree(w, o.decree, o);
+    if (r.tipo === 'engavetou') { engavetar(w, o); continue; }
+    applyDecree(w, o.decree, o, r);
+    depois(w, o, r);
   }
   w.orders = w.orders.filter((o) => !o.done || w.day - o.arrives < 3);
 }
 
-function applyDecree(w: World, d: Decree, o?: Order) {
+function applyDecree(w: World, d: Decree, o?: Order, ex?: Execucao) {
   const mi = monthIndex(w.day);
+  // o jeito de quem levou a ordem: quanto chega (fator) e quanto pesa na memória de quem recebe
+  const fator = ex?.fator ?? 1;
+  const peso = (x: number) => (x > 0 ? x * (ex?.grato ?? 1) : x * (ex?.raiva ?? 1));
   const src = o ? `decreto de ${fmtDate(o.issued, false)}` : 'decreto';
   switch (d.verb) {
     case 'taxar': {
@@ -252,8 +265,8 @@ function applyDecree(w: World, d: Decree, o?: Order) {
         p.taxRate = d.rate;
         const f = fact(w, `decreto:taxar:${id}`, `Imposto de ${PROV_DATA[id].name} mudou para ${Math.round(d.rate * 100)}%`, [{ label: `Era ${Math.round((d.rate - delta) * 100)}%`, amount: delta }], { source: src });
         if (Math.abs(delta) > 0.004) {
-          remember(p.grievances, { id: 'imposto', label: delta > 0 ? 'O rei aumentou o imposto' : 'O rei baixou o imposto', weight: -delta * 160, decay: 0.08, strata: ['camponeses', 'artesaos', 'mercadores'], fact: f });
-          remember(w.groups[`casa:${PROV_DATA[id].house}`].memory, { id: 'imposto', label: delta > 0 ? 'Mais imposto em nossas terras' : 'Menos imposto em nossas terras', weight: -delta * 90, decay: 0.06, strata: [], fact: f });
+          remember(p.grievances, { id: 'imposto', label: delta > 0 ? 'O rei aumentou o imposto' : 'O rei baixou o imposto', weight: peso(-delta * 160), decay: 0.08, strata: ['camponeses', 'artesaos', 'mercadores'], fact: f });
+          remember(w.groups[`casa:${PROV_DATA[id].house}`].memory, { id: 'imposto', label: delta > 0 ? 'Mais imposto em nossas terras' : 'Menos imposto em nossas terras', weight: peso(-delta * 90), decay: 0.06, strata: [], fact: f });
         }
       }
       break;
@@ -262,7 +275,7 @@ function applyDecree(w: World, d: Decree, o?: Order) {
       const p = w.provinces[d.prov];
       p.exemptUntilMonth = mi + d.months - 1;
       const f = fact(w, `decreto:isentar:${d.prov}`, `${PROV_DATA[d.prov].name} isenta de impostos`, [{ label: `${d.months} meses` }], { source: src });
-      remember(p.grievances, { id: 'isencao', label: 'O rei nos isentou', weight: 10, decay: 0.06, strata: ['camponeses', 'artesaos', 'mercadores'], fact: f });
+      remember(p.grievances, { id: 'isencao', label: 'O rei nos isentou', weight: peso(10), decay: 0.06, strata: ['camponeses', 'artesaos', 'mercadores'], fact: f });
       break;
     }
     case 'tarifa': {
@@ -279,7 +292,7 @@ function applyDecree(w: World, d: Decree, o?: Order) {
       const p = w.provinces[d.prov];
       const got = Math.min(d.qty, p.stock.grao * 0.5);
       p.stock.grao -= got;
-      w.granary += got;
+      w.granary += got * fator;
       const refund = (d.qty - got) * p.price.grao * 1.05;
       w.treasury.coin += refund;
       fact(w, `decreto:comprar:${d.prov}`, `Coroa comprou ${fmt(got)} sacas em ${PROV_DATA[d.prov].name}`, [{ label: 'Retirado do mercado local', amount: -got }], { source: src });
@@ -287,37 +300,38 @@ function applyDecree(w: World, d: Decree, o?: Order) {
       break;
     }
     case 'importar_grao': {
-      w.granary += d.qty;
-      fact(w, 'decreto:importar', `Chegaram ${fmt(d.qty)} sacas importadas`, [], { source: src });
-      chron(w, { kind: 'economia', weight: 1, title: 'Navios de grão em Altamar', text: `${fmt(d.qty)} sacas compradas fora do reino chegaram ao celeiro real.` });
+      w.granary += d.qty * fator;
+      fact(w, 'decreto:importar', `Chegaram ${fmt(d.qty * fator)} sacas importadas`, [], { source: src });
+      chron(w, { kind: 'economia', weight: 1, title: 'Navios de grão em Altamar', text: `${fmt(d.qty * fator)} sacas compradas fora do reino chegaram ao celeiro real.` });
       break;
     }
     case 'distribuir_grao': {
       const p = w.provinces[d.prov];
-      p.relief += d.qty;
-      const f = fact(w, `alivio:${d.prov}`, `Grão da Coroa distribuído em ${PROV_DATA[d.prov].name}`, [{ label: 'Sacas do celeiro real', amount: d.qty }], { source: src });
-      remember(p.grievances, { id: 'pao', label: 'O pão do rei', weight: Math.min(18, d.qty / 1200), decay: 0.07, strata: ['camponeses', 'artesaos'], fact: f });
-      remember(w.groups.igreja.memory, { id: 'caridade', label: 'A caridade do trono', weight: Math.min(6, d.qty / 4000), decay: 0.08, strata: [], fact: f });
+      const chega = d.qty * fator;
+      p.relief += chega;
+      const f = fact(w, `alivio:${d.prov}`, `Grão da Coroa distribuído em ${PROV_DATA[d.prov].name}`, [{ label: 'Sacas do celeiro real', amount: chega }], { source: src });
+      remember(p.grievances, { id: 'pao', label: 'O pão do rei', weight: peso(Math.min(18, chega / 1200)), decay: 0.07, strata: ['camponeses', 'artesaos'], fact: f });
+      remember(w.groups.igreja.memory, { id: 'caridade', label: 'A caridade do trono', weight: peso(Math.min(6, chega / 4000)), decay: 0.08, strata: [], fact: f });
       if (d.prov === 'veyra') remember(w.groups['casa:deveyr'].memory, { id: 'graodado', label: 'Grão de graça derruba nosso preço', weight: -3, decay: 0.1, strata: [], fact: f });
-      chron(w, { kind: 'decreto', prov: d.prov, weight: 2, fact: f, title: `O pão do rei em ${PROV_DATA[d.prov].name}`, text: `Carroças do celeiro real chegaram a ${PROV_DATA[d.prov].name} com ${fmt(d.qty)} sacas. As filas começaram antes do amanhecer.` });
+      chron(w, { kind: 'decreto', prov: d.prov, weight: 2, fact: f, title: `O pão do rei em ${PROV_DATA[d.prov].name}`, text: `Carroças do celeiro real chegaram a ${PROV_DATA[d.prov].name} com ${fmt(chega)} sacas. As filas começaram antes do amanhecer.` });
       break;
     }
     case 'pagar_soldo': {
       const g = w.provinces[d.prov].garrison;
-      const paid = g.arrears * d.share;
+      const paid = g.arrears * d.share * fator; // o que não chega (desvio) continua devido
       g.arrears -= paid;
       const due = g.soldiers * WAGE;
       g.monthsUnpaid = due > 0 ? Math.round((g.arrears / due) * 10) / 10 : 0;
-      g.morale = clamp(g.morale + 0.12 * d.share, 0, 1);
+      g.morale = clamp(g.morale + 0.12 * d.share * fator, 0, 1);
       const f = fact(w, `decreto:soldo:${d.prov}`, `Soldo atrasado pago em ${PROV_DATA[d.prov].name}`, [{ label: 'Coroas entregues', amount: paid }], { source: src });
-      remember(w.groups.exercito.memory, { id: `soldo:${d.prov}`, label: 'O soberano pagou o que devia', weight: 6 * d.share, decay: 0.06, strata: [], fact: f });
-      if (d.prov === 'rhovan') remember(w.groups['casa:rhovar'].memory, { id: 'soldo', label: 'A Coroa pagou Rhovan', weight: 5 * d.share, decay: 0.05, strata: [], fact: f });
+      remember(w.groups.exercito.memory, { id: `soldo:${d.prov}`, label: 'O soberano pagou o que devia', weight: peso(6 * d.share),  decay: 0.06, strata: [], fact: f });
+      if (d.prov === 'rhovan') remember(w.groups['casa:rhovar'].memory, { id: 'soldo', label: 'A Coroa pagou Rhovan', weight: peso(5 * d.share), decay: 0.05, strata: [], fact: f });
       chron(w, { kind: 'guerra', prov: d.prov, weight: 2, fact: f, title: `Prata chega a ${PROV_DATA[d.prov].name}`, text: `A carroça do tesouro entregou ${fmt(paid)} coroas de soldo atrasado. Os soldados contaram as moedas duas vezes.` });
       break;
     }
     case 'enviar_tropas': {
       const p = w.provinces[d.to];
-      p.garrison.soldiers += d.qty;
+      p.garrison.soldiers += Math.round(d.qty * fator);
       if (p.unrest === 'revolta' || p.unrest === 'motins') {
         const pop = p.strata.camponeses.pop + p.strata.artesaos.pop;
         if (p.garrison.soldiers >= pop * 0.003) {
@@ -354,9 +368,10 @@ function applyDecree(w: World, d: Decree, o?: Order) {
       break;
     }
     case 'doar_igreja': {
-      const f = fact(w, 'decreto:doacao', `Doação de ${fmt(d.amount)} coroas à Ordem da Fé`, [], { source: src });
-      remember(w.groups.igreja.memory, { id: 'doacao', label: 'Doações do trono', weight: Math.min(20, d.amount / 1500), decay: 0.05, strata: [], fact: f });
-      w.groups.igreja.wealth += d.amount;
+      const chega = d.amount * fator;
+      const f = fact(w, 'decreto:doacao', `Doação de ${fmt(chega)} coroas à Ordem da Fé`, [], { source: src });
+      remember(w.groups.igreja.memory, { id: 'doacao', label: 'Doações do trono', weight: peso(Math.min(20, chega / 1500)), decay: 0.05, strata: [], fact: f });
+      w.groups.igreja.wealth += chega;
       break;
     }
     case 'convocar_casa': {
@@ -365,7 +380,7 @@ function applyDecree(w: World, d: Decree, o?: Order) {
       const f = fact(w, `convocacao:${d.house}`, `Convocação da ${name}`, [{ label: 'Aceitação da casa', amount: g.acceptance, ref: latest(w, `grupo:${g.id}`) }], { source: src });
       if (g.acceptance > -32 && g.rung < 4) {
         g.present = true; g.rung = Math.min(g.rung, 1) as 0 | 1;
-        remember(g.memory, { id: 'convocada', label: 'Foi chamada com honra', weight: 3, decay: 0.1, strata: [], fact: f });
+        remember(g.memory, { id: 'convocada', label: 'Foi chamada com honra', weight: peso(3), decay: 0.1, strata: [], fact: f });
         if (d.house === 'rhovar') lembrar(w, 'vhalmar', { id: 'convocado', label: 'Você chamou a casa com honra', weight: 4 });
         chron(w, { kind: 'politica', weight: 2, fact: f, title: `${name} atende ao chamado`, text: `A ${name} mandou um representante a Valtheris. Ele se curvou, devagar.` });
       } else {

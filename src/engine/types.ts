@@ -11,7 +11,8 @@ import type { Carta } from './systems/carta';
 import type { Palavra } from './systems/disputas';
 import type { Conselho, ConselhoState } from './systems/conselho';
 import type { Reacao, RespostaPendente } from './systems/reacao';
-import type { CargosState } from './systems/cargos';
+import type { CargoId, CargosState } from './systems/cargos';
+import type { Aperto } from './systems/aperto';
 import type { CenaFora } from './systems/cenas';
 
 export const GOODS = ['grao', 'sal', 'la', 'tecido', 'ferro', 'madeira'] as const;
@@ -138,6 +139,8 @@ export interface Order {
   decree: Decree;
   label: string;
   done: boolean;
+  /** Quem leva a ordem (src/engine/systems/execucao.ts): o cargo e quem o ocupava na assinatura ('' = vago). */
+  exec?: { cargo: CargoId; quem: string; custo?: number; atrasou?: true };
 }
 
 export type Decree =
@@ -360,6 +363,8 @@ export interface World {
   crises?: Crise[];
   /** Crises na primeira etapa há só um mês (viram crise se durarem mais um). */
   crisesQuase?: string[];
+  /** O aperto do cofre: avisos, saídas tomadas e medidas que alguém tomou pelo soberano (campo opcional). */
+  aperto?: Aperto;
   /** O Conselho: decisões esperando veredito e o placar de acertos (campo opcional). */
   conselho?: ConselhoState;
   /** O que aconteceu na última ação da agenda, para a tela mostrar. */
@@ -399,6 +404,7 @@ export interface World {
   /** Cargos do Conselho Real e da casa do rei: quem ocupa, desde quando e a gente nova que pede para servir (campo opcional: saves antigos ganham na primeira vez). */
   cargos?: CargosState;
   rngCargos?: RngState; // sorteios da gente nova (criado na primeira vez)
+  rngOrdens?: RngState; // sorteios de quem cumpre as ordens (criado na primeira vez)
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };
 }

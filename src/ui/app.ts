@@ -1,4 +1,5 @@
 // Interface: só lê o mundo e emite decretos. Toda regra está no motor (src/engine).
+import { quemLeva } from '../engine/systems/execucao';
 import { deLinha } from '../data/rivais';
 import { GOOD_DATA, HOUSES, PROV_DATA, START_OFFSET, STRATUM_NAMES } from '../data/eldoria';
 import { clamp, dateOf, fmtDate, fmtMonth, monthIndex, quando } from '../engine/core';
@@ -163,7 +164,7 @@ function renderHeader() {
   const reign = w.day - (w.legado?.inicio ?? 0) + 1; // o dia do reinado atual, não da partida
   h.innerHTML = `
     <button class="hdr-who" data-a="view" data-v="quarto">${pixelPortrait(sovFace(w), 1.5, 'cabeca', esc(title(w)))}<span><b>${esc(title(w))}</b><small>dia ${reign} do reinado</small></span></button>
-    <div class="hdr-date"><span class="dd">${d.dom}</span><span class="mm">${fmtMonth(w.day)}</span><button class="help-b" data-a="help" aria-label="Como jogar">?</button></div>
+    <div class="hdr-date"><span class="dd">${d.dom}</span><span class="mm">${fmtMonth(w.day).replace(/ de (\d+)$/, '<small>$1</small>')}</span><button class="help-b" data-a="help" aria-label="Como jogar">?</button></div>
     <div class="speed" role="group" aria-label="Velocidade">
       ${['❚❚', '▶', '▶▶', '▶▶▶'].map((t, i) => `<button class="${S.speed === i ? 'on' : ''}" data-a="speed" data-v="${i}" aria-label="${['Pausar', 'Normal', 'Rápido', 'Muito rápido'][i]}">${t}</button>`).join('')}
     </div>
@@ -408,7 +409,7 @@ function ordersBlock(w: World) {
   if (!open.length) return '';
   return `<section class="card"><h2>Ordens a caminho</h2><ul class="orders">${open.map((o) => {
     const tot = Math.max(1, o.arrives - o.issued), done = w.day - o.issued;
-    return `<li><span>${esc(o.label)}</span><span class="prog"><i style="width:${Math.min(100, (done / tot) * 100)}%"></i></span><small>chega em ${fmtDate(o.arrives, false)}</small></li>`;
+    return `<li><span>${esc(o.label)}</span><span class="prog"><i style="width:${Math.min(100, (done / tot) * 100)}%"></i></span><small>${(() => { const q = quemLeva(w, o); return q ? `${esc(q)} · ` : ''; })()}chega em ${fmtDate(o.arrives, false)}</small></li>`;
   }).join('')}</ul></section>`;
 }
 

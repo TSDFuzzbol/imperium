@@ -47,6 +47,6 @@
 
 ## Lacunas
 - Ainda não dá para criar, extinguir ou renomear cargos (M2 completo).
-- Ordens ainda não são executadas por quem ocupa o cargo (M3): o marechal não atrasa nem distorce decretos.
+- Quem ocupa o cargo leva as ordens daquele assunto e pode cumprir, atrasar, desviar, exagerar ou engavetar: ver `docs/systems/execucao.md` (08/12/2026).
 - Os conselheiros não pedem audiência pelo cargo (um marechal novo não vem falar da fronteira por ser marechal).
 - Ulric e Isaura continuam aparecendo nos pedidos de Rhovan e de Veyra mesmo depois de virem para a capital.
