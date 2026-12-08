@@ -8,6 +8,9 @@
 import type { GroupId, Motivo, PersonId, ProvId, World } from '../engine/types';
 import type { Evento, Opcao, Efeito } from './eventos';
 
+/** O segundo capítulo do passado do soberano (src/data/eventos-passado.ts): cada resposta leva a um caminho, 4 a 8 meses depois (PROPOSTA). */
+const cap2 = (id: string): Efeito => ({ segue: { id, dias: [120, 240] } });
+
 const nada = (label: string, extra: Efeito = {}): Opcao => ({ label, ...extra });
 const diaDe = (w: World, f?: string) => (f ? w.facts[f]?.day : undefined) ?? w.day;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -31,9 +34,10 @@ function doGrupo(grupo: GroupId | ((w: World) => GroupId[]), id: string, minimo:
     return null;
   };
 }
-/** Alguém do elenco com estima alta ou baixa: o motivo é a lembrança que mais pesa nela. */
-function daPessoa(id: PersonId, minimo: number) {
+/** Alguém do elenco com estima alta ou baixa: o motivo é a lembrança que mais pesa nela. Quem foi embora da corte não conta. */
+export function daPessoa(id: PersonId, minimo: number) {
   return (w: World): Motivo | null => {
+    if (w.people[id]?.known.includes('partiu')) return null;
     const mem = w.people[id]?.memory ?? [];
     const total = mem.reduce((a, m) => a + m.weight, 0);
     if (minimo < 0 ? total > minimo : total < minimo) return null;
@@ -43,6 +47,10 @@ function daPessoa(id: PersonId, minimo: number) {
     return { texto, tipo: 'escolha', bom: minimo > 0, dia: m.day, fact: m.fact };
   };
 }
+/** A pessoa ocupa um cargo e mora no castelo agora (src/engine/systems/cargos.ts): não está mais na terra dela. */
+export const emCargo = (w: World, id: string) => Object.values(w.cargos?.ocup ?? {}).includes(id);
+/** Só na terra da pessoa, e só enquanto ela está lá. */
+export const naTerra = (id: PersonId, prov: ProvId) => (w: World, p: ProvId) => p === prov && !emCargo(w, id);
 const casasPresentes = (w: World) => (Object.keys(w.groups) as GroupId[]).filter((g) => g.startsWith('casa:') && w.groups[g].present);
 const fronteira = (w: World, p: ProvId) => p === ({ karsk: 'rhovan', mordane: 'dornhelm', valedorn: 'caldris', edria: 'veyra', theryn: 'merovan' } as Record<string, ProvId>)[w.rival ?? 'karsk'];
 const so = (...ps: ProvId[]) => (_w: World, p: ProvId) => ps.includes(p);
@@ -243,7 +251,7 @@ export const EVENTOS_MEMORIA: Evento[] = [
   },
   // ===================== DA MEMÓRIA DA CORTE =====================
   {
-    id: 'm-isaura-cartas', tom: 'ruim', peso: 4, pausa: 500, onde: so('veyra'),
+    id: 'm-isaura-cartas', tom: 'ruim', peso: 4, pausa: 500, onde: naTerra('isaura', 'veyra'),
     motivo: daPessoa('isaura', -6),
     face: 'intendente', papel: 'Escrivão de Veyra', genero: 'm',
     title: 'Isaura lê as cartas dela em público',
@@ -255,7 +263,7 @@ export const EVENTOS_MEMORIA: Evento[] = [
     ],
   },
   {
-    id: 'm-ulric-voluntarios', tom: 'bom', peso: 4, pausa: 500, onde: so('rhovan'),
+    id: 'm-ulric-voluntarios', tom: 'bom', peso: 4, pausa: 500, onde: naTerra('ulric', 'rhovan'),
     motivo: daPessoa('ulric', 6),
     face: 'soldado', papel: 'Cabo de Rhovan|Cabo de Rhovan',
     title: 'Os homens de Ulric dobram a guarda',
@@ -290,27 +298,27 @@ export const EVENTOS_MEMORIA: Evento[] = [
       nada('Pedir que pare, por segurança', { povo: -2, povoLabel: 'O caldo do portão acabou', pessoa: ['brasia', 'Você mandou fechar o portão', -5] }),
     ],
   },
-  // ===================== DO PASSADO DO SOBERANO (chegam uma vez, pela fila) =====================
+  // ===================== DO PASSADO DO SOBERANO (capítulo 1; os seguintes estão em src/data/eventos-passado.ts) =====================
   {
     id: 'p-agiota', tom: 'misto', peso: 1, cadeia: true,
     face: 'mercador', papel: 'Agiota de Merovan', genero: 'm',
     title: 'Um agiota de Merovan cobra uma dívida antiga',
     text: '"Majestade. Ou devo dizer, freguês? Sou {nome}. Quarenta coroas, para o enterro da sua mãe, lembra? Com quinze anos de juros, a conta deu quatro mil. Fiz as contas três vezes. Trouxe o papel com a sua marca."',
     options: [
-      { label: 'Pagar tudo e encerrar o assunto (4.000)', cost: 4000, chron: 'Um agiota de Merovan saiu do castelo com quatro mil coroas e um sorriso. Pela primeira vez em quinze anos, a dívida do enterro estava paga.' },
-      { label: 'Pagar as quarenta, com um aperto de mão', risco: { pct: 55, sim: { texto: 'O agiota pensou, riu e aceitou. "Ninguém nunca me pagou o justo." Saiu contando a história, e o povo gostou.', povo: 3, povoLabel: 'O rei paga o que deve, nem um tostão a mais' }, nao: { texto: 'O agiota recusou e espalhou em Merova que o rei não paga as dívidas. Os banqueiros ouviram.', grupos: [['liga', 'O rei não paga as próprias dívidas', -4]] } } },
-      { label: 'Mandar prender por usura', povo: 3, povoLabel: 'O rei prendeu um agiota', grupos: [['liga', 'O soberano prende quem cobra', -3]] },
+      { ...cap2('p-agiota-2-paz'), label: 'Pagar tudo e encerrar o assunto (4.000)', cost: 4000, chron: 'Um agiota de Merovan saiu do castelo com quatro mil coroas e um sorriso. Pela primeira vez em quinze anos, a dívida do enterro estava paga.' },
+      { label: 'Pagar as quarenta, com um aperto de mão', risco: { pct: 55, sim: { ...cap2('p-agiota-2-paz'), texto: 'O agiota pensou, riu e aceitou. "Ninguém nunca me pagou o justo." Saiu contando a história, e o povo gostou.', povo: 3, povoLabel: 'O rei paga o que deve, nem um tostão a mais' }, nao: { ...cap2('p-agiota-2-rancor'), texto: 'O agiota recusou e espalhou em Merova que o rei não paga as dívidas. Os banqueiros ouviram.', grupos: [['liga', 'O rei não paga as próprias dívidas', -4]] } } },
+      { ...cap2('p-agiota-2-rancor'), label: 'Mandar prender por usura', povo: 3, povoLabel: 'O rei prendeu um agiota', grupos: [['liga', 'O soberano prende quem cobra', -3]] },
     ],
   },
   {
-    id: 'p-irmao', tom: 'misto', peso: 1, cadeia: true,
+    id: 'p-irmao', tom: 'misto', peso: 1, cadeia: true, nomeFixo: 'Rui',
     face: 'soldado', papel: 'Sargento de {rival}', genero: 'm',
     title: 'Seu irmão Rui atravessou a fronteira',
     text: '"Oi, irmão. Ou é Majestade, agora? Sou eu, Rui. Quinze anos em {rival}, e hoje sou sargento deles em {capital}. Vi seu rosto numa moeda e não acreditei. Atravessei {linha} de noite para te ver."',
     options: [
-      { label: 'Acolher Rui na corte, como irmão do rei', povo: 2, povoLabel: 'O irmão do rei voltou para casa', grupos: [['exercito', 'O irmão do rei serviu ao inimigo', -3]], chron: 'Rui, o irmão perdido do soberano, voltou de {rival}. A corte desconfia. A cozinha adora ele.' },
-      { label: 'Pedir que volte e conte o que vê do lado de lá', risco: { pct: 55, sim: { texto: 'Rui voltou para {rival} e, a cada lua, um menino traz um bilhete dele: quantos homens, quantos cavalos, quem manda.', rival: -0.07 }, nao: { texto: 'Pegaram Rui com um bilhete. Ninguém sabe se está vivo. Em {capital}, dizem que o rei de Eldoria manda espiões até da própria família.', rival: 0.05 } } },
-      { label: 'Dar dinheiro e pedir que suma (300)', cost: 300, chron: 'O soberano recebeu o irmão perdido por uma hora, deu uma bolsa e pediu que fosse embora. Rui foi. Ninguém sabe para onde.' },
+      { ...cap2('p-irmao-2-briga'), label: 'Acolher Rui na corte, como irmão do rei', povo: 2, povoLabel: 'O irmão do rei voltou para casa', grupos: [['exercito', 'O irmão do rei serviu ao inimigo', -3]], chron: 'Rui, o irmão perdido do soberano, voltou de {rival}. A corte desconfia. A cozinha adora ele.' },
+      { label: 'Pedir que volte e conte o que vê do lado de lá', risco: { pct: 55, sim: { ...cap2('p-irmao-2-aviso'), texto: 'Rui voltou para {rival} e, a cada lua, um menino traz um bilhete dele: quantos homens, quantos cavalos, quem manda.', rival: -0.07 }, nao: { ...cap2('p-irmao-2-preso'), texto: 'Pegaram Rui com um bilhete. Ninguém sabe se está vivo. Em {capital}, dizem que o rei de Eldoria manda espiões até da própria família.', rival: 0.05 } } },
+      { ...cap2('p-irmao-2-carta'), label: 'Dar dinheiro e pedir que suma (300)', cost: 300, chron: 'O soberano recebeu o irmão perdido por uma hora, deu uma bolsa e pediu que fosse embora. Rui foi. Ninguém sabe para onde.' },
     ],
   },
   {
@@ -319,9 +327,9 @@ export const EVENTOS_MEMORIA: Evento[] = [
     title: 'Alguém de {prov} que você deixou para trás',
     text: '"Lembra de mim? Eu esperei você três anos na porteira, em {prov}. Depois casei com o moleiro, que morreu no inverno. Sou {nome}. Não vim pedir nada. Vim ver se a coroa mudou a sua cara. Mudou um pouco."',
     options: [
-      { label: 'Pedir perdão, a sós', povo: 2, povoLabel: 'O rei não esqueceu a gente de {prov}', chron: 'Alguém de {prov} foi recebido a sós pelo soberano por uma tarde inteira. Os guardas ouviram risada e, depois, silêncio.' },
-      { label: 'Dar uma pensão para a vida toda (600)', cost: 600, povo: 3, povoLabel: 'O rei cuida de quem deixou em {prov}' },
-      nada('Fingir que não lembra', { povo: -2, povoLabel: 'O rei fingiu não conhecer a gente de {prov}' }),
+      { ...cap2('p-amor-2-convite'), label: 'Pedir perdão, a sós', povo: 2, povoLabel: 'O rei não esqueceu a gente de {prov}', chron: 'Alguém de {prov} foi recebido a sós pelo soberano por uma tarde inteira. Os guardas ouviram risada e, depois, silêncio.' },
+      { ...cap2('p-amor-2-convite'), label: 'Dar uma pensão para a vida toda (600)', cost: 600, povo: 3, povoLabel: 'O rei cuida de quem deixou em {prov}' },
+      nada('Fingir que não lembra', { ...cap2('p-amor-2-cancao'), povo: -2, povoLabel: 'O rei fingiu não conhecer a gente de {prov}' }),
     ],
   },
   {
@@ -330,9 +338,9 @@ export const EVENTOS_MEMORIA: Evento[] = [
     title: 'Quem mandou açoitar você veio se ajoelhar',
     text: '"Majestade. Sou {nome}, herdeiro da {casa}. O senhor lembra de mim, eu sei, porque eu também lembro. Eu era um moleque estúpido com chicote na mão. Vim me ajoelhar antes que a corte inteira me veja fazer isso de qualquer jeito."',
     options: [
-      { label: 'Perdoar em público, na frente da corte', grupos: [['casa', 'O soberano perdoou o nosso herdeiro', 6]], povo: -1, povoLabel: 'O rei esqueceu o chicote dos nobres', chron: 'O herdeiro da {casa} ajoelhou diante do soberano que ele mandou açoitar anos atrás. O soberano mandou que levantasse. A corte comentou por semanas.' },
-      { label: 'Fazer ele servir o vinho no banquete', grupos: [['casa', 'Nosso herdeiro serviu vinho como criado', -6]], povo: 4, povoLabel: 'O nobre do chicote serviu vinho ao rei' },
-      { label: 'Cobrar a humilhação em ouro (entram 2.500)', gain: 2500, grupos: [['casa', 'O soberano cobrou a nossa vergonha', -2]] },
+      { ...cap2('p-nobre-2-aliado'), label: 'Perdoar em público, na frente da corte', grupos: [['casa', 'O soberano perdoou o nosso herdeiro', 6]], povo: -1, povoLabel: 'O rei esqueceu o chicote dos nobres', chron: 'O herdeiro da {casa} ajoelhou diante do soberano que ele mandou açoitar anos atrás. O soberano mandou que levantasse. A corte comentou por semanas.' },
+      { ...cap2('p-nobre-2-vinganca'), label: 'Fazer ele servir o vinho no banquete', grupos: [['casa', 'Nosso herdeiro serviu vinho como criado', -6]], povo: 4, povoLabel: 'O nobre do chicote serviu vinho ao rei' },
+      { ...cap2('p-nobre-2-vinganca'), label: 'Cobrar a humilhação em ouro (entram 2.500)', gain: 2500, grupos: [['casa', 'O soberano cobrou a nossa vergonha', -2]] },
     ],
   },
   {
@@ -341,20 +349,20 @@ export const EVENTOS_MEMORIA: Evento[] = [
     title: 'O menino do rio cresceu',
     text: '"Majestade, minha mãe reconheceu o senhor na moeda. Diz que foi o criado molhado que me tirou do rio, em {prov}, num inverno. Sou {nome}. Tenho dezesseis anos, e nenhum jeito de pagar uma vida. Então vim oferecer a minha."',
     options: [
-      { label: 'Aceitar o rapaz na guarda real', moral: 0.02, povo: 3, povoLabel: 'O menino que o rei salvou serve na guarda', chron: 'O rapaz que o soberano tirou do rio em {prov} entrou na guarda real. Pediu para ficar na porta do quarto do rei.' },
-      { label: 'Pagar a escola dele (200)', cost: 200, povo: 4, povoLabel: 'O rei paga a escola do menino que salvou' },
-      { label: 'Contar a história na praça', povo: 5, povoLabel: 'O rei salvou um menino do rio', chron: 'A história correu: antes da coroa, o soberano tirou um menino do rio em {prov} e foi embora molhado. Em {prov}, ninguém fala de outra coisa.' },
+      { ...cap2('p-crianca-2-guarda'), label: 'Aceitar o rapaz na guarda real', moral: 0.02, povo: 3, povoLabel: 'O menino que o rei salvou serve na guarda', chron: 'O rapaz que o soberano tirou do rio em {prov} entrou na guarda real. Pediu para ficar na porta do quarto do rei.' },
+      { ...cap2('p-crianca-2-escola'), label: 'Pagar a escola dele (200)', cost: 200, povo: 4, povoLabel: 'O rei paga a escola do menino que salvou' },
+      { ...cap2('p-crianca-2-escola'), label: 'Contar a história na praça', povo: 5, povoLabel: 'O rei salvou um menino do rio', chron: 'A história correu: antes da coroa, o soberano tirou um menino do rio em {prov} e foi embora molhado. Em {prov}, ninguém fala de outra coisa.' },
     ],
   },
   {
-    id: 'p-padeiro', tom: 'misto', peso: 1, cadeia: true,
+    id: 'p-padeiro', tom: 'misto', peso: 1, cadeia: true, nomeFixo: 'Mestre Gil',
     face: 'campones', papel: 'Padeiro de Valtheris', genero: 'm',
     title: 'Mestre Gil traz uma conta de pão',
     text: '"Majestade, Gil, o padeiro do pé do castelo. Eu sempre soube quem roubava o pão de cima da pilha. Fiz a conta: três anos, dois pães por semana. Trouxe a conta. E trouxe pão fresco, que esse ninguém precisa roubar."',
     options: [
-      { label: 'Pagar a conta com juros e rir (200)', cost: 200, povo: 4, povoLabel: 'O rei pagou o pão que roubava', chron: 'O soberano pagou a Mestre Gil o pão que roubou na infância. Com juros. A padaria pendurou a moeda na parede.' },
-      { label: 'Nomear Gil padeiro da casa real', povo: 3, povoLabel: 'O padeiro do pé do castelo virou padeiro real', grupos: [['casa:vaelmont', 'O padeiro dos plebeus serve a corte', -1]] },
-      { label: 'Negar tudo com cara séria', risco: { pct: 50, sim: { texto: 'Gil riu e foi embora. Ninguém acreditaria mesmo num padeiro.' }, nao: { texto: 'Gil contou na fila do pão. Agora metade de Valtheris chama o soberano de "o rei do pão de cima".', povo: -2, povoLabel: 'O rei ladrão de pão negou' } } },
+      { ...cap2('p-padeiro-2-receita'), label: 'Pagar a conta com juros e rir (200)', cost: 200, povo: 4, povoLabel: 'O rei pagou o pão que roubava', chron: 'O soberano pagou a Mestre Gil o pão que roubou na infância. Com juros. A padaria pendurou a moeda na parede.' },
+      { ...cap2('p-padeiro-2-receita'), label: 'Nomear Gil padeiro da casa real', povo: 3, povoLabel: 'O padeiro do pé do castelo virou padeiro real', grupos: [['casa:vaelmont', 'O padeiro dos plebeus serve a corte', -1]] },
+      { label: 'Negar tudo com cara séria', risco: { pct: 50, sim: { ...cap2('p-padeiro-2-placa'), texto: 'Gil riu e foi embora. Ninguém acreditaria mesmo num padeiro.' }, nao: { ...cap2('p-padeiro-2-placa'), texto: 'Gil contou na fila do pão. Agora metade de Valtheris chama o soberano de "o rei do pão de cima".', povo: -2, povoLabel: 'O rei ladrão de pão negou' } } },
     ],
   },
   {
@@ -363,9 +371,9 @@ export const EVENTOS_MEMORIA: Evento[] = [
     title: 'O seu velho mestre pede um favor',
     text: '"Lembra da vara? Eu lembro de cada vez que precisei usar. Sou {nome}, e ensinei a você tudo o que sabia. Agora as mãos tremem e me mandaram embora do serviço. Não tenho para onde ir. Tem um canto no castelo para um velho?"',
     options: [
-      { label: 'Dar um quarto e um posto honrado (300)', cost: 300, povo: 3, povoLabel: 'O rei não esqueceu quem ensinou', chron: 'O velho mestre do soberano ganhou um quarto com janela e o título de mestre dos ofícios do castelo. Ainda anda com a vara, por costume.' },
-      { label: 'Uma pensão longe da corte (500)', cost: 500, povo: 1, povoLabel: 'O rei pagou pensão ao velho mestre' },
-      nada('Lembrar da vara e dizer não', { povo: -3, povoLabel: 'O rei deixou o velho mestre na rua' }),
+      { ...cap2('p-mestre-2-aprendizes'), label: 'Dar um quarto e um posto honrado (300)', cost: 300, povo: 3, povoLabel: 'O rei não esqueceu quem ensinou', chron: 'O velho mestre do soberano ganhou um quarto com janela e o título de mestre dos ofícios do castelo. Ainda anda com a vara, por costume.' },
+      { ...cap2('p-mestre-2-aprendizes'), label: 'Uma pensão longe da corte (500)', cost: 500, povo: 1, povoLabel: 'O rei pagou pensão ao velho mestre' },
+      nada('Lembrar da vara e dizer não', { ...cap2('p-mestre-2-rua'), povo: -3, povoLabel: 'O rei deixou o velho mestre na rua' }),
     ],
   },
   {
@@ -374,9 +382,9 @@ export const EVENTOS_MEMORIA: Evento[] = [
     title: 'O sargento dos dados virou capitão',
     text: '"Majestade. Sou {nome}, capitão em {prov}. Faz anos, perdi cinquenta coroas para um criado num jogo de dados. Jurei que ele roubou. Hoje vejo a cara dele na moeda. Ainda acho que roubou. Mas vim pagar."',
     options: [
-      { label: 'Perdoar a dívida e brindar com ele', moral: 0.05, grupos: [['exercito', 'O soberano bebe com os capitães', 3]], chron: 'O soberano e o capitão de {prov} brindaram à dívida perdoada. Os soldados ouviram a história e passaram a apostar no rei.' },
-      { label: 'Cobrar as cinquenta, com juros (entram 300)', gain: 300, moral: -0.03 },
-      { label: 'Jogar mais uma partida, dobro ou nada', risco: { pct: 50, sim: { texto: 'O soberano tirou dois seis. O capitão jogou o dado no chão e riu: "Rouba até hoje." A guarnição inteira adorou.', moral: 0.06, gain: 100 }, nao: { texto: 'O capitão ganhou e saiu dizendo a todo mundo que bateu o rei nos dados. A guarnição adorou mesmo assim.', moral: 0.03, cost: 100 } } },
+      { ...cap2('p-dados-2-torneio'), label: 'Perdoar a dívida e brindar com ele', moral: 0.05, grupos: [['exercito', 'O soberano bebe com os capitães', 3]], chron: 'O soberano e o capitão de {prov} brindaram à dívida perdoada. Os soldados ouviram a história e passaram a apostar no rei.' },
+      { ...cap2('p-dados-2-rancor'), label: 'Cobrar as cinquenta, com juros (entram 300)', gain: 300, moral: -0.03 },
+      { label: 'Jogar mais uma partida, dobro ou nada', risco: { pct: 50, sim: { ...cap2('p-dados-2-torneio'), texto: 'O soberano tirou dois seis. O capitão jogou o dado no chão e riu: "Rouba até hoje." A guarnição inteira adorou.', moral: 0.06, gain: 100 }, nao: { ...cap2('p-dados-2-torneio'), texto: 'O capitão ganhou e saiu dizendo a todo mundo que bateu o rei nos dados. A guarnição adorou mesmo assim.', moral: 0.03, cost: 100 } } },
     ],
   },
   {
@@ -385,9 +393,9 @@ export const EVENTOS_MEMORIA: Evento[] = [
     title: 'A Ordem descobriu quem fez a canção do bispo careca',
     text: '"Majestade, sou o cônego {nome}. Um taverneiro velho jurou diante do altar: a canção do bispo careca foi feita por um criado do castelo, que hoje usa coroa. A Madre ainda não sabe. Eu vim primeiro."',
     options: [
-      { label: 'Confessar e cantar a canção para a Madre', risco: { pct: 45, sim: { texto: 'A Madre ouviu, ficou vermelha e, no último verso, riu. "O bispo era careca mesmo." A Ordem guardou o segredo.', grupos: [['igreja', 'O soberano confessou com humildade', 3]] }, nao: { texto: 'A Madre não riu. A Ordem passou a pregar contra reis que debocham dos santos.', grupos: [['igreja', 'O rei que debocha dos bispos', -6]] } } },
-      { label: 'Doar um sino novo para o silêncio do cônego (800)', cost: 800, grupos: [['igreja', 'Um sino novo para a catedral', 3]] },
-      { label: 'Negar e pedir provas', grupos: [['igreja', 'O soberano mentiu diante de um cônego', -2]], povo: 2, povoLabel: 'Dizem que foi o rei que fez a canção do bispo' },
+      { label: 'Confessar e cantar a canção para a Madre', risco: { pct: 45, sim: { ...cap2('p-cancao-2-verso'), texto: 'A Madre ouviu, ficou vermelha e, no último verso, riu. "O bispo era careca mesmo." A Ordem guardou o segredo.', grupos: [['igreja', 'O soberano confessou com humildade', 3]] }, nao: { ...cap2('p-cancao-2-proibida'), texto: 'A Madre não riu. A Ordem passou a pregar contra reis que debocham dos santos.', grupos: [['igreja', 'O rei que debocha dos bispos', -6]] } } },
+      { ...cap2('p-cancao-2-verso'), label: 'Doar um sino novo para o silêncio do cônego (800)', cost: 800, grupos: [['igreja', 'Um sino novo para a catedral', 3]] },
+      { ...cap2('p-cancao-2-proibida'), label: 'Negar e pedir provas', grupos: [['igreja', 'O soberano mentiu diante de um cônego', -2]], povo: 2, povoLabel: 'Dizem que foi o rei que fez a canção do bispo' },
     ],
   },
   // ===================== DO COMEÇO DA PARTIDA (chegam uma vez, pela fila) =====================

@@ -6,6 +6,8 @@
 // Todos os números são PROPOSTA de calibração.
 import type { Dispatch, GoodId, GroupId, Motivo, PersonId, ProvId, World } from '../engine/types';
 import { EVENTOS_MEMORIA } from './eventos-memoria';
+import { EVENTOS_CORTE } from './eventos-corte';
+import { EVENTOS_PASSADO } from './eventos-passado';
 
 /** O que o acontecimento faz com o mundo. Tudo é estado de verdade, que outros sistemas leem. */
 export interface Efeito {
@@ -24,6 +26,8 @@ export interface Efeito {
   chron?: string; // linha da Crônica
   segue?: { id: string; dias: [number, number] }; // continuação: outro acontecimento, meses depois
   prep?: true; // num sinal: prepara a província e o golpe chega mais fraco
+  forasteiro?: [string, number]; // o forasteiro de quem o acontecimento fala lembra (motivo com quem.fo)
+  acolher?: true; // o forasteiro de quem o acontecimento fala volta para a corte
 }
 
 /** Uma resposta. Com `risco`, o resultado depende da sorte, e a chance aparece antes (regra do Tales). */
@@ -47,6 +51,10 @@ export interface Evento {
   quando?: (w: World) => boolean; // condição do reino inteiro
   /** Só entra no baralho quando o mundo lembra de alguma coisa (src/data/eventos-memoria.ts); devolve o porquê. */
   motivo?: (w: World, prov: ProvId) => Motivo | null;
+  /** Numa continuação do passado do soberano: a faixa "Do seu passado" com o capítulo anterior (sem isto, repete a do começo). */
+  porque?: string;
+  nomeFixo?: string; // quem fala tem nome certo ("Rui", "Mestre Gil"), não sorteado
+  outraPessoa?: true; // numa continuação, quem fala é outra pessoa
   face: Dispatch['face'];
   papel: string; // quem traz a notícia; 'Lavrador|Lavradora' = forma masculina|feminina
   genero?: 'f' | 'm'; // quando o texto já diz ("minha mulher", "Irmã"); sem isso, sorteado
@@ -1093,7 +1101,7 @@ export const EVENTOS: Evento[] = [
 ];
 
 // os que nascem da memória, do passado do soberano e do começo da partida
-EVENTOS.push(...EVENTOS_MEMORIA);
+EVENTOS.push(...EVENTOS_MEMORIA, ...EVENTOS_CORTE, ...EVENTOS_PASSADO);
 export const EVENTO: Record<string, Evento> = Object.fromEntries(EVENTOS.map((e) => [e.id, e]));
 
 /** Nomes de quem traz as notícias (PROPOSTA). Juntos com os sobrenomes, dão centenas de pessoas diferentes. */
