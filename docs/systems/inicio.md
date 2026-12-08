@@ -40,5 +40,5 @@ Medido com `npx tsx tools/medir-memoria.ts 720 3 7 11 21` (respostas sorteadas, 
 
 ## Ainda falta
 - Os forasteiros ainda não puxam acontecimentos pela memória deles.
-- Cada passado volta uma vez só; uma segunda volta (o irmão que vira espião, por exemplo) seria o próximo passo.
+- Desde 08/12/2026 cada passado volta três vezes, com caminhos que dependem das respostas (ver `docs/systems/acontecimentos.md`).
 - Mapa e corte inteira não são sorteados: o mapa e os 12 do elenco são lore de Eldoria. O sorteio da corte é pelos laços e pelos forasteiros.

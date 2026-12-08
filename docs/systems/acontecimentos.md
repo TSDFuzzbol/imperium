@@ -39,6 +39,15 @@ Um baralho de acontecimentos (86 depois do PR 3: 68 escolhidos pelo narrador e 1
 ## Acontecimentos da memória (03/12/2026)
 - Ver `docs/systems/inicio.md`: 32 acontecimentos novos (`src/data/eventos-memoria.ts`) que só entram no baralho quando o mundo lembra de alguma coisa (escolhas, gente do elenco, passado do soberano, começo da partida), pesam 4× mais e mostram o porquê no cartão.
 
+## A corte lembra o que você fez (08/12/2026, PROPOSTA)
+- `src/data/eventos-corte.ts`: cada uma das 12 pessoas do elenco tem um acontecimento quando gosta muito do soberano (estima 6 ou mais) e outro quando guarda mágoa (−6 ou menos). O motivo é a lembrança que mais pesa nela, e o cartão diz qual foi ("Porque você esqueceu o aniversário dela"). Quem foi embora da corte não puxa história; quem ocupa um cargo no castelo sai da terra dele (Ulric no Conselho não pede baixa em Rhovan; os homens dele escrevem para o castelo).
+- Forasteiros também puxam histórias (5): o grato briga na taverna pelo nome do rei, o magoado devolve a chave do quarto, a Dama Vaelmont humilha quem tem a confiança do rei, e quem foi mandado embora ou partiu magoado pode voltar meses depois (a coroa pode acolher de novo: `acolher` põe o forasteiro de volta na corte). Nesses, quem fala é o próprio forasteiro: `Motivo.quem` leva nome, ofício e rosto, e `forasteiro: [label, peso]` grava na memória dele.
+- **Teto da memória no sorteio** (`MOTIVO_TETO = 0,45`, PROPOSTA): com muita gente lembrando ao mesmo tempo, os acontecimentos da memória dividem no máximo 45% do peso do tom sorteado. Sem isso, num jogo em que o soberano ignora todo mundo, a corte magoada engolia o baralho (só 42 de 68 acontecimentos comuns apareciam em seis partidas de dois anos; com o teto, 52).
+
+## O passado volta mais vezes (08/12/2026, PROPOSTA)
+- `src/data/eventos-passado.ts`: cada um dos 9 passados virou uma história em três capítulos. O primeiro é o de sempre; cada resposta dele leva a um segundo capítulo diferente, 4 a 8 meses depois (o risco também: deu certo leva a um caminho, deu errado a outro); o segundo leva a um fecho, 7 a 13 meses depois.
+- As continuações do passado carregam a faixa "Do seu passado" com `porque`, que diz o que mudou ("Você acertou as contas do pão com Mestre Gil").
+- `nomeFixo`: Rui e Mestre Gil aparecem com o próprio nome no cartão (antes Rui aparecia com um nome sorteado). `outraPessoa`: o capítulo é trazido por outra pessoa (o coveiro, o aprendiz, o bispo novo).
+
 ## Ainda falta
-- Os acontecimentos ainda não leem a memória dos forasteiros (um forasteiro magoado poderia causar um acontecimento).
 - O narrador não tem "personalidade" escolhível (no RimWorld há três). Ideia para depois.
