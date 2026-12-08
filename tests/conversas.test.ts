@@ -184,6 +184,7 @@ import { ASSUNTOS } from '../src/data/assuntos';
 import { afetoDe } from '../src/engine/systems/familia';
 import { assuntosAgora, falante } from '../src/engine/systems/conversas';
 import { rivalOf } from '../src/engine/systems/karsk';
+import { jogarCena } from './fixtures/cenas';
 import type { Cena } from '../src/data/conversas';
 
 test('depois de cortejar, a pessoa fala com a voz dela; a resposta mexe no afeto e o próximo encontro é outro', () => {
@@ -219,6 +220,7 @@ test('disfarçado e sem ser reconhecido, o freguês do lugar puxa conversa, e o 
   for (let s = 1; s < 60 && !w; s++) {
     const t = fresh(s);
     agir(t, 'disfarce', 'cozinhas');
+    jogarCena(t); // o freguês só puxa conversa no fim da noite
     if (papoAberto(t)) w = t;
   }
   assert.ok(w, 'nenhuma semente deixou o soberano passar sem ser reconhecido');
