@@ -1,28 +1,30 @@
 # Relatório da última sessão
 
-**03/12/2026 · Thread "Transformar o jogo em simulador de histórias"** · branch `claude/project-thread-ooicuz`
+**03/12/2026 · Thread "Dar controle total do castelo e do conselho"** · branch `claude/project-thread-hn76ev`
 
 ## Pedido do Tales
-"oq vc acha do jogo ser completamente randomico? como se fosse um simulador de historias". A proposta foi: não deixar tudo puro sorteio (as escolhas voltariam a não importar), e sim sortear muito mais coisas a cada partida e fazer os acontecimentos nascerem da memória da corte e das decisões. O Tales respondeu "pode ser".
+"Tenho que ter controle total sobre o castelo, quem está no conselho e mudar caso queira." O coordenador acrescentou: vale também para cargos e funções do palácio; candidatos do elenco, forasteiros e gente nova; trocar tem reação e memória, sem punição pesada; nada de previsão nas opções.
 
-## O que foi feito (tudo PROPOSTA; spec em `docs/systems/inicio.md`)
-- **Começo sorteado** (`src/engine/systems/inicio.ts`, `src/data/inicio.ts`): a força de cada gancho de 1427 varia (inverno de Veyra, meses de soldo em Rhovan, cofre, dívida, oferta da Liga, raiva de Altamar, aceitação de cada grupo); 3 províncias ganham uma situação (12 possíveis, pelo menos uma boa e uma ruim); 3 pessoas do elenco lembram do soberano de antes; o rival ganha um governante com nome e temperamento que muda a ameaça; e um de 9 pedaços do passado do soberano volta meses depois como cartão "Do seu passado". A primeira página da Crônica conta tudo isso.
-- **Acontecimentos que nascem da memória** (`src/data/eventos-memoria.ts`): 20 que só aparecem quando o povo, as casas, a Ordem, a Liga, o exército ou alguém do elenco lembra de uma escolha; pesam 4× mais no sorteio; o cartão mostra "Nasceu de uma escolha sua" com o porquê e a data; a resposta aponta a causa nos Fios; a carta do mês e o mapa contam junto com os ecos. Mais 9 do passado e 2 do começo, que chegam pela fila.
-- **Bug corrigido:** com o cofre negativo, nada podia ser respondido, nem dispensado. Agora o que não custa nada sempre passa.
-- Datas de lembranças da vida de antes aparecem como "antes da coroa".
+## O que já existia
+O "Conselho discute" (PR #30) com três conselheiros fixos (Otaviano, Dama Vaelmont, Madre). Não havia cargos, nem como nomear ou trocar ninguém (M2 do roteiro).
+
+## O que foi feito (PROPOSTA, menos os 8 cargos do Conselho, que são CONFIRMADOS; spec em `docs/systems/cargos.md`)
+- **12 cargos:** os 8 do Conselho Real e 4 da casa do rei (mordomo, capitão da guarda, cozinheiro-mor, médico). No começo, os três de sempre no Conselho e a Tia Brásia na cozinha; o resto vago.
+- **Na Mesa (Gabinete):** uma linha por cargo; tocar abre quem ocupa, "Deixar vago" e os candidatos (da corte, forasteiros acolhidos, 5 pessoas novas por partida que pedem para servir), cada um com quem é, como está com o soberano e o que a corte diz, sem número.
+- **Reação e memória:** quem entra fica grato, quem sai guarda rancor (que esquece com o tempo); grupos reagem; gente de baixo no Conselho incomoda as casas e agrada o povo da capital; quem está ressentido demais recusa; o duque de Rhovan só aceita com a casa na corte. Tudo na Crônica e nos Fios, e o cartão de reação aparece na hora.
+- **Faz diferença:** o jeito de cada pessoa para o cargo mexe todo mês num número do mundo (cofre, moral, celeiro, Ordem, casas, rival, tramas, saúde), e o primeiro mês de quem chega vira Crônica. Quem aconselha nas decisões grandes agora são os ocupantes dos cargos.
+- **Coerência:** os pedidos do cofre vêm do tesoureiro de agora; as cenas do Otaviano como tesoureiro somem quando ele sai; o papel de cada pessoa nos cartões mostra o cargo atual ("Tesoureira", "Foi tesoureiro").
 
 ## Correção do Tales: sem previsão nas opções (CONFIRMADO, ADR-0017)
 - "nao gostei de ja falar antes mesmo de responder oq vai acontecer, isso vira um jogo de estatistica e nao imersivo". Saíram as setas ▲/▼ dos botões, o prazo "(cobram em cerca de um mês)" e o aviso ⚠ do botão de prometer. O aviso antes da crise virou cochicho da corte no texto do cartão. Preço e "faltam X coroas" ficaram.
 
 ## O que foi testado
-- `npm run typecheck`, `npm test` (226 testes: 225 passam, 1 TODO antigo; 8 novos em `tests/inicio.test.ts`), `npm run build`.
-- `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
-- Na tela (390×844): cartão do velho mestre com a faixa dourada "Do seu passado", o neto do enforcado chegando, a Crônica com situações, laços, governante do rival e "O que poucos sabem".
-- Medição: `npx tsx tools/medir-memoria.ts 720 3 7 11 21`: de 43 a 48 acontecimentos em 2 anos, 8 a 15 nascidos de escolhas.
-- Testes mudados com motivo: ver o fim de `PENDENCIAS.md`.
+- `npm run typecheck`, `npm test` (240 testes: 239 passam, 1 TODO antigo; 14 novos em `tests/cargos.test.ts`), `npm run build`.
+- `node tools/audit.cjs` sem alertas (com 6 capturas novas dos cargos); `node tools/playtest.cjs` nas sementes 3, 7 e 11.
+- Jogando na tela 390×844: nomeei Ulric marechal, um indicado novo intendente e o Pardal mestre dos segredos; deixei o tempo correr; a Crônica contou o primeiro mês de cada um e o indicado novo apareceu discutindo a colheita no Conselho. Numa partida em que a Isaura estava magoada, ela recusou o tesouro na frente da corte.
 
 ## O que ainda não está bom
-- O mapa e os 12 do elenco não são sorteados (são lore de Eldoria); a corte varia pelos laços e pelos forasteiros.
-- Forasteiros ainda não puxam acontecimentos pela memória deles.
-- Cada passado volta uma vez só.
-- Com respostas sorteadas, uns 20% dos acontecimentos nascem de escolhas; com um jogador que mexe mais no reino, sobe.
+- Ainda não dá para criar, extinguir ou renomear cargos.
+- Quem ocupa um cargo não executa as ordens (M3) nem pede audiência por causa do cargo.
+- Ulric e Isaura continuam aparecendo nos pedidos de Rhovan e de Veyra depois de virem para a capital.
+- O que a corte diz de cada candidato é sempre verdade.

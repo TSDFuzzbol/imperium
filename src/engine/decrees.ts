@@ -1,4 +1,5 @@
 // Decretos compostos (verbo + alvo + modo). A ordem viaja até a província e só então vale.
+import { nomear, type CargoId } from './systems/cargos';
 import { HOUSES, KM_PER_DAY, PROV_DATA, ROADS, WAGE } from '../data/eldoria';
 import { chron, clamp, fact, fmtDate, latest, monthIndex, nextId, remember } from './core';
 import { PROVS } from './types';
@@ -70,6 +71,7 @@ export function describe(d: Decree): string {
     case 'dispensar': return 'Dispensar a audiência';
     case 'gesto': return 'Responder pessoalmente';
     case 'agenda': return ACOES[d.acao]?.nome ?? 'Uma tarde do soberano';
+    case 'nomear': return d.quem ? 'Nomear para um cargo' : 'Deixar um cargo vago';
   }
 }
 
@@ -131,6 +133,11 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
 function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
   const d = cmd.decree;
   w.log.push({ ...cmd, day: w.day });
+  if (d.verb === 'nomear') {
+    const e = nomear(w, d.cargo as CargoId, d.quem);
+    if (e) w.log.pop();
+    return e;
+  }
   if (d.verb === 'agenda') {
     const e = agir(w, d.acao, d.alvo);
     if (e) w.log.pop();

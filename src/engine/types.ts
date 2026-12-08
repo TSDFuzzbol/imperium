@@ -11,6 +11,7 @@ import type { Carta } from './systems/carta';
 import type { Palavra } from './systems/disputas';
 import type { Conselho, ConselhoState } from './systems/conselho';
 import type { Reacao, RespostaPendente } from './systems/reacao';
+import type { CargosState } from './systems/cargos';
 
 export const GOODS = ['grao', 'sal', 'la', 'tecido', 'ferro', 'madeira'] as const;
 export type GoodId = (typeof GOODS)[number];
@@ -154,7 +155,8 @@ export type Decree =
   | { verb: 'adiar'; dispatch: string }
   | { verb: 'dispensar'; dispatch: string }
   | { verb: 'gesto'; dispatch: string; gesture: string }
-  | { verb: 'agenda'; acao: AcaoId; alvo?: string };
+  | { verb: 'agenda'; acao: AcaoId; alvo?: string }
+  | { verb: 'nomear'; cargo: string; quem: string }; // quem vazio: deixar o cargo vago
 
 export interface Command {
   day: number;
@@ -387,6 +389,9 @@ export interface World {
   palavra?: Palavra; // disputas, promessas e palavras quebradas (src/engine/systems/disputas.ts; campo opcional)
   rngPalavra?: RngState; // sorteios das disputas (criado na primeira vez)
   rngClima?: RngState; // chuva e praga: fluxo próprio, para a corte não mudar o tempo
+  /** Cargos do Conselho Real e da casa do rei: quem ocupa, desde quando e a gente nova que pede para servir (campo opcional: saves antigos ganham na primeira vez). */
+  cargos?: CargosState;
+  rngCargos?: RngState; // sorteios da gente nova (criado na primeira vez)
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };
 }

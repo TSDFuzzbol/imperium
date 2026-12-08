@@ -7,7 +7,7 @@
 Uma decisão vira discussão quando pessoas com interesses diferentes defendem caminhos diferentes, e você depois vê quem tinha razão (King of Dragon Pass faz isso com o conselho do clã).
 
 ## Regras
-- **Quem:** três pessoas do elenco que vivem na corte. Otaviano Lume (o cofre e, por baixo, a Liga, a quem ele deve), Dama Ysolène Vaelmont (força e as casas) e Madre Clemência (o povo, a fé e a paz). Quem pede a audiência não aconselha sobre o próprio pedido; quem foi embora não aconselha.
+- **Quem (desde 03/12/2026):** os ocupantes dos cargos ligados ao assunto, até três (ver `cargos.md`). No começo são os mesmos três de antes: Otaviano Lume (o cofre e, por baixo, a Liga, a quem ele deve), Dama Ysolène Vaelmont (força e as casas) e Madre Clemência (o povo, a fé e a paz). Quem pede a audiência não aconselha sobre o próprio pedido; quem foi embora não aconselha.
 - **Quando:** só nos pedidos grandes: soldo, colheita, Liga, rival, tarifa, fome, ordem, tesouro, casas e Ordem da Fé.
 - **Como escolhem:** cada opção recebe uma marca (Liga, sem Liga, povo, fé, força, paz, espera) e um custo. Cada conselheiro pesa as marcas do seu jeito e o custo (o tesoureiro conta cada moeda; a Madre não liga de gastar com o povo). O conselho fica guardado no pedido.
 - **Ao escolher:** quem defendeu a opção escolhida ganha +2 de estima; quem defendeu outra perde 1.
@@ -17,4 +17,4 @@ Uma decisão vira discussão quando pessoas com interesses diferentes defendem c
 
 ## Lacunas
 - O veredito mede só um número, e o mundo muda por muitos motivos. É um placar de corte, não uma verdade.
-- Ainda não existe nomear ou trocar conselheiros (M2 no roteiro).
+- Quem aconselha agora são os ocupantes dos cargos, que o soberano troca na Mesa (03/12/2026, ver `docs/systems/cargos.md`).

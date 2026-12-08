@@ -6,7 +6,7 @@ import { bootstrap, stepDay } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
 import { migrate } from '../src/engine/save';
 import { conselhoMensal, placar } from '../src/engine/systems/conselho';
-import { disposition } from '../src/engine/systems/elenco';
+import { estimaDe as disposition } from '../src/engine/systems/cargos';
 import type { Dispatch, World } from '../src/engine/types';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };

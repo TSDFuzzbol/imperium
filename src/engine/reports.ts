@@ -1,4 +1,5 @@
 // Relatórios (o que o soberano sabe, com atraso e erro) e despachos (quem pede audiência).
+import { falaPeloTesouro, ocupante } from './systems/cargos';
 import { deLinha } from '../data/rivais';
 import { HOUSES, PROV_DATA } from '../data/eldoria';
 import { PEOPLE_DATA } from '../data/elenco';
@@ -237,13 +238,13 @@ export function makeDispatches(w: World) {
 
   const T = w.treasury;
   if (T.coin < T.lastExpense * 0.6 && T.lastExpense > 0) add('tesouro', {
-    who: 'Tesoureiro', person: 'otaviano', face: 'tesoureiro', urgent: false, fact: latest(w, 'tesouro'),
+    ...falaPeloTesouro(w), urgent: false, fact: latest(w, 'tesouro'),
     title: 'O cofre está baixo',
     text: `"Restam ${fmt(T.coin)} coroas. No mês passado entraram ${fmt(T.lastIncome)} e saíram ${fmt(T.lastExpense)}. Ou cobramos mais, ou devemos mais."`,
     options: [
       { label: 'Imposto de 10% no reino', decree: { verb: 'taxar', prov: 'reino', rate: 0.1 }, mem: { label: 'Você seguiu o conselho do imposto', weight: 4 } },
-      ...(w.liga.offer ? [{ label: 'Aceitar o crédito da Liga', decree: { verb: 'credito_liga' as const, accept: true }, mem: { label: 'Você aceitou o crédito que ele defendia', weight: 6 } }] : []),
-      ...(knows(w, SECRET_OTAVIANO) ? [{ label: 'Cobrar dele as dívidas com a Liga', decree: { verb: 'gesto' as const, dispatch: '', gesture: 'otaviano:cobrar' } }] : []),
+      ...(w.liga.offer ? [{ label: 'Aceitar o crédito da Liga', decree: { verb: 'credito_liga' as const, accept: true }, mem: { label: 'Você aceitou o crédito que eu defendia', weight: 6 } }] : []),
+      ...(knows(w, SECRET_OTAVIANO) && falaPeloTesouro(w).person === 'otaviano' ? [{ label: 'Cobrar dele as dívidas com a Liga', decree: { verb: 'gesto' as const, dispatch: '', gesture: 'otaviano:cobrar' } }] : []),
       { ...wait, mem: { label: 'Você ignorou o alerta do cofre', weight: -2 } },
     ],
   });
@@ -420,7 +421,7 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
   const standing = () => w.dispatches.filter((d) => !d.answered && !((d.hiddenUntil ?? 0) > w.day)).length;
   const busy = new Set(w.dispatches.filter((d) => !d.answered && d.person).map((d) => d.person));
   const last = (id: PersonId) => Math.max(-1, ...w.people[id].memory.filter((m) => !m.id.startsWith('soube:')).map((m) => m.day));
-  const order = PEDIDOS.filter((p) => (p.when?.(w) ?? true) && moodOk(w, p) && (!p.group?.startsWith('casa:') || w.groups[p.group].present))
+  const order = PEDIDOS.filter((p) => (p.when?.(w) ?? true) && (p.who !== 'Tesoureiro' || ocupante(w, 'tesoureiro') === p.person) && moodOk(w, p) && (!p.group?.startsWith('casa:') || w.groups[p.group].present))
     .sort((a, b) => Number(!!b.mood) - Number(!!a.mood) || last(a.person) - last(b.person) || PEDIDOS.indexOf(a) - PEDIDOS.indexOf(b)); // visita (reação ao que sente) passa na frente
   const addPedido = (p: Pedido) => {
     if (standing() >= FILL_TO || busy.has(p.person)) return;

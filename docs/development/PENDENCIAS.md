@@ -90,3 +90,12 @@ O Tales pediu o jogo "randomico... dinamico, como o rimworld" e aprovou o plano 
 - Simulador de histórias (03/12/2026, testes mudados com motivo): `tests/engine.test.ts` (seca → preço), `tests/conversas.test.ts` (bordão do Pardal) e `tests/agenda.test.ts` (segredo da Muda) passaram a criar o mundo com `{ inicio: false }`, porque o começo sorteado daquelas sementes punha celeiro cheio em Valtheris ou uma mágoa antiga na pessoa testada. `tests/ecos.test.ts` (generoso × sovina) passou a somar as duas sementes: com o narrador novo, a semente 3 deu 13 trocos e 5 favores (2,6×) porque a última opção de alguns acontecimentos é generosa; somado dá mais de 3×. `tests/disputas.test.ts` tinha um erro no próprio teste (tentava prometer durante a crise da palavra, quando não há essa opção).
 - Bug corrigido (03/12/2026): com o cofre negativo, nenhum cartão podia ser respondido, nem dispensado ("O tesouro tem −3.033 coroas; isso custa 0"). Agora o que não custa nada sempre passa.
 
+
+## Controle do castelo e do Conselho (03/12/2026, pedido CONFIRMADO; detalhes PROPOSTA)
+O Tales pediu: "tenho que ter controle total sobre o castelo, quem está no conselho e mudar caso queira". Entrou: os 8 cargos do Conselho (CONFIRMADOS na Memória Mestra) mais 4 da casa do rei, com nomear, trocar e deixar vago na Mesa (ver `docs/systems/cargos.md`). Inventado por Claude e esperando o ok:
+- Os 4 cargos da casa do rei (mordomo, capitão da guarda, cozinheiro-mor, médico da corte) e o que cada cargo muda por mês.
+- Quem começa: Dama Vaelmont primeira-ministra, Otaviano tesoureiro, Madre Clemência confessora real, Tia Brásia cozinheira-mor; os outros oito vagos "desde que Teodoro adoeceu".
+- Gratidão +6 de quem entra, rancor −6 de quem sai (−9 de quem perde o que temia), recusa com estima −8 ou menos, o duque de Rhovan só aceita com a casa na corte.
+- 10 perfis de gente nova que pede para servir (5 por partida) e o que a corte diz de cada candidato.
+- Mudança de comportamento: quem fala no "Conselho discute" agora sai dos cargos (até três vozes por assunto). No começo são os mesmos três de antes, então nada muda até o jogador trocar alguém. Teste mudado com motivo: `tests/conselho.test.ts` usa `estimaDe` (aceita qualquer pessoa) no lugar de `disposition` (só o elenco), porque um conselheiro agora pode ser forasteiro ou gente nova.
+- Pergunta aberta: o "que a corte diz" de cada candidato é sempre verdade. Dá para fazer a corte errar às vezes (informação imperfeita).

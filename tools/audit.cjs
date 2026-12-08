@@ -116,6 +116,13 @@ const CHECK = (W) => {
   await click('[data-a=speed][data-v="3"]'); await p.waitForTimeout(5000); await click('[data-a=speed][data-v="0"]');
   await click('[data-a=view][data-v=cronica]'); await shot('16-cronica', 0);
   await click('[data-a=view][data-v=mesa]'); await shot('17-mesa', 0);
+  // cargos: abrir o tesoureiro, escolher outra pessoa, nomear e ver a reação
+  await click('[data-a=cargo][data-v=tesoureiro]'); await shot('17b-cargo');
+  await click('[data-a=escolher][data-v=isaura]'); await shot('17c-cargo-escolhido');
+  await click('.cargo-s [data-a=nomear]'); await p.waitForTimeout(1300); await shot('17d-cargo-reacao');
+  await click('[data-a=closereacao]'); await p.waitForTimeout(300); await shot('17e-mesa-cargos', 0);
+  await click('[data-a=cargo][data-v=cozinha]'); await click('[data-a=escolher][data-v="-"]'); await shot('17f-cargo-vago');
+  await click('[data-a=escolher][data-v=""]'); await click('[data-a=closecargo]');
   await click('[data-a=verb][data-v=enviar_tropas]'); await shot('18-mesa-tropas', 0);
   await shot('18b-mesa-baixo', 5000);
   await click('[data-a=view][data-v=tesouro]'); await shot('19-tesouro', 0);
