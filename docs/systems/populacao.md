@@ -12,7 +12,7 @@ Economia (fome, carência, preço do pão, renda), decretos (impostos, isenção
 ## 4. Estados e dados
 `strata.*.pop/humor`, `Province.grievances`, `unrest`, `unrestMonths`.
 ## 5. Regras
-Humor mira um alvo feito de fome, medo do preço, impostos, memórias e decretos; inquietação sobe e desce com histerese. Números em ESPEC_FUNDACAO §4.
+Humor mira um alvo feito de fome, medo do preço, impostos, memórias e decretos; inquietação sobe e desce com histerese. Números em ESPEC_FUNDACAO §4. Desde 08/12/2026, a revolta só vem do que a coroa fez ou deixou de fazer: a fome e o pão caro levam a motins, e só pesam na revolta quando a coroa largou a crise da província (ver `fome.md`, ADR-0019).
 ## 6. Entradas e saídas
 Saída: humor, inquietação, fatos `humor:*`, `inquietacao:*`, `fome:*`, `pop:*`.
 ## 7. Interações

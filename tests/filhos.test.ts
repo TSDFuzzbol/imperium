@@ -31,6 +31,7 @@ test('casados e bem, um bebê é anunciado meses antes; a escolha do parto mostr
   const ops = alvos(w, 'parto');
   assert.deepEqual(ops.map((o) => o.id), ['casa', 'corte']);
   for (const o of ops) assert.match(o.dica, /\d+% de parto difícil \(nunca mortal\)/);
+  w.treasury.coin = Math.max(w.treasury.coin, 5000); // o cofre da semente muda com o reino; o teste é sobre o preço do parto
   const coin = w.treasury.coin;
   assert.equal(agir(w, 'parto', 'corte'), null);
   assert.equal(w.treasury.coin, coin - PARTO.corte.custo);
