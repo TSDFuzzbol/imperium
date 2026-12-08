@@ -60,6 +60,12 @@ export interface Filho {
   nasceu: number;
   tardes: number; // tardes que o soberano passou com a criança
   ensino: Partial<Record<SkillId, number>>; // o que aprendeu com o soberano
+  // O jeito que vai se formando com o que vê o soberano fazer (systems/herdeiro.ts; campos opcionais: saves antigos começam do zero)
+  jeito?: Partial<Record<'mao' | 'lado' | 'palavra' | 'animo', number>>;
+  temperamento?: 'espelho' | 'do-contra' | 'calado';
+  vistos?: { dia: number; texto: string; eixo: 'mao' | 'lado' | 'palavra' | 'animo'; lado: number; perguntado?: boolean }[];
+  perguntou?: number; // último dia em que perguntou sobre algo que viu
+  marcou?: string[]; // traços já anunciados na crônica
 }
 
 export function familiaDe(w: World): Familia {

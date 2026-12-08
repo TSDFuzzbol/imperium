@@ -9,6 +9,7 @@ import { lowerHunger } from '../src/engine/systems/people';
 import { WEEK_DAYS } from '../src/engine/systems/triagem';
 import type { AcaoId, Lugar } from '../src/engine/systems/agenda';
 import type { World } from '../src/engine/types';
+import { jogarCena } from './fixtures/cenas';
 
 const fresh = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
 const agir = (w: World, acao: AcaoId, alvo?: string) => issue(w, { decree: { verb: 'agenda', acao, ...(alvo ? { alvo } : {}) }, publico: true });
@@ -19,6 +20,7 @@ function reconhecido(l: Lugar, querPego: boolean): World {
   for (let seed = 1; seed < 400; seed++) {
     const w = fresh(seed);
     agir(w, 'disfarce', l);
+    jogarCena(w); // a noite é uma cena: ser reconhecido só se decide no fim
     if (!!w.agenda?.reconhecido === querPego) return w;
   }
   throw new Error('nenhuma semente serviu');
@@ -40,7 +42,7 @@ test('voltar ao mesmo lugar aumenta a chance de ser reconhecido; o ofício antig
   const w = fresh(4);
   w.sovereign.oficio = 'copista';
   const c0 = chanceReconhecer(w, 'quartel');
-  agir(w, 'disfarce', 'quartel'); proxSemana(w); delete w.agenda!.reconhecido;
+  agir(w, 'disfarce', 'quartel'); jogarCena(w); proxSemana(w); delete w.agenda!.reconhecido;
   assert.ok(chanceReconhecer(w, 'quartel') > c0 + 0.1, 'a segunda noite no mesmo lugar não ficou mais arriscada');
   const x = fresh(4);
   x.sovereign.oficio = 'cavalarico';

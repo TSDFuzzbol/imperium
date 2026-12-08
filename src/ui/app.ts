@@ -39,7 +39,9 @@ import { estima, maniaDeForasteiro, naCorte, oficioDe, oficioNome, texto } from 
 import { tutorialHtml } from './tutorial';
 import { creationClick, creationInput, newCreating, renderCreation } from './creation';
 import type { Creating } from './creation';
-import { cena } from './salas';
+import { cena, cenaDeFora } from './salas';
+import { cenaAberta } from '../engine/systems/cenas';
+import { retratoDoFilho } from '../engine/systems/herdeiro';
 import { pixelPortrait } from './pixelPortrait';
 import { reacaoHtml, ROSTO_DO_TOM, rostosAntesDepois } from './reacao';
 import type { Reacao } from '../engine/systems/reacao';
@@ -131,7 +133,7 @@ function tick() {
   w.pauseRequest = null;
   const cycled = stepDay(w);
   if (cycled && cartaAberta(w)) w.pauseRequest = w.pauseRequest ?? 'Carta do escrivão'; // a carta do mês sempre para o tempo
-  if (w.pauseRequest && (S.autoPause || cartaAberta(w))) {
+  if (w.pauseRequest && (S.autoPause || cartaAberta(w) || !!cenaAberta(w))) {
     S.toast = `Pausado: ${w.pauseRequest}`;
     setSpeed(0);
   }
@@ -223,6 +225,18 @@ function renderPapo(w: World) {
 function rostoDoPapo(face: Face, peso: number, mudou: number, nome: string) {
   const tom = peso >= 2 ? ROSTO_DO_TOM.encantado : peso >= 1 ? ROSTO_DO_TOM.grato : peso >= 0 ? ROSTO_DO_TOM.contido : peso >= -2 ? ROSTO_DO_TOM.magoado : ROSTO_DO_TOM.furioso;
   return `<div class="papo-rosto ${peso <= -3 ? "tom-furioso" : peso >= 2 ? "tom-encantado" : ""}">${rostosAntesDepois(face, face.mood - mudou, tom, 3, `Retrato de ${nome}`)}</div>`;
+}
+
+/** Uma cena de fora do palácio (disfarce, viagem, a pergunta do herdeiro): o lugar, a situação e o que fazer. */
+function renderCenaFora(w: World) {
+  const v = cenaAberta(w);
+  if (!v) return '';
+  const ops = v.opcoes.map((o) => `<button class="opt" data-a="cena" data-v="${esc(o.id)}"><span>${esc(o.nome)}</span>${o.chance !== undefined && o.skill ? `<small>${esc(SKILL_DATA[o.skill].name)} · ${Math.round(o.chance * 100)}%</small>` : ''}</button>`).join('');
+  return `<div class="sheet-h"><div><p class="eyebrow">${esc(v.eyebrow)}</p><h2>${esc(v.titulo)}</h2></div></div>
+    ${cenaDeFora(v.ambiente, w)}
+    <p class="cf-texto">${esc(v.texto)}</p>
+    ${v.feito ? `<p class="cf-reage">${esc(v.feito.texto)}</p><div class="acts fora-ok"><button class="pri" data-a="cena" data-v="continuar">${v.ultimo ? 'Voltar ao castelo' : 'Continuar'}</button></div>`
+      : `<p class="ag-pergunta">O que você faz?</p><div class="opts cf-opts" role="group" aria-label="O que você faz">${ops}</div>`}`;
 }
 
 /** A carta do escrivão: o que as escolhas do mês causaram, cada linha com o porquê (src/engine/systems/carta.ts). */
@@ -524,7 +538,7 @@ function agendaBlock(w: World) {
   const livres = tardesLivres(w);
   const ultimo = w.lastAgenda && Math.floor(w.lastAgenda.day / WEEK_DAYS) === w.week.index ? w.lastAgenda : null;
   // escolhas pendentes: reconheceram o disfarce, falta o regente da viagem, o regente decidiu coisas
-  const escolhas = ESCOLHAS.map((e) => ({ ...e, ops: alvos(w, e.acao) })).filter((e) => e.ops.length).map((e) => `<p class="ag-pergunta">${esc(e.titulo)}</p><div class="ag-alvos ag-saida" role="group" aria-label="${esc(e.titulo)}">${e.ops.map((a) => `<button class="opt" data-a="agir" data-v="${e.acao}" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>`).join('');
+  const escolhas = ESCOLHAS.filter((e) => e.acao !== 'saida' || !cenaAberta(w)).map((e) => ({ ...e, ops: alvos(w, e.acao) })).filter((e) => e.ops.length).map((e) => `<p class="ag-pergunta">${esc(e.titulo)}</p><div class="ag-alvos ag-saida" role="group" aria-label="${esc(e.titulo)}">${e.ops.map((a) => `<button class="opt" data-a="agir" data-v="${e.acao}" data-p="${esc(a.id)}"><span>${esc(a.nome)}</span><small>${esc(a.dica)}</small></button>`).join('')}</div>`).join('');
   const fora = viajando(w) ? bloqueio(w, 'praca') : null;
   const rows = acoesDaLista(w).map((id) => {
     const def = ACOES[id];
@@ -792,7 +806,8 @@ function familiaBlock(w: World) {
   const conhecidos = PRET_IDS.filter((id) => f?.afeto[id] !== undefined && id !== f?.conjuge?.id);
   const filhos = f?.filhos ?? [];
   const espera = f?.espera ? `<p>${f.espera.adocao ? 'Uma criança vem morar no castelo' : 'Um bebê a caminho'}: chega por volta de ${fmtDate(f.espera.ate)}.</p>` : '';
-  const prole = filhos.length ? `<h4>Filhos</h4><div class="rows">${filhos.map((c, i) => `<div class="row" role="text"><span>${esc(c.nome)}${i === 0 ? ' · herdeir' + (c.female ? 'a' : 'o') : ''}</span><b>${esc(fase(w, c))}${idadeDe(w, c) ? `, ${idadeDe(w, c)}` : ''}</b></div>`).join('')}</div>` : '';
+  // o jeito de cada filho, em palavras: vai se formando com o que vê você fazer (systems/herdeiro.ts)
+  const prole = filhos.length ? `<h4>Filhos</h4><div class="rows">${filhos.map((c, i) => `<div class="row filho-row" role="text"><span>${esc(c.nome)}${i === 0 ? ' · herdeir' + (c.female ? 'a' : 'o') : ''}</span><b>${esc(fase(w, c))}${idadeDe(w, c) ? `, ${idadeDe(w, c)}` : ''}</b><small class="jeito">${esc(retratoDoFilho(w, c))}</small></div>`).join('')}</div>` : '';
   return `<section class="card"><h2>Coração</h2>${linhas}${espera}${prole}
     ${conhecidos.length ? `<h4>Quem você conhece</h4><div class="rows">${conhecidos.map((id) => `<div class="row" role="text"><span>${esc(nome(id))}</span><b>${esc(afetoTexto(w, id))}</b></div>`).join('')}</div>` : ''}</section>`;
 }
@@ -926,9 +941,10 @@ function render() {
     + (S.recap.length && !S.fios.length ? `<div class="sheet fora">${renderRecap(w)}</div>` : '')
     + (S.papo && !S.fios.length && !S.recap.length && papoDaSemana(w) ? `<div class="sheet papo">${renderPapo(w)}</div>` : '')
     + (S.cargo && S.view === 'mesa' && !S.fios.length ? `<div class="sheet cargo-s">${cargoSheet(w, S.cargo)}</div>` : '')
-    + (cartaAberta(w) && !S.fios.length && !S.recap.length && !(S.papo && papoDaSemana(w)) ? `<div class="sheet fora carta">${renderCarta(w)}</div>` : '');
+    + (cenaAberta(w) && !S.fios.length && !S.recap.length && !(S.papo && papoDaSemana(w)) ? `<div class="sheet fora cena-s">${renderCenaFora(w)}</div>` : '')
+    + (cartaAberta(w) && !cenaAberta(w) && !S.fios.length && !S.recap.length && !(S.papo && papoDaSemana(w)) ? `<div class="sheet fora carta">${renderCarta(w)}</div>` : '');
   syncToast();
-  over.classList.toggle('dim', !!S.fios.length || (!!S.cargo && S.view === 'mesa') || !!S.recap.length || (S.papo && !!papoDaSemana(w)) || (!!S.prov && S.view === 'reino') || cartaAberta(w));
+  over.classList.toggle('dim', !!S.fios.length || (!!S.cargo && S.view === 'mesa') || !!S.recap.length || (S.papo && !!papoDaSemana(w)) || (!!S.prov && S.view === 'reino') || cartaAberta(w) || !!cenaAberta(w));
   // com uma folha aberta (carta, fios, província...), o cartão de reação espera atrás dela em vez de cobrir o texto
   document.getElementById('reacao')?.classList.toggle('atras', over.classList.contains('dim'));
 }
@@ -1043,6 +1059,17 @@ function onClick(e: Event) {
       save(); render(); showReacao(w.reacao); return;
     }
     case 'papo': if (S.speed) setSpeed(0); S.papo = true; break;
+    case 'cena': {
+      if (!w) break;
+      const cw = w;
+      const err = issue(cw, { decree: { verb: 'agenda', acao: 'cena', alvo: v }, publico: true });
+      if (err) { S.toast = err; break; }
+      save();
+      if (v === 'continuar' && !cenaAberta(cw) && papoAberto(cw)) S.papo = true; // a noite acabou e o freguês puxa conversa
+      render();
+      if (v !== 'continuar' && cw.lastCheck && cw.lastCheck.id.startsWith('cena:') && cw.lastCheck.day === cw.day && cw.cenaFora?.feito) showCheck(cw.lastCheck);
+      return;
+    }
     case 'help': openHelp(); return;
     case 'sktoggle': e.preventDefault(); S.skOpen = !S.skOpen; break;
     case 'closecheck': { const el2 = document.getElementById('check'); if (el2) { el2.innerHTML = ''; el2.className = ''; } if (reacaoDepoisDoTeste) { showReacao(reacaoDepoisDoTeste); reacaoDepoisDoTeste = null; } return; }
@@ -1070,12 +1097,13 @@ function onClick(e: Event) {
       S.agenda = null;
       if (v === 'abdicar') { S.abdicando = false; S.toast = err ?? `Longa vida ${w.sovereign.title === 'rainha' ? 'à rainha' : 'ao rei'} ${w.sovereign.name}!`; S.view = 'cronica'; save(); render(); document.querySelector('.chron')?.scrollIntoView({ block: 'start' }); return; }
       if (v === 'sucessor') { S.toast = err ?? w.lastAgenda?.text ?? ''; save(); break; }
-      if (!err && (v === 'cortejar' || v === 'disfarce') && papoAberto(w)) { if (S.speed) setSpeed(0); S.papo = true; } // a pessoa fala logo depois (o teste, se houver, aparece por cima)
+      if (!err && v === 'cortejar' && papoAberto(w)) { if (S.speed) setSpeed(0); S.papo = true; }
+      if (!err && cenaAberta(w) && S.speed) setSpeed(0); // a noite disfarçada e a estrada da viagem abrem como cena // a pessoa fala logo depois (o teste, se houver, aparece por cima)
       if (!err && v === 'conversa' && papoAberto(w)) { if (S.speed) setSpeed(0); S.papo = true; save(); break; }
       if (v === 'responder') { save(); render(); if (!err && w.lastCheck && w.lastCheck.id.startsWith('papo:') && w.lastCheck.day === w.day && w.agenda?.papo?.ok !== undefined && cenaPorId(w.agenda.papo.cena)!.cena.respostas[w.agenda.papo.resp!].teste) showCheck(w.lastCheck); return; }
       if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { reacaoDepoisDoTeste = w.reacao ?? null; save(); render(); showCheck(w.lastCheck); return; }
-      if (!err && w.reacao) { save(); render(); showReacao(w.reacao); return; } // ir à província de uma crise: quem fala por ela reage na hora
-      S.toast = err ?? (v === 'viagem' ? 'Falta escolher o regente.' : v === 'disfarce' ? (w.agenda?.reconhecido ? 'Reconheceram você! Escolha como sair.' : 'Ninguém reconheceu você.') : w.lastAgenda?.text.split('. ')[0] + '.');
+      if (!err && w.reacao && !cenaAberta(w)) { save(); render(); showReacao(w.reacao); return; } // ir à província de uma crise: quem fala por ela reage na hora
+      S.toast = err ?? (v === 'viagem' ? 'Falta escolher o regente.' : v === 'disfarce' || v === 'regente' ? '' : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;
     }

@@ -23,6 +23,8 @@ Jogando 3 anos (29/11/2026), o jogo era uma caixa de entrada: alguém chega, voc
 - Save: `World.agenda` e `World.lastAgenda` são opcionais. Saves antigos começam com as 3 tardes livres. Sem migração.
 
 ## Disfarce (30/11/2026)
+> Desde 08/12/2026 a noite é uma cena de três batidas e o reconhecimento se decide no fim: ver `docs/systems/cenas-de-fora.md`.
+
 - **Estado:** ideia CONFIRMADA pelo Tales em 30/11/2026 (uma das 5: disfarce, tramas, família, viagem, legado). Regras, textos e números são PROPOSTA. TESTADO (`tests/disfarce.test.ts`).
 - **Regra do Tales para os riscos:** punição sim, mas bem dosada. Todo risco tem **aviso** (chance em % antes), **saída** e **troco** (até o fracasso rende algo). Nada estraga a partida de surpresa.
 - **Ação:** "Sair disfarçado à noite", 1 tarde, 1 por semana, com a roupa do **ofício antigo** do soberano. Três lugares, cada um com uma verdade (sempre o valor real, não o relatório):
@@ -35,6 +37,8 @@ Jogando 3 anos (29/11/2026), o jogo era uma caixa de entrada: alguém chega, voc
 - Save: `AgendaState.disfarces` e `AgendaState.reconhecido` são opcionais. Sem migração.
 
 ## Viagem pelas províncias (30/11/2026)
+> Desde 08/12/2026 a viagem tem três cenas (estrada, banquete, praça) e o herdeiro vai junto: ver `docs/systems/cenas-de-fora.md`.
+
 - **Estado:** ideia CONFIRMADA pelo Tales em 30/11/2026. Regras, textos e números são PROPOSTA. TESTADO (`tests/viagem.test.ts`).
 - **Ação:** "Viajar pelas províncias" pede as 3 tardes livres. Primeiro o destino (não gasta nada), depois o **regente** (ou desistir). A viagem dura a semana da partida e a seguinte; enquanto isso as tardes ficam tomadas. As audiências continuam: "os pedidos chegam por carta".
 - **O que rende:** tudo o que a visita dá, mais humor +8 na província (todos os estratos), povo da província +4, a casa da província +4 ("hóspede da casa") e +3 na estima de quem é de lá.

@@ -7,6 +7,7 @@ import type { Command, Decree, Dispatch, HouseId, Order, ProvId, World } from '.
 import { groupName } from './systems/politics';
 import { fmt } from './systems/economy';
 import { runCheck } from './skills';
+import { exemploDoDecreto } from './systems/herdeiro';
 import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from './systems/elenco';
 import { canReceive, fillWeek, receive } from './systems/triagem';
 import { ACOES, agir } from './systems/agenda';
@@ -128,7 +129,7 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
   const antesAlvo = cardDisp ? estimaDoAlvo(w, cardDisp) : undefined; // quem tem estima fora do elenco (forasteiros)
   const r = issueInner(w, cmd);
   if (!r && cardDisp) receive(w, cardDisp);
-  if (r) delete w.resposta; else fecharReacao(w, antesAlvo);
+  if (r) delete w.resposta; else { fecharReacao(w, antesAlvo); exemploDoDecreto(w, d, cardDisp); }
   if (!r && !w.reacao && !card) reagirACrise(w, d); // respondeu a uma crise: quem fala por ela reage na hora
   return r;
 }
