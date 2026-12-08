@@ -7,6 +7,7 @@ import type { Command, Decree, Dispatch, HouseId, Order, ProvId, World } from '.
 import { groupName } from './systems/politics';
 import { fmt } from './systems/economy';
 import { runCheck } from './skills';
+import { creditoNoAperto, impostoNoAperto } from './systems/aperto';
 import { exemploDoDecreto } from './systems/herdeiro';
 import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from './systems/elenco';
 import { canReceive, fillWeek, receive } from './systems/triagem';
@@ -202,7 +203,8 @@ function issueInner(w: World, cmd: Omit<Command, 'day'>): string | null {
   w.treasury.coin -= c;
   if (d.verb === 'distribuir_grao') w.granary -= d.qty;
   if (d.verb === 'enviar_tropas') w.provinces[d.from].garrison.soldiers -= d.qty;
-  if (d.verb === 'credito_liga') { applyDecree(w, d); markAnswered(w, d); return null; }
+  if (d.verb === 'credito_liga') { if (d.accept) creditoNoAperto(w); applyDecree(w, d); markAnswered(w, d); return null; }
+  if (d.verb === 'taxar' && d.rate > (d.prov === 'reino' ? Math.min(...PROVS.map((p) => w.provinces[p].taxRate)) : w.provinces[d.prov].taxRate) + 0.004) impostoNoAperto(w);
   const to = target(d);
   const from = d.verb === 'enviar_tropas' ? d.from : 'valtheris';
   const days = travelDays(from, to) + (d.verb === 'importar_grao' ? 18 : 0) + (d.verb === 'comprar_grao' ? travelDays(to, 'valtheris') : 0);

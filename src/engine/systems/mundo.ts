@@ -111,7 +111,7 @@ export function mundoSpecs(w: World): Spec[] {
 
   // o mês fechou no vermelho: o tesoureiro propõe cortar a mesa da corte
   const gap = T.lastExpense - T.lastIncome;
-  if (gap > 1000) out.push({
+  if (gap > 1000 && (w.aperto?.etapa ?? -1) < 0 && !w.aperto?.corte) out.push({ // com o cofre apertado, quem fala é o tesoureiro no cartão do aperto
     severity: 2, topic: 'mundo:contas', amount: Math.round(Math.min(gap, 3000) / 100) * 100,
     ...falaPeloTesouro(w), prov: 'valtheris', urgent: false,
     title: 'O mês fechou no vermelho',

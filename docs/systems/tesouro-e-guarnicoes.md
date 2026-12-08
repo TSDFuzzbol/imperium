@@ -22,5 +22,6 @@ Saldo = anterior + receitas − despesas (testado). Soldados nunca negativos (co
 ## 9. Testes
 `tests/engine.test.ts`, `tests/longrun.test.ts`.
 ## 10. Lacunas e problemas
+- Desde 08/12/2026, a falta de dinheiro vira o **aperto do cofre** (`docs/systems/aperto.md`): o tesoureiro avisa antes, há saídas com preço e, sem providência, alguém age pelo soberano. A corte cortada, as terras vendidas, o porto em penhor e os impostos cedidos aparecem como linhas no Fio do tesouro.
 - `monthsUnpaid` = atraso ÷ soldo mensal atual. Quando soldados morrem ou desertam, o atraso deles continua e o número explode (passa de 270). Precisa de regra de design: o atraso dos que saíram some, vira dívida, ou vira ressentimento?
 - Guarnição com zero soldados nunca se recupera (não há recrutamento).
