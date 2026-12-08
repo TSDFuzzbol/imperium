@@ -1,5 +1,29 @@
 # Relatório da última sessão
 
+**08/12/2026 · Thread "Criar tramas da corte com rosto"** · branch `claude/project-thread-ri0jad`
+
+## Pedido do Tales
+"pode fazer todas" à lista do coordenador; este thread fez o item 3: conspirações que o rei descobre aos poucos, por cartas, boatos e pela rede de confiança, usando a memória da corte, os cargos e o elenco.
+
+## O que entrou
+- Tramas nascem de mágoa ou de ambição, com um de cinco objetivos (cofre, cargo, rival, panfletos, ceia), cúmplices com rosto (gente do castelo, forasteiros, gente nova com cargo ou um criado sorteado) e um inocente que a trama quer ver preso. O mesmo líder nunca repete o objetivo na partida.
+- Pistas com rosto no Salão: quem gosta do soberano conta o que viu, na voz de cada um (quem mora longe manda carta); cartas sem assinatura, uma delas falsa; boatos da cidade na Crônica; relatórios do Mestre dos Segredos (certos ou errados pelo jeito dele); a confissão de um cúmplice que fraqueja. Nenhum texto de pista se repete na mesma trama.
+- Cartão "Algo se trama no castelo" no Salão: vela em pixel art, o ar do castelo, suspeitos com retrato, as pistas como bilhetes, e os botões de conversar a sós e mandar a guarda buscar. A carta sem assinatura chega com um envelope no lugar do rosto.
+- Prender qualquer suspeito: líder acaba a trama; cúmplice conta quem lidera; inocente lembra. O resultado só aparece depois (ADR-0017).
+- Spec reescrita em `docs/systems/tramas.md`; ferramentas `tools/medir-tramas.ts`, `tools/trama-save.ts` e `tools/shot-tramas.cjs`.
+
+## O que foi testado
+`npm run typecheck`, `npm test` (315 passam, 13 deles das tramas), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros, e capturas do cartão da trama em 390×844 e 360×640 a partir de um salvamento com trama.
+
+## O que ainda não está bom
+- Jogando "sim a tudo", nenhuma trama nasce em 3 anos (pergunta aberta em `PENDENCIAS.md`).
+- O teste do macaco não chega a ver tramas (ele joga só uns meses); a tela da trama foi vista pelas capturas.
+- Quem trama não age diferente nas audiências.
+
+---
+
+# Sessão anterior do mesmo dia
+
 **08/12/2026 · Thread "Impedir que o cofre seque num reino parado"** · branch `claude/project-thread-v7gbpg`
 
 ## Pedido do Tales

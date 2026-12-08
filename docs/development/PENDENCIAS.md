@@ -120,3 +120,11 @@ O Tales aprovou "quem ocupa o cargo age por você" ("pode fazer todas"). Entrou:
 - As chances (5%, 12% ou 30% de sair do trilho, pelo jeito), o desvio de um quinto, o atraso de 5 a 14 dias, engavetar só com mágoa funda (e o gasto volta).
 - Mudança de comportamento: com o marechal e o intendente vagos no começo, uma em cada quatro ordens de tropas e de grão atrasa; Otaviano desvia em cerca de 1 de cada 4 soldos. Se o Tales achar demais para o começo, é calibração.
 - Pergunta aberta: dar ao rei como acusar ou prender quem desviou, quando o mestre dos segredos acha o rastro.
+
+## Tramas da corte com rosto (08/12/2026, ideia CONFIRMADA; detalhes PROPOSTA)
+O Tales aprovou ("pode fazer todas") as conspirações descobertas aos poucos, por cartas, boatos e pela rede de confiança. Entrou (ver `docs/systems/tramas.md`). Inventado por Claude e esperando o ok:
+- Cinco objetivos (cofre, cargo, rival, panfletos, ceia com erva-de-sono) e o que cada um estraga. A ceia deixa o soberano até 14 dias de cama, sem tardes: ninguém morre, mas é o estouro mais sentido.
+- Mudança de regra: antes só dava para prender o líder depois de descobrir quem era. Agora dá para prender qualquer suspeito que uma pista aponte, e prender um inocente custa caro (ele e o grupo lembram). A trama tenta incriminar alguém próximo do soberano com uma carta falsa.
+- Mudança de regra: sem Mestre dos Segredos, o líder só fica conhecido de todos na última etapa (antes era na metade). Descobrir antes depende das pistas, do Pardal e de quem gosta do soberano.
+- Tramas por ambição, além da mágoa (a Dama sem o primeiro-ministério, Otaviano sem o tesouro, a Liga ou a Ordem maltratadas, o duque vendo a coroa pagar o rival).
+- Medido em 3 anos: jogando de qualquer jeito, 2 a 4 tramas; dizendo sim a tudo, nenhuma. Pergunta aberta: o Tales quer tramas mesmo para quem agrada a todos (por exemplo, a ambição da Dama quando ela já é primeira-ministra)?
