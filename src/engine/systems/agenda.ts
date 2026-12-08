@@ -25,7 +25,7 @@ import { fmt } from './economy';
 import { abrirCena, abrirCenaPret, abrirCenaRua, bordaoDe, falante, cenaPorId, chanceResposta, dicaConversa, PARDAL_LE, pardalLe, responder, textoDe } from './conversas';
 import type { Papo } from './conversas';
 import { TOM_NOME } from '../../data/conversas';
-import { abrirDisfarce, abrirViagem, agirNaCena, podeNaCena } from './cenas';
+import { abrirDisfarce, abrirViagem, agirNaCena, herdeiroQuePodeIr, podeNaCena } from './cenas';
 import { exemplo } from './herdeiro';
 
 // ---------- calibração (todas PROPOSTA) ----------
@@ -55,7 +55,7 @@ const VIAGEM_PESO = 8; // humor a mais na província, além do da visita
 const VIAGEM_BLOQUEIO = 3; // a partir do Ultimato, o soberano não sai da capital
 const APRONTA_BASE = 0.35, APRONTA_ESTIMA = 0.03, APRONTA_MIN = 0.05, APRONTA_MAX = 0.6; // chance do regente puxar para o seu lado
 
-export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro' | 'filho' | 'parto' | 'nome' | 'prender' | 'sucessor' | 'abdicar' | 'responder' | 'cena';
+export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro' | 'filho' | 'parto' | 'nome' | 'prender' | 'sucessor' | 'abdicar' | 'responder' | 'cena' | 'comitiva';
 /** Onde o soberano vai disfarçado. */
 export type Lugar = 'taverna' | 'quartel' | 'cozinhas';
 /** O que fazer quando o reconhecem. */
@@ -71,6 +71,7 @@ export interface AgendaState {
   disfarces?: Partial<Record<Lugar, number[]>>; // dias em que saiu disfarçado a cada lugar
   reconhecido?: Lugar; // reconheceram o soberano esta semana e ele ainda não escolheu como sair
   planoViagem?: ProvId; // escolheu para onde viajar e ainda falta o regente
+  levaHerdeiro?: boolean; // decidiu se o herdeiro vai junto na comitiva (só quando ele tem idade)
   papo?: Papo; // a conversa a sós aberta (ou a última respondida nesta semana)
   rua?: Partial<Record<Lugar, number>>; // conversas com o freguês de cada lugar, disfarçado (PROPOSTA)
 }
@@ -111,6 +112,7 @@ export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string
   abdicar: { nome: 'Passar a coroa', tardes: 0, texto: '' },
   responder: { nome: 'Responder na conversa a sós', tardes: 0, texto: '' },
   cena: { nome: 'Uma escolha fora do palácio', tardes: 0, texto: '' },
+  comitiva: { nome: 'Quem vai na comitiva', tardes: 0, texto: '' },
 };
 /** O nome da ação nesta partida (casado, cortejar vira uma tarde com o cônjuge). */
 export function nomeAcao(w: World, acao: AcaoId) {
@@ -130,6 +132,7 @@ export const acoesDaLista = (w: World) => ACOES_DA_LISTA.filter((a) => (a !== 'f
 /** As escolhas que aparecem só quando há algo pendente, com o título que a tela mostra. */
 export const ESCOLHAS: { acao: AcaoId; titulo: string }[] = [
   { acao: 'saida', titulo: 'Reconheceram você. Como sair?' },
+  { acao: 'comitiva', titulo: 'O herdeiro vai junto?' },
   { acao: 'regente', titulo: 'Quem governa a capital enquanto você viaja?' },
   { acao: 'volta', titulo: 'O regente decidiu coisas no seu lugar' },
   { acao: 'namoro', titulo: 'Agora é namoro. E a corte?' },
@@ -141,7 +144,7 @@ export const ESCOLHAS: { acao: AcaoId; titulo: string }[] = [
 export function agendaDe(w: World): AgendaState {
   const wk = w.week.index; // a mesma semana da sala do trono
   const a = w.agenda ?? { week: wk, used: 0, feitos: [] };
-  if (a.week !== wk) { a.week = wk; a.used = 0; a.feitos = []; delete a.reconhecido; delete a.planoViagem; delete a.papo; }
+  if (a.week !== wk) { a.week = wk; a.used = 0; a.feitos = []; delete a.reconhecido; delete a.planoViagem; delete a.levaHerdeiro; delete a.papo; }
   w.agenda = a;
   return a;
 }
@@ -192,7 +195,8 @@ export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica:
     case 'disfarce': return LUGARES.map((l) => ({ id: l, nome: LUGAR_DATA[l].nome, dica: `${LUGAR_DATA[l].ouve} · reconhecer ${Math.round(chanceReconhecer(w, l) * 100)}%${casaDoOficio(w, l) ? ' · você sabe se misturar aqui' : ''}` }));
     case 'saida': return a.reconhecido ? (['brindar', 'fininho'] as Saida[]).map((id) => ({ id, nome: SAIDA_DATA[id].nome, dica: SAIDA_DATA[id].dica(a.reconhecido!) })) : [];
     case 'viagem': return PROVS.filter((p) => p !== 'valtheris').map((p) => ({ id: p, nome: PROV_DATA[p].name, dica: alvos(w, 'visitar').find((x) => x.id === p)!.dica }));
-    case 'regente': return a.planoViagem ? [...REGENTES.filter((r) => !gone(w, r) && (r !== 'ysolene' || w.groups['casa:vaelmont']?.present)).map((r) => ({ id: r, nome: PEOPLE_DATA[r].name, dica: dicaRegente(w, r) })), { id: 'desistir', nome: 'Desistir da viagem', dica: 'fica na capital; nada se gasta' }] : [];
+    case 'comitiva': { const h = herdeiroQuePodeIr(w); return a.planoViagem && h && a.levaHerdeiro === undefined ? [{ id: 'levar', nome: `Levar ${h.nome}`, dica: 'na janela da carruagem, ao seu lado' }, { id: 'ficar', nome: `${h.nome} fica no castelo`, dica: 'com a ama e os livros' }] : []; }
+    case 'regente': return a.planoViagem && !(herdeiroQuePodeIr(w) && a.levaHerdeiro === undefined) ? [...REGENTES.filter((r) => !gone(w, r) && (r !== 'ysolene' || w.groups['casa:vaelmont']?.present)).map((r) => ({ id: r, nome: PEOPLE_DATA[r].name, dica: dicaRegente(w, r) })), { id: 'desistir', nome: 'Desistir da viagem', dica: 'fica na capital; nada se gasta' }] : [];
     case 'volta': return w.viagem?.pendente ? [{ id: 'desfazer', nome: 'Desfazer o que foi decidido', dica: `volta tudo como era; ${quem(w.viagem.regente)} fica magoad${PEOPLE_DATA[w.viagem.regente].female ? 'a' : 'o'}` }, { id: 'deixar', nome: 'Deixar como está', dica: `${quem(w.viagem.regente)} agradece a confiança` }] : [];
     case 'cortejar': return corteAlvos(w);
     case 'casar': return casarAlvos(w);
@@ -306,6 +310,7 @@ function podeEscolher(w: World, acao: 'volta' | 'regente', alvo: string | undefi
   if (acao === 'volta') return w.viagem?.pendente && (alvo === 'desfazer' || alvo === 'deixar') ? null : 'Não há nada do regente para decidir.';
   const a = w.agenda && w.agenda.week === w.week.index ? w.agenda : null;
   if (!a?.planoViagem) return 'Primeiro escolha para onde viajar.';
+  if (herdeiroQuePodeIr(w) && a.levaHerdeiro === undefined) return `Antes, decida se ${herdeiroQuePodeIr(w)!.nome} vai junto.`;
   if (!alvos(w, 'regente').some((x) => x.id === alvo)) return 'Essa pessoa não pode governar agora.';
   if (alvo !== 'desistir' && livres < TARDES) return 'A viagem pede a semana inteira.';
   return null;
@@ -330,6 +335,7 @@ export function podeAgir(w: World, acao: AcaoId, alvo?: string): string | null {
   const livres = tardesLivres(w);
   if (acao === 'volta' || acao === 'regente') return podeEscolher(w, acao, alvo, livres);
   if (acao === 'cena') return podeNaCena(w, alvo);
+  if (acao === 'comitiva') return alvos(w, 'comitiva').some((x) => x.id === alvo) ? null : 'Não há nada para decidir sobre a comitiva.';
   if (acao === 'responder') return papoAberto(w) && alvos(w, 'responder').some((x) => x.id === alvo) ? null : 'Não há conversa esperando resposta.';
   if (acao === 'namoro') return namoroAlvos(w).some((x) => x.id === alvo) ? null : 'Não há namoro para decidir.';
   if (acao === 'parto') return partoAlvos(w).some((x) => x.id === alvo) ? null : 'Não há parto para decidir.';
@@ -598,12 +604,13 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
 
   viagem: (w, a, alvo) => {
     a.planoViagem = alvo as ProvId;
-    return { text: `A comitiva para ${PROV_DATA[alvo as ProvId].name} pode sair esta semana. Falta escolher quem governa a capital enquanto você estiver fora.` };
+    const h = herdeiroQuePodeIr(w);
+    return { text: `A comitiva para ${PROV_DATA[alvo as ProvId].name} pode sair esta semana. ${h ? `Antes, decida se ${h.nome} vai junto. Depois, quem governa a capital.` : 'Falta escolher quem governa a capital enquanto você estiver fora.'}` };
   },
 
   regente: (w, a, alvo) => {
-    const p = a.planoViagem!;
-    delete a.planoViagem;
+    const p = a.planoViagem!, leva = a.levaHerdeiro === true;
+    delete a.planoViagem; delete a.levaHerdeiro;
     if (alvo === 'desistir') return { text: 'Você mandou desfazer as malas. A comitiva fica para outra vez.' };
     const r = alvo as Regente, nome = PROV_DATA[p].name, R = REGENTE_DATA[r];
     const apronta = rand(w.rng) < chanceApronta(w, r);
@@ -624,7 +631,7 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
     for (const id of Object.keys(PEOPLE_DATA) as PersonId[]) if (PEOPLE_DATA[id].prov === p && !gone(w, id)) lembrar(w, id, { id: `viagem:${p}`, label: `Você passou semanas em ${nome}`, weight: 3 }, false);
     lembrar(w, r, { id: 'regente', label: `Você deixou o reino nas mãos ${PEOPLE_DATA[r].female ? 'dela' : 'dele'}`, weight: 4 }, false);
     if (R.ao_escolher) aplicar(w, R.ao_escolher, f);
-    const junto = abrirViagem(w, p); // a viagem vira cena: a estrada, o banquete e a praça (systems/cenas.ts)
+    const junto = abrirViagem(w, p, leva); // a viagem vira cena: a estrada, o banquete e a praça (systems/cenas.ts)
     exemplo(w, { animo: 0.5, lado: 0.5 }, `quando você foi passar duas semanas em ${nome}`);
     const text = `A comitiva chegou a ${nome}.${junto ? ` ${junto.nome} foi junto, na janela da carruagem.` : ''} ${viu} Você ficou duas semanas, dormiu na casa dos senhores de ${nome} e ouviu quem nunca chega à sala do trono. ${Cap(quem(r))} governa a capital até ${fmtDate(w.viagem.ate, false)}. Os pedidos da sala do trono chegam a você por carta.`;
     chron(w, { kind: 'reinado', weight: 2, prov: p, fact: f, title: `A comitiva parte para ${nome}`, text });
@@ -664,6 +671,11 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
 
   saida: (w, _a, alvo) => ({ text: sairDoDisfarce(w, alvo as Saida) }),
   cena: (w, _a, alvo) => agirNaCena(w, alvo),
+  comitiva: (w, a, alvo) => {
+    const h = herdeiroQuePodeIr(w)!;
+    a.levaHerdeiro = alvo === 'levar';
+    return { text: a.levaHerdeiro ? `${h.nome} correu para arrumar a trouxa antes que você mudasse de ideia. Falta escolher quem governa a capital.` : `${h.nome} fica no castelo, com a ama. Ficou na janela vendo a comitiva se aprontar. Falta escolher quem governa a capital.` };
+  },
 };
 
 /** Reconheceram o soberano disfarçado: ele sai brindando ou de fininho. Usado pela agenda e pela cena da noite. */
