@@ -29,8 +29,10 @@ Save: `World.familia` é opcional. Sem migração.
 ## O jeito dos filhos (08/12/2026)
 Cada filho forma personalidade com o que vê o soberano fazer: ver `docs/systems/herdeiro.md`.
 
+## O casamento e as casas, e o herdeiro que cresce (08/12/2026)
+Dote, pedidos da família pelo cônjuge, desfeitas da corte e os marcos do herdeiro: ver `docs/systems/linhagem.md`.
+
 ## Lacunas
-- O tempo e o ensino dos filhos ainda não mudam nada além do registro: vão pesar no legado (herdeiro que assume).
 - A lei de sucessão não existe: o herdeiro é o filho mais velho (PROPOSTA).
 - O cônjuge ainda não fala nas audiências nem no Conselho.
 - O elenco (Rosalva, Isaura…) ainda não pode ser cortejado.
