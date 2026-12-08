@@ -77,7 +77,7 @@ test('o que o soberano faz no castelo vira exemplo: a praça, prender, mandar es
 
 test('o herdeiro pergunta sobre o que viu, e a resposta muda o jeito', () => {
   const base = fresh(5);
-  const f0 = filho(base, 8);
+  const f0 = filho(base, 8, { crescer: { marcos: ['batizado', 'palavra', 'febre', 'preceptor', 'corte'] } }); // os marcos da idade já passaram (systems/linhagem.ts)
   exemplo(base, { mao: 2 }, 'quando você mandou prender o ferreiro');
   const mao0 = f0.jeito!.mao!;
   stepDays(base, 30 - (base.day % 30) + 1); // vira o mês

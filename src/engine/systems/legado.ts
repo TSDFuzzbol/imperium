@@ -5,6 +5,7 @@
 // continua com quem herda a coroa. Nunca há "fim de jogo" por surpresa.
 // Só regras: o mês chama `legadoMensal`; a agenda chama `escolherSucessor` e `abdicar`.
 import { jeitoNaCoroa } from './herdeiro';
+import { linhagemNaCoroa } from './linhagem';
 import { fatorMedico } from './cargos';
 import { PRETENDENTES } from '../../data/pretendentes';
 import type { PretId } from '../../data/pretendentes';
@@ -196,11 +197,12 @@ export function sucede(w: World, como: Reinado['como']): string {
     for (const [k, v] of Object.entries(c.ensino)) extra[k as SkillId] = (extra[k as SkillId] ?? 0) + Math.floor((v ?? 0) / ENSINO_POR_PONTO);
     const m = melhor(w); extra[m] = (extra[m] ?? 0) + 1; // puxou a quem criou
     const jeito = jeitoNaCoroa(w, c, fJ); // o jeito que formou vendo o soberano anterior (systems/herdeiro.ts)
+    const vida = linhagemNaCoroa(w, c, fJ); // padrinho, noivado e tarefa (systems/linhagem.ts)
     if (jeito.skill) extra[jeito.skill] = (extra[jeito.skill] ?? 0) + 1;
     novo = { name: c.nome, title: c.female ? 'rainha' : 'rei', age: idadeDe(w, c), nasceu: c.nasceu, oficio: velho.oficio, origem: 'valtheris', laco: velho.laco, traits: [`Filh${oa(c.female)} de ${velho.name}`],
       look: { ...velho.look, hairStyle: c.female ? velho.look.hairStyle % 4 : velho.look.hairStyle, beard: c.female || idadeDe(w, c) < 18 ? 0 : velho.look.beard, scar: false }, skills: habilidades(extra), brasao: velho.brasao, sucedeu: { de: velho.name, como: 'herdeiro', dia: w.day } };
     if (idadeDe(w, c) < MAIORIDADE) regente = conj && como === 'morreu' ? PRETENDENTES[conj.id].name : como === 'abdicou' ? velho.name : 'Tia Brásia';
-    texto = `${c.nome}, ${c.female ? 'a filha' : 'o filho'} que você criou, é ${c.female ? 'a rainha' : 'o rei'} de Eldoria aos ${idadeDe(w, c)} anos.${regente ? ` Até os ${MAIORIDADE}, ${regente} divide o governo e toma uma tarde por semana.` : ''}${pontosDoEnsino(c) ? ` O que aprendeu nas tardes com você veio junto.` : ''} ${jeito.frase}`;
+    texto = `${c.nome}, ${c.female ? 'a filha' : 'o filho'} que você criou, é ${c.female ? 'a rainha' : 'o rei'} de Eldoria aos ${idadeDe(w, c)} anos.${regente ? ` Até os ${MAIORIDADE}, ${regente} divide o governo e toma uma tarde por semana.` : ''}${pontosDoEnsino(c) ? ` O que aprendeu nas tardes com você veio junto.` : ''} ${jeito.frase}${vida ? ` ${vida}` : ''}`;
     for (const g of Object.values(w.groups)) groupMem(w, g.id, 'sucessao', 'A coroa ficou no sangue', 1, 0.1, fJ);
     w.familia = { afeto: {} };
   } else if (o.id === 'conjuge' && conj) {
