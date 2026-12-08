@@ -117,3 +117,11 @@ O Tales aprovou "quem ocupa o cargo age por você" ("pode fazer todas"). Entrou:
 - As chances (5%, 12% ou 30% de sair do trilho, pelo jeito), o desvio de um quinto, o atraso de 5 a 14 dias, engavetar só com mágoa funda (e o gasto volta).
 - Mudança de comportamento: com o marechal e o intendente vagos no começo, uma em cada quatro ordens de tropas e de grão atrasa; Otaviano desvia em cerca de 1 de cada 4 soldos. Se o Tales achar demais para o começo, é calibração.
 - Pergunta aberta: dar ao rei como acusar ou prender quem desviou, quando o mestre dos segredos acha o rastro.
+
+## A despedida do soberano (08/12/2026, ideia CONFIRMADA; detalhes PROPOSTA)
+O Tales aprovou ("pode fazer todas") o fim do reinado que conta como o soberano será lembrado. Entrou a cerimônia em cinco páginas e o Livro dos reinados (ver `docs/systems/legado.md`). Inventado por Claude e esperando o ok:
+- As falas de despedida de cada pessoa do elenco (`src/data/despedidas.ts`) e as vozes do povo.
+- A confirmação de abdicar não mostra mais o título, e o Quarto passou a dizer o título como boato dos corredores (pela regra da imersão, ADR-0017).
+- A corte vira a página: cada pessoa guarda 30% do que sentia pelo soberano anterior e se apresenta de novo a quem herda. Antes, guardava tudo, com as lembranças em "você" erradas.
+- Três variantes por título, para que dois reinados não tenham o mesmo nome.
+- Pergunta aberta: a cerimônia usa a arte que já existia (o leito de Teodoro, o salão do trono e a biblioteca). Uma cena nova, como o cortejo pelas ruas de Valtheris ou a cripta dos reis, pode entrar se o Tales quiser.
