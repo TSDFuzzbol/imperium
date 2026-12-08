@@ -139,6 +139,9 @@ export function textoDe(w: World, s: string) {
   const r = w.sovereign.title === 'rainha';
   const c = w.familia?.conjuge ? PRETENDENTES[w.familia.conjuge.id].name.split(' ')[0] : 'quem você ama';
   const f = w.familia?.filhos?.[0], fome = /\{prov\}/.test(s) ? provComFome(w) : null;
+  // contrações: "de {o filho}" vira "da Brites", não "de a Brites"
+  const junto: Record<string, string> = !f || f.female ? { de: 'da', em: 'na', por: 'pela', a: 'à' } : { de: 'do', em: 'no', por: 'pelo', a: 'ao' };
+  s = s.replace(/\b(de|em|por|a) \{o filho\}/g, (_m, p: string) => `${junto[p]} ${f?.nome ?? 'criança'}`);
   s = s.replace(/\{o filho\}/g, f ? `${f.female ? 'a' : 'o'} ${f.nome}` : 'a criança').replace(/\{filho\}/g, f?.nome ?? 'a criança').replace(/\{Filho\}/g, f?.nome ?? 'A criança')
     .replace(/\{prov\}/g, fome ? PROV_DATA[fome].name : 'o interior').replace(/\{rival\}/g, rivalOf(w).name);
   s = s.replace(/\{conjuge\}/g, c).replace(/\{Conjuge\}/g, c.charAt(0).toUpperCase() + c.slice(1));

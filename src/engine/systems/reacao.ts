@@ -161,7 +161,7 @@ function quemDoPedido(w: World, d: Dispatch): QuemReage {
     return { nome: f.nome, papel: cargoAgora(w, f.id, f.fem) ?? of.charAt(0).toUpperCase() + of.slice(1), face: d.face, female: f.fem, person: f.id, falas, vez: f.mem.length + f.mania }; // a mania gira o ponto de partida: cada um chega com uma fala
   }
   const prov = d.prov ? PROV_DATA[d.prov].name : '';
-  return { nome: d.petitioner ?? d.who, papel: d.petitioner ? d.who : prov && !d.who.includes(prov) ? prov : '', face: d.face };
+  return { nome: d.petitioner ?? d.who, papel: d.petitioner ? d.who : prov && !d.who.includes(prov) ? prov : '', face: d.face, ...(d.female !== undefined ? { female: d.female } : {}) };
 }
 
 /** Humor de quem pediu antes da resposta (para o rosto e a estima). */

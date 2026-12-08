@@ -133,7 +133,7 @@ export const PEDIDOS: Pedido[] = [
   {
     id: 'clemencia:missa', again: 300, person: 'clemencia', who: 'Voz da Ordem da Fé na corte', prov: 'esteren', group: 'igreja',
     title: 'Uma missa por Teodoro III',
-    text: '"Faz meses que o rei Teodoro morreu. A Ordem reza por ele no domingo. Seria bom que o povo visse o senhor de joelhos ao lado do altar."',
+    text: '"A Ordem ainda reza por Teodoro no domingo. Seria bom que o povo visse o senhor de joelhos ao lado do altar."',
     options: [
       { label: 'Ajoelhar em público na missa', mem: { label: 'Você ajoelhou na missa por Teodoro', weight: 4 }, groups: [['igreja', 'O soberano reza conosco', 4], ['casa:vaelmont', 'O plebeu de joelhos diante dos padres', -2]] },
       { label: 'Mandar um representante', mem: { label: 'Você mandou outro rezar no seu lugar', weight: -2 }, groups: [['igreja', 'O soberano não veio rezar', -2]] },

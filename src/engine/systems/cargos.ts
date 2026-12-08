@@ -267,7 +267,7 @@ export function nomear(w: World, c: CargoId, quemId: string): string | null {
   st.estreou = st.estreou.filter((x) => x !== c);
   if (st.ex[quemId] === c) delete st.ex[quemId];
   const nomeC = nomeCargo(c, fem);
-  const ff = lembrarDe(w, quemId, `cargo:${c}`, `Você me fez ${minusc(nomeC)}`, NOMEADO);
+  const ff = lembrarDe(w, quemId, `cargo:${c}`, `Você ${fem ? 'a' : 'o'} fez ${minusc(nomeC)}`, NOMEADO);
   const fs = [{ label: `${q.nome} recebe o cargo`, ref: ff }, ...(atual ? [{ label: `No lugar de ${nomeDe(w, atual)}` }] : [{ label: 'O cargo estava vago' }])];
   const g = grupoDe(quemId);
   if (g && !D.casa) { groupMem(w, g, `cargo:${c}`, `Um dos nossos é ${minusc(nomeC)}`, GRUPO_ENTRA); fs.push({ label: `Agrada a quem segue ${quemDe(w, quemId)}` }); }
@@ -301,7 +301,7 @@ function tirar(w: World, c: CargoId, id: string, novoId: string): { outros: stri
   const antes = estimaDe(w, id);
   const doi = (id === 'otaviano' && c === 'tesoureiro') || (id === 'brasia' && c === 'cozinha') || (id === 'ysolene' && !!novoId && plebeu(w, novoId));
   const peso = doi ? TIRADO_DOI : TIRADO;
-  lembrarDe(w, id, `cargo-tirado:${c}`, novoId ? `Você me tirou de ${minusc(nomeC)} e pôs ${quemDe(w, novoId)} no lugar` : `Você me tirou de ${minusc(nomeC)}`, peso);
+  lembrarDe(w, id, `cargo-tirado:${c}`, novoId ? `Você ${fem ? 'a' : 'o'} tirou de ${minusc(nomeC)} e pôs ${quemDe(w, novoId)} no lugar` : `Você ${fem ? 'a' : 'o'} tirou de ${minusc(nomeC)}`, peso);
   const g = grupoDe(id);
   if (g && !CARGO_DATA[c].casa) groupMem(w, g, `cargo-tirado:${c}`, `O soberano tirou ${quemDe(w, id)} do Conselho`, GRUPO_SAI);
   const fala = (ehElenco(id) && FALA_TIRADO[id]) || falaPick(FALA_TIRADO.geral, `${id}:${c}`);

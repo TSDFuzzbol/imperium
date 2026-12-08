@@ -24,17 +24,21 @@ export interface Peticao {
   tema?: string; // id do acontecimento do narrador com o mesmo assunto (sem isso, vale o próprio id)
   face: Dispatch['face'];
   who: string; // papel de quem pede
+  /** Quem pede é mulher (true), homem (false) ou tanto faz (sem o campo): o nome, o retrato e a reação seguem o papel. */
+  fem?: boolean;
   title: string;
   text: string;
   options: PeticaoOpcao[]; // a última opção "não pode agora" é posta pelo motor
 }
 
+/** Nomes de quem pede. Os femininos estão em NOMES_F (o nome segue o papel: viúva, mãe, pai de noiva). */
 export const NOMES = ['Joana', 'Martim', 'Bertolina', 'Afonso', 'Guida', 'Tomé', 'Leonor', 'Bráulio', 'Inês', 'Gaspar', 'Ilda', 'Simão', 'Marta', 'Rufino', 'Clara', 'Anselmo', 'Dália', 'Vasco', 'Odete', 'Cosme'];
+export const NOMES_F = new Set(['Joana', 'Bertolina', 'Guida', 'Leonor', 'Inês', 'Ilda', 'Marta', 'Clara', 'Dália', 'Odete']);
 export const SOBRENOMES = ['do Moinho', 'da Ponte', 'Ferreira', 'Carvalhal', 'da Ribeira', 'Pedreira', 'do Vau', 'Trigueiro', 'da Fonte', 'Lameiro'];
 
 export const PETICOES: Peticao[] = [
   {
-    id: 'terra', face: 'campones', who: 'Lavrador',
+    id: 'terra', face: 'campones', who: 'Lavrador', fem: false,
     title: '{nome} briga pela cerca do vizinho',
     text: '"O vizinho mudou a cerca três passos para o meu lado, Majestade. Três passos de trigo. O juiz de {prov} é primo dele."',
     options: [
@@ -43,7 +47,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'viuva', familia: 'esmola', face: 'campones', who: 'Viúva',
+    id: 'viuva', familia: 'esmola', face: 'campones', who: 'Viúva', fem: true,
     title: '{nome} ficou viúva e sem nada',
     text: '"Meu marido morreu na pedreira de {prov}. O dono diz que a culpa foi dele. Tenho quatro bocas em casa."',
     options: [
@@ -53,7 +57,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'ladrao', familia: 'lei', face: 'soldado', who: 'Guarda da vila',
+    id: 'ladrao', familia: 'lei', face: 'soldado', who: 'Guarda da vila', fem: false,
     title: 'Pegaram {nome} roubando um cavalo',
     text: '"Pegamos {nome} com o cavalo do moleiro em {prov}. Diz que era para levar a mãe doente ao mosteiro. A lei manda cortar a mão."',
     options: [
@@ -72,7 +76,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'casamento', face: 'campones', who: 'Pai de noiva',
+    id: 'casamento', face: 'campones', who: 'Pai de noiva', fem: false,
     title: '{nome} pede a bênção do rei para a filha',
     text: '"Minha filha casa no domingo, Majestade. Uma palavra sua e ninguém em {prov} vai esquecer esse casamento."',
     options: [
@@ -81,7 +85,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'moinho', face: 'mercador', who: 'Moleiro',
+    id: 'moinho', face: 'mercador', who: 'Moleiro', fem: false,
     title: 'O moleiro {nome} quer cobrar mais',
     text: '"O grão subiu, a pedra gastou e o rio baixou. Peço licença para cobrar um quinto a mais na moagem em {prov}."',
     options: [
@@ -90,7 +94,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'febre', face: 'clerigo', who: 'Irmã do hospital',
+    id: 'febre', face: 'clerigo', who: 'Irmã do hospital', fem: true,
     title: 'Febre num bairro de {prov}',
     text: '"Doze casas com febre na rua dos curtumes. Faltam lençóis, caldo e gente que não tenha medo de entrar."',
     options: [
@@ -99,7 +103,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'lobo', face: 'campones', who: 'Pastor',
+    id: 'lobo', face: 'campones', who: 'Pastor', fem: false,
     title: 'Lobos em {prov}',
     text: '"Os lobos desceram do monte. Levaram onze ovelhas em duas semanas. {nome} perdeu tudo o que tinha."',
     options: [
@@ -109,7 +113,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'divida', familia: 'esmola', face: 'campones', who: 'Devedor',
+    id: 'divida', familia: 'esmola', face: 'campones', who: 'Devedor', fem: false,
     title: '{nome} vai perder a casa por uma dívida',
     text: '"Devo 250 coroas a um agiota de {prov}. Ele quer a casa onde meu avô nasceu. Eu pago, Majestade, só preciso de tempo."',
     options: [
@@ -119,7 +123,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'aprendiz', face: 'campones', who: 'Mãe',
+    id: 'aprendiz', face: 'campones', who: 'Mãe', fem: true,
     title: '{nome} quer o filho na guilda',
     text: '"Meu filho tem mão de ferreiro, mas a guilda de {prov} só aceita filho de mestre. Uma carta sua abre a porta."',
     options: [
@@ -138,7 +142,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'soldado', familia: 'esmola', face: 'soldado', who: 'Soldado velho',
+    id: 'soldado', familia: 'esmola', face: 'soldado', who: 'Soldado velho', fem: false,
     title: '{nome} serviu 20 anos e quer uma terra',
     text: '"Vinte anos de Dorn, Majestade, e duas cicatrizes. Teodoro prometia um pedaço de terra a quem voltava. Eu voltei."',
     options: [
@@ -156,7 +160,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'bruxa', face: 'clerigo', who: 'Padre da paróquia',
+    id: 'bruxa', face: 'clerigo', who: 'Padre da paróquia', fem: false,
     title: 'Acusam {nome} de bruxaria',
     text: '"A vaca do ferreiro morreu e o povo de {prov} diz que foi {nome}, a curandeira. Querem queimar a cabana dela."',
     options: [
@@ -175,7 +179,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'desertor', familia: 'lei', face: 'soldado', who: 'Sargento',
+    id: 'desertor', familia: 'lei', face: 'soldado', who: 'Sargento', fem: false,
     title: 'Pegaram {nome}, desertor',
     text: '"{nome} fugiu da guarnição de {prov} para ver a mulher parir. Voltou sozinho três dias depois. O regulamento manda enforcar."',
     options: [
@@ -185,7 +189,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'escola', familia: 'obra', face: 'clerigo', who: 'Irmão leigo',
+    id: 'escola', familia: 'obra', face: 'clerigo', who: 'Irmão leigo', fem: false,
     title: 'Uma escola para as crianças de {prov}',
     text: '"Tenho sala, tenho giz e tenho paciência. Falta pão para as crianças que vêm aprender em vez de ir para o campo."',
     options: [
@@ -213,7 +217,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'peso', familia: 'lei', face: 'mercador', who: 'Fiscal do mercado',
+    id: 'peso', familia: 'lei', face: 'mercador', who: 'Fiscal do mercado', fem: false,
     title: 'Balança falsa no mercado de {prov}',
     text: '"O vendedor de sal {nome} usava pedra oca na balança. Roubou um pouco de cada um durante anos. O povo quer a cabeça dele."',
     options: [
@@ -223,7 +227,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'orfaos', familia: 'obra', face: 'clerigo', who: 'Madre do orfanato',
+    id: 'orfaos', familia: 'obra', face: 'clerigo', who: 'Madre do orfanato', fem: true,
     title: 'O orfanato de {prov} está cheio',
     text: '"Trinta e duas crianças e camas para vinte. No inverno, elas dormem de três em três para não passar frio."',
     options: [
@@ -232,7 +236,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'cacada', familia: 'lei', face: 'campones', who: 'Caçador',
+    id: 'cacada', familia: 'lei', face: 'campones', who: 'Caçador', fem: false,
     title: '{nome} caçou na mata do duque',
     text: '"Matei um cervo na mata da casa nobre de {prov}. Minha família não comia carne desde a primavera. O guarda-caça quer me ver no tronco."',
     options: [
@@ -251,7 +255,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'promessa', nao: ['fome', 'caro'], face: 'campones', who: 'Romeiro',
+    id: 'promessa', nao: ['fome', 'caro'], face: 'campones', who: 'Romeiro', fem: false,
     title: '{nome} fez uma promessa pelo rei',
     text: '"Quando o senhor foi coroado, prometi ir a pé de {prov} até Valtheris se o pão não faltasse. Não faltou. Vim pagar a promessa e ver o seu rosto."',
     options: [
@@ -261,7 +265,7 @@ export const PETICOES: Peticao[] = [
   },
   // ---------- casos que só aparecem com a província numa situação (PROPOSTA de 30/11/2026) ----------
   {
-    id: 'padeira', quando: 'caro', face: 'mercador', who: 'Padeira',
+    id: 'padeira', quando: 'caro', face: 'mercador', who: 'Padeira', fem: true,
     title: '{nome} não consegue mais vender pão',
     text: '"O trigo subiu tanto em {prov} que o pão que eu vendo ninguém compra, e o que eu não vendo eu não pago. Abra o celeiro real, Majestade, nem que seja um pouco."',
     options: [
@@ -271,7 +275,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'maefome', familia: 'esmola', quando: 'fome', face: 'campones', who: 'Mãe',
+    id: 'maefome', familia: 'esmola', quando: 'fome', face: 'campones', who: 'Mãe', fem: true,
     title: '{nome} veio a pé pedir pão',
     text: '"Tenho quatro filhos, Majestade, e em {prov} já se come uma vez por dia. Não peço moeda. Peço pão, e que alguém em Valtheris saiba que a gente existe."',
     options: [
@@ -301,7 +305,7 @@ export const PETICOES: Peticao[] = [
     ],
   },
   {
-    id: 'mulhersoldado', familia: 'esmola', quando: 'soldo', face: 'campones', who: 'Mulher de soldado',
+    id: 'mulhersoldado', familia: 'esmola', quando: 'soldo', face: 'campones', who: 'Mulher de soldado', fem: true,
     title: '{nome}, mulher de soldado, sem o soldo do marido',
     text: '"Meu marido está na guarnição de {prov} e faz meses que não vê uma moeda. Eu compro fiado, e o fiado acabou."',
     options: [
