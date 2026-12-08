@@ -1,7 +1,7 @@
 // Petições do povo (PROPOSTA de 29/11/2026). Com 5 lugares por semana, o elenco e os pedidos do mundo
 // não enchiam a sala. As petições são casos pequenos de gente comum, com nome e província.
 // Sem sorteio do mundo: a escolha vem de um hash da semente e da semana, para não mexer no clima nem em Karsk.
-import { CONTEXTO, NOMES, PETICOES, SOBRENOMES, type Peticao, type Situacao } from '../../data/peticoes';
+import { CONTEXTO, NOMES, NOMES_F, PETICOES, SOBRENOMES, type Peticao, type Situacao } from '../../data/peticoes';
 import { deLinha } from '../../data/rivais';
 import { PROV_DATA } from '../../data/eldoria';
 import { chron, fact, remember } from '../core';
@@ -66,7 +66,11 @@ export function peticaoSpecs(w: World): Spec[] {
     if (p.quando === 'caro' && w.dispatches.some((d) => d.topic?.startsWith('mundo:pao:') && w.day - d.day < MESMA_FAMILIA)) return true;
     return historia.some((h) => h.id === (p.tema ?? p.id) && w.day - h.dia < TEMA_DE_ACONTECIMENTO);
   };
-  const nomeK = (k: number) => `${NOMES[hash(w.seed, week, k, 3) % NOMES.length]} ${SOBRENOMES[hash(w.seed, week, k, 4) % SOBRENOMES.length]}`;
+  // o prenome segue o papel: a viúva não se chama Gaspar
+  const nomeK = (k: number, fem?: boolean) => {
+    const lista = fem === undefined ? NOMES : NOMES.filter((n) => NOMES_F.has(n) === fem);
+    return `${lista[hash(w.seed, week, k, 3) % lista.length]} ${SOBRENOMES[hash(w.seed, week, k, 4) % SOBRENOMES.length]}`;
+  };
   const out: Spec[] = [];
   const used = new Set<string>();
   // 1) casos de situação
@@ -77,7 +81,7 @@ export function peticaoSpecs(w: World): Spec[] {
     const prov = [...PROVS.slice(start), ...PROVS.slice(0, start)].find((id) => sit[id].includes(p.quando!));
     if (!prov) continue;
     used.add(p.id);
-    out.push(spec(w, p, prov, nomeK(100 + k), null));
+    out.push(spec(w, p, prov, nomeK(100 + k, p.fem), null));
   }
   // 2) casos de sempre, com uma frase sobre a província quando ela está numa situação
   for (let k = 0; k < PETICOES.length * 4; k++) {
@@ -88,7 +92,7 @@ export function peticaoSpecs(w: World): Spec[] {
     used.add(p.id);
     const s0 = sit[prov][0];
     const h = hash(w.seed, week, k, 7); // metade das vezes a pessoa fala só do caso dela
-    out.push(spec(w, p, prov, nomeK(k), s0 && h % 2 ? CONTEXTO[s0][(h >>> 1) % CONTEXTO[s0].length] : null));
+    out.push(spec(w, p, prov, nomeK(k, p.fem), s0 && h % 2 ? CONTEXTO[s0][(h >>> 1) % CONTEXTO[s0].length] : null));
   }
   return out;
 }
@@ -97,7 +101,7 @@ function spec(w: World, p: Peticao, prov: ProvId, nome: string, extra: string | 
   let text = fill(w, p.text, nome, prov);
   if (extra) text = text.replace(/"$/, ` ${fill(w, extra, nome, prov)}"`);
   return {
-    severity: 0, topic: `peticao:${p.id}:${prov}`, target: prov, petitioner: nome,
+    severity: 0, topic: `peticao:${p.id}:${prov}`, target: prov, petitioner: nome, female: NOMES_F.has(nome.split(' ')[0]),
     who: p.who, face: p.face, prov, group: `povo:${prov}` as GroupId, urgent: false,
     title: fill(w, p.title, nome, prov), text,
     options: [

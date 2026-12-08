@@ -13,7 +13,8 @@ import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from
 import { canReceive, fillWeek, receive } from './systems/triagem';
 import { ACOES, agir } from './systems/agenda';
 import { seguiu } from './systems/conselho';
-import { fecharReacao } from './systems/reacao';
+import { estimaDoAlvo, fecharReacao } from './systems/reacao';
+import { reagirACrise } from './systems/crises';
 import { depois, encarregar, engavetar, executar, type Execucao } from './systems/execucao';
 
 const dist: Record<string, number> = {};
@@ -108,6 +109,12 @@ export function validate(w: World, d: Decree): string | null {
     if (d.gesture === 'otaviano:cobrar' && !knows(w, SECRET_OTAVIANO)) return 'Você não tem do que acusar o tesoureiro.';
   }
   if ((d.verb === 'taxar' || d.verb === 'tarifa' || d.verb === 'pedagio') && (d.rate < 0 || d.rate > 0.4)) return 'Alíquota fora do razoável.';
+  if (d.verb === 'isentar') {
+    // a mesma isenção de novo não muda nada: antes dava para assinar sem fim, e cada vez contava como "a coroa agiu"
+    const nome = PROV_DATA[d.prov].name;
+    if (w.orders.some((o) => !o.done && o.decree.verb === 'isentar' && o.decree.prov === d.prov)) return `A isenção de ${nome} já está a caminho.`;
+    if (w.provinces[d.prov].exemptUntilMonth >= monthIndex(w.day) + d.months - 1) return `${nome} já está isenta de impostos.`;
+  }
   return null;
 }
 
@@ -127,9 +134,11 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
     if (busy) return busy;
   }
   delete w.reacao; delete w.resposta; // a reação mostrada é sempre a desta ação
+  const antesAlvo = cardDisp ? estimaDoAlvo(w, cardDisp) : undefined; // quem tem estima fora do elenco (forasteiros)
   const r = issueInner(w, cmd);
   if (!r && cardDisp) receive(w, cardDisp);
-  if (r) delete w.resposta; else { fecharReacao(w); exemploDoDecreto(w, d, cardDisp); }
+  if (r) delete w.resposta; else { fecharReacao(w, antesAlvo); exemploDoDecreto(w, d, cardDisp); }
+  if (!r && !w.reacao && !card) reagirACrise(w, d); // respondeu a uma crise: quem fala por ela reage na hora
   return r;
 }
 

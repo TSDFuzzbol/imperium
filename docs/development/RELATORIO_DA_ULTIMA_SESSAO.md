@@ -21,9 +21,9 @@
 - Ferramentas de medição: `tools/medir-fome.ts` (parado, crises, atento; `detalhe` mostra a causa de cada revolta), `tools/balanco-grao.ts` (grão do reino mês a mês), `tools/por-que-humor.ts` (de que é feito o humor de cada província).
 
 ## O que foi testado
-- `npm run typecheck`, `npm test` (271 passam, 8 novos em `tests/fome.test.ts`), `npm run build`.
+- `npm run typecheck`, `npm test` (302 passam depois de juntar a main, 8 novos em `tests/fome.test.ts`), `npm run build`.
 - `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
-- Depois: pior mês somado 10 parado, 8 respondendo a cada etapa, 7 respondendo a cada 60 dias. As revoltas que sobram são de uma província, curtas, e vêm de agitadores, sermões, casas nobres, saques do rival e repressão.
+- Depois: pior mês somado 11 parado, 8 respondendo a cada etapa, 6 respondendo a cada 60 dias. As revoltas que sobram são de uma província, curtas, e vêm de agitadores, sermões, casas nobres, saques do rival e repressão.
 - Teste mudado com motivo: `tests/filhos.test.ts` agora põe 5.000 coroas no cofre antes de pagar o médico do parto, porque o cofre daquela semente mudou com a colheita maior e o teste é sobre o preço do parto, não sobre o cofre.
 
 ## O que ainda não está bom

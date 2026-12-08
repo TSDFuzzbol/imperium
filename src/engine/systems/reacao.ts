@@ -12,7 +12,9 @@ import type { Dispatch, PersonId, World } from '../types';
 import { disposition, quem } from './elenco';
 import { textoDe } from './conversas';
 import { groupName } from './politics';
-import { papelDe } from './cargos';
+import { cargoDe, nomeCargo, papelDe } from './cargos';
+import { estima as estimaForasteiro, forasteiro, oficioNome, texto } from './forasteiros';
+import { REACAO_FORASTEIRO } from '../../data/forasteiros';
 
 export type { TomReacao };
 
@@ -81,6 +83,25 @@ function hash(s: string) {
   return h >>> 0;
 }
 const pick = <T>(xs: T[], key: string): T => xs[hash(key) % xs.length];
+/** Escolhe uma fala sem sortear (hash da chave): serve a quem monta reações fora deste arquivo. */
+export const escolha = pick;
+
+/** "Obrigado" na boca de uma mulher vira "Obrigada" (a concordância é de quem fala). */
+export const naVozDe = (s: string, female?: boolean) => (female ? s.replace(/\bObrigado\b/g, 'Obrigada').replace(/\bobrigado\b/g, 'obrigada') : s);
+
+/** Separa o gesto do começo da fala: "(abaixa os olhos) Eu não disse nada." */
+export function falaEGesto(s: string): { fala: string; gesto?: string } {
+  const m = /^\(([^)]+)\)\s*(.*)$/.exec(s);
+  return m ? { fala: m[2] || '…', gesto: m[1].charAt(0).toUpperCase() + m[1].slice(1) + '.' } : { fala: s };
+}
+
+/** Quando um decreto assinado hoje chega ao destino, numa frase (ou nada, se não tem caminho a fazer). */
+export function quandoChega(w: World, ok: (decree: World['orders'][number]['decree']) => boolean): string | undefined {
+  const o = [...w.orders].reverse().find((x) => x.issued === w.day && !x.done && ok(x.decree));
+  if (!o) return undefined;
+  const dias = o.arrives - w.day;
+  return `O decreto chega ao destino ${dias <= 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`}.`;
+}
 
 export interface QuemReage {
   nome: string;
@@ -115,14 +136,32 @@ export function reagir(w: World, q: QuemReage, peso: number, chave: string, extr
   return r;
 }
 
-/** Quem reage a um pedido: a pessoa do elenco ou o papel de quem falou. */
+const cargoAgora = (w: World, id: string, fem: boolean) => { const c = w.cargos ? cargoDe(w, id) : undefined; return c ? nomeCargo(c, fem) : undefined; };
+/** O forasteiro dono do pedido, se for um (quem chegou à corte nesta partida). O Pardal contando o segredo não conta. */
+function forasteiroDo(w: World, d: Dispatch) {
+  if (d.person || !d.target || !d.topic?.startsWith('forasteiro:')) return undefined;
+  return forasteiro(w, d.target);
+}
+/** A estima de quem tem nome antes da resposta, para quem não está no elenco (hoje, os forasteiros). */
+export function estimaDoAlvo(w: World, d: Dispatch): number | undefined {
+  const f = forasteiroDo(w, d);
+  return f ? estimaForasteiro(f) : undefined;
+}
+
+/** Quem reage a um pedido: a pessoa do elenco, o forasteiro ou o papel de quem falou. */
 function quemDoPedido(w: World, d: Dispatch): QuemReage {
   if (d.person && PEOPLE_DATA[d.person]) {
     const P = PEOPLE_DATA[d.person];
     return { nome: P.name, papel: papelDe(w, P.id), face: P.face, female: P.female, age: P.age, person: P.id, falas: REACOES[P.id], vez: w.people?.[P.id]?.met ?? 0 };
   }
+  const f = forasteiroDo(w, d);
+  if (f) {
+    const of = oficioNome(f);
+    const falas = { boa: REACAO_FORASTEIRO.boa.map((x) => naVozDe(texto(w, f, x), f.fem)), ma: REACAO_FORASTEIRO.ma.map((x) => naVozDe(texto(w, f, x), f.fem)) };
+    return { nome: f.nome, papel: cargoAgora(w, f.id, f.fem) ?? of.charAt(0).toUpperCase() + of.slice(1), face: d.face, female: f.fem, person: f.id, falas, vez: f.mem.length + f.mania }; // a mania gira o ponto de partida: cada um chega com uma fala
+  }
   const prov = d.prov ? PROV_DATA[d.prov].name : '';
-  return { nome: d.petitioner ?? d.who, papel: d.petitioner ? d.who : prov && !d.who.includes(prov) ? prov : '', face: d.face };
+  return { nome: d.petitioner ?? d.who, papel: d.petitioner ? d.who : prov && !d.who.includes(prov) ? prov : '', face: d.face, ...(d.female !== undefined ? { female: d.female } : {}) };
 }
 
 /** Humor de quem pediu antes da resposta (para o rosto e a estima). */
@@ -132,7 +171,7 @@ export function humorAntes(w: World, d: Dispatch): number {
 }
 
 /** Fecha a resposta registrada: vira a reação que a tela mostra. Chamado no fim de `issue`. */
-export function fecharReacao(w: World) {
+export function fecharReacao(w: World, antesAlvo?: number) {
   const p = w.resposta;
   delete w.resposta;
   if (!p) return;
@@ -150,13 +189,19 @@ export function fecharReacao(w: World) {
     if (links.length && Math.abs(peso) >= 1) extra.soube = links.map((l) => quem(l));
     const g = PEOPLE_DATA[id].group;
     if (g && w.groups[g] && Math.abs(peso) >= 2) extra.grupo = `${comArtigo(g)} vai ouvir falar ${peso > 0 ? 'bem' : 'mal'} de você.`;
+  } else if (antesAlvo !== undefined && forasteiroDo(w, d)) {
+    const f = forasteiroDo(w, d)!;
+    const depois = estimaForasteiro(f);
+    if (p.peso === null) peso = depois - antesAlvo;
+    extra.estima = { antes: antesAlvo, depois, rotulo: rotuloEstima(depois, f.fem) };
+    if (f.estado === 'partiu' || f.estado === 'recusado') extra.outros = [texto(w, f, f.estado === 'recusado' ? '{curto} pega a estrada para fora de Valtheris.' : '{curto} não fica mais na corte.')];
   } else if (d.group && w.groups[d.group]) {
     if (Math.abs(peso) >= 1) extra.grupo = peso > 0 ? `${comArtigo(d.group)} vai lembrar que você atendeu.` : `${comArtigo(d.group)} vai lembrar disso.`;
   } else if (d.prov && Math.abs(peso) >= 2) {
     extra.grupo = peso > 0 ? `Em ${PROV_DATA[d.prov].name}, vão contar que você ouviu.` : `Em ${PROV_DATA[d.prov].name}, vão contar que você não quis ouvir.`;
   }
   // quando a resposta foi um decreto com caminho a fazer: quando chega
-  const o = [...w.orders].reverse().find((x) => x.issued === w.day && !x.done && d.options.some((op) => JSON.stringify(op.decree) === JSON.stringify(x.decree)));
-  if (o) { const dias = o.arrives - w.day; extra.ordem = `O decreto chega ao destino ${dias <= 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`}.`; }
+  const ordem = quandoChega(w, (dec) => d.options.some((op) => JSON.stringify(op.decree) === JSON.stringify(dec)));
+  if (ordem) extra.ordem = ordem;
   w.reacao = reagir(w, q, peso, d.id, extra);
 }

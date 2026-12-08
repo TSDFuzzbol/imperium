@@ -31,11 +31,11 @@ O Fio `inquietacao:<prov>` ganha uma linha quando há miséria: "Fome, pão caro
 ## 5. Medição depois (3 anos, 6 sementes, pior mês somado)
 | Modo | Antes | Depois |
 |---|---|---|
-| Parado | 26 | 10 |
+| Parado | 26 | 11 |
 | Responde a cada etapa de crise | 27 | 8 |
-| Atento (volta a responder a cada 60 dias) | — | 7 |
+| Atento (volta a responder a cada 60 dias) | — | 6 |
 
-Fome média dos camponeses no pior trimestre: de 50% para 8% (semente 7, a do ano ruim, parada). As revoltas que sobram são quase sempre de uma província por vez, curtas, e vêm de agitadores, sermões, casas nobres revoltadas, saques do rival sem resposta e repressão. Parada, a semente 7 ainda tem 3 províncias em revolta: é a fome largada.
+Fome média dos camponeses no pior trimestre: de 50% para 8% (semente 7, a do ano ruim, parada). As revoltas que sobram são quase sempre de uma província por vez, curtas, e vêm de agitadores, sermões, casas nobres revoltadas, saques do rival sem resposta e repressão. Parada, a semente 7 ainda tem 4 províncias em revolta: é a fome largada.
 
 ## 6. Testes
 `tests/fome.test.ts`: fome com resposta dá motins; fome largada vira revolta com Fio; a saída; o que a coroa fez ainda leva à revolta; teto do luto; o aviso do pão caro sem previsão nas opções; 2 anos parados sem o reino inteiro em revolta (sementes 3, 7, 11); responder evita revolta de fome (semente 7).

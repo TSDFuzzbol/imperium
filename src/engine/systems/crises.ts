@@ -3,13 +3,17 @@
 // Agora cada crise vira uma situação visível: tem nome, província, três etapas, alguém que fala por ela
 // e respostas à mão. Ela piora pelo estado do mundo (nunca por prazo) e só acaba quando o mundo melhora.
 // Quem fala por ela lembra se o soberano agiu ou não. Medida no fim de cada mês.
-import { CRISE_FALA, CRISE_NOME, ROSTOS, type CriseTipo, type Rosto } from '../../data/crises';
+import { CRISE_FALA, CRISE_NOME, REACAO_CRISE, REACAO_CRISE_DE_NOVO, REACAO_CRISE_TARDE, ROSTOS, type AcaoCrise, type CriseTipo, type Rosto } from '../../data/crises';
+import { PEOPLE_DATA } from '../../data/elenco';
 import { PROV_DATA } from '../../data/eldoria';
 import { chron, fact, latest, remember } from '../core';
 import { rand, talkRng } from '../rng';
 import { PROVS } from '../types';
 import type { Decree, ProvId, World } from '../types';
-import { gone, lembrar } from './elenco';
+import { disposition, gone, lembrar, quem } from './elenco';
+import { escolha, falaEGesto, naVozDe, quandoChega, reagir, rotuloEstima, type QuemReage } from './reacao';
+import { papelDe } from './cargos';
+import { textoDe } from './conversas';
 import { lowerHunger } from './people';
 
 // ---------- calibração (todas PROPOSTA) ----------
@@ -95,7 +99,7 @@ function medir(w: World, tipo: CriseTipo, p: ProvId, meses: number): { nivel: nu
 /** Uma ação da coroa conta para a crise? Decretos para a província e visitas dela. */
 function conta(d: Decree, c: Crise): boolean {
   switch (d.verb) {
-    case 'agenda': return d.acao === 'visitar' && d.alvo === c.prov;
+    case 'agenda': return (d.acao === 'visitar' && d.alvo === c.prov) || (d.acao === 'praca' && c.prov === 'valtheris'); // a praça é a visita da capital (o cartão já oferecia)
     case 'distribuir_grao': case 'isentar': return d.prov === c.prov;
     case 'importar_grao': return c.tipo === 'fome';
     case 'taxar': return d.prov === c.prov || d.prov === 'reino';
@@ -105,6 +109,8 @@ function conta(d: Decree, c: Crise): boolean {
   }
 }
 const acoesDesde = (w: World, c: Crise, dia: number) => w.log.filter((x) => x.day >= dia && conta(x.decree, c)).length;
+/** Quantas vezes a coroa já agiu nesta crise, contando o que foi assinado hoje (o cartão mostra na hora, não só no fim do mês). */
+export const acoesAgora = (w: World, c: Crise) => acoesDesde(w, c, c.desde);
 
 /** A crise de fome ou desordem desta província que a coroa deixou sem resposta, se houver. */
 export function abandono(w: World, p: ProvId): Crise | undefined {
@@ -230,4 +236,58 @@ export function respostas(w: World, c: Crise): { label: string; decree: Decree }
   if (p !== 'valtheris') out.push({ label: `Ir a ${PROV_DATA[p].name} em pessoa`, decree: visita });
   else out.push({ label: 'Aparecer na praça', decree: { verb: 'agenda', acao: 'praca' } });
   return out;
+}
+
+// ---------- reação na hora (PROPOSTA de 08/12/2026) ----------
+// Quem fala pela crise reage logo que a coroa responde, como nas audiências: rosto, fala e estima.
+// Nada disso aparece antes, no botão (ADR-0017). A fala é escolhida por hash, sem mexer no RNG do mundo.
+const AJUDA_NA_HORA = 2; // lembrança de quem fala pela crise na primeira resposta da coroa (soma com AJUDA no fim)
+const TOM_ACAO: Record<AcaoCrise, number> = { grao: 3, isentar: 3, importar: 2, tropas: 0, soldo: 3, visita: 4, praca: 2 }; // peso do tom (PROPOSTA)
+
+function acaoDe(d: Decree): AcaoCrise | null {
+  switch (d.verb) {
+    case 'distribuir_grao': return 'grao';
+    case 'isentar': return 'isentar';
+    case 'importar_grao': return 'importar';
+    case 'enviar_tropas': return 'tropas';
+    case 'pagar_soldo': return 'soldo';
+    case 'agenda': return d.acao === 'visitar' ? 'visita' : d.acao === 'praca' ? 'praca' : null;
+    default: return null; // imposto conta para a crise no fim do mês, mas não é resposta que alguém agradeça
+  }
+}
+
+/** A coroa acabou de agir: se a ação responde a uma crise aberta, quem fala por ela reage (w.reacao). */
+export function reagirACrise(w: World, d: Decree) {
+  const acao = acaoDe(d);
+  if (!acao) return;
+  const c = crisesAbertas(w).filter((x) => conta(d, x)).sort((a, b) => b.etapa - a.etapa || a.desde - b.desde)[0];
+  if (!c) return;
+  const r = rostoDe(c, w);
+  const P = r.person ? PEOPLE_DATA[r.person] : undefined;
+  const q: QuemReage = P ? { nome: P.name, papel: papelDe(w, P.id), face: P.face, female: P.female, age: P.age, person: P.id } : { nome: r.nome, papel: r.papel, face: r.face };
+  const feitas = acoesDesde(w, c, c.desde); // já conta esta
+  const primeira = feitas === 1;
+  const ignorada = primeira && c.pior >= 1 && w.day - c.desde >= 30; // ficou parada até piorar
+  const extra: Parameters<typeof reagir>[4] = { outros: [] };
+  let peso = primeira ? TOM_ACAO[acao] : Math.min(1, TOM_ACAO[acao]);
+  if (P) {
+    const antes = disposition(w, P.id);
+    if (primeira && acao !== 'tropas') lembrar(w, P.id, { id: `crise:${c.id}`, label: `Você respondeu ${QUANDO[c.tipo].replace('{p}', PROV_DATA[c.prov].name)}`, weight: AJUDA_NA_HORA });
+    const depois = disposition(w, P.id);
+    extra.estima = { antes, depois, rotulo: rotuloEstima(depois, P.female) };
+    if (ignorada) peso = Math.max(peso, 3); // com o ressentimento de antes, sai surpreso (tomDe)
+    if (!primeira && antes <= -6) peso = 0; // ressentido de verdade não se derrete com a segunda ajuda: sai contido
+    const links = P.links.filter((l) => w.people[l]);
+    if (links.length && depois !== antes) extra.soube = links.map((l) => quem(l));
+  }
+  const chave = `crise:${c.id}:${feitas}`;
+  const linhas = ignorada ? REACAO_CRISE_TARDE : primeira ? REACAO_CRISE[acao] : REACAO_CRISE_DE_NOVO;
+  const { fala, gesto } = falaEGesto(naVozDe(textoDe(w, escolha(linhas, chave).replace(/\{p\}/g, PROV_DATA[c.prov].name)), q.female));
+  const base = reagir(w, q, peso, chave, extra);
+  const tom = ignorada && base.tom !== 'surpreso' ? 'contido' : base.tom; // demorou: só quem estava ressentido sai surpreso
+  const ordem = quandoChega(w, (x) => JSON.stringify(x) === JSON.stringify(d));
+  const prov = PROV_DATA[c.prov].name;
+  if (primeira && !P) extra.outros!.push(`Em ${prov}, vão contar que a coroa respondeu.`);
+  w.reacao = { ...base, ...extra, tom, fala, gesto, ...(ordem ? { ordem } : {}), outros: extra.outros!.length ? extra.outros : undefined };
+  if (!gesto) delete w.reacao.gesto;
 }

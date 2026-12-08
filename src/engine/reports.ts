@@ -87,6 +87,10 @@ function grantedRest(topic: string) {
   const p = PEDIDOS.find((x) => `pedido:${x.id}` === topic);
   return p?.again ?? NEVER;
 }
+/** Pedido que se repete de tempos em tempos (festa, caçada): o intervalo dele, seja qual for a resposta. */
+function periodo(topic: string) {
+  return PEDIDOS.find((x) => `pedido:${x.id}` === topic)?.again ?? 0;
+}
 export function topicResting(w: World, topic: string) {
   return (w.topicRest?.[topic] ?? -1) > w.day;
 }
@@ -94,7 +98,10 @@ function restTopics(w: World) {
   for (const d of w.dispatches) {
     if (!d.answered || d.rested || !d.topic) continue;
     d.rested = true;
-    (w.topicRest ??= {})[d.topic] = w.day + (d.passed ? PASSED_REST : d.granted ? grantedRest(d.topic) : (REST[d.topic.split(':')[0]] ?? 60));
+    const rest = d.passed ? PASSED_REST : d.granted ? grantedRest(d.topic) : (REST[d.topic.split(':')[0]] ?? 60);
+    // festa, caçada, baile e missa têm data: recusada ou perdida, só volta na próxima (antes voltava em 60 dias,
+    // e a festa de São Brás aparecia seis vezes por ano; partida de teste de 08/12/2026)
+    (w.topicRest ??= {})[d.topic] = w.day + Math.max(rest, periodo(d.topic));
   }
 }
 
@@ -390,7 +397,8 @@ function rivalDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | '
   if (st === 1) add('rival:exigencia', {
     who: `Enviado de ${rv.name}`, face: 'nobre', prov: rv.border, group: 'exercito', urgent: false, fact: latest(w, 'rival:degrau'),
     title: `${rv.name} manda um enviado`,
-    text: `"${rv.capital} saúda o novo soberano, e lembra que Teodoro era generoso com os vizinhos. ${fmt(tributoPreco(w))} coroas, e ${rv.povo} esquecem o caminho de ${bname}."`,
+    // "o novo soberano" só no primeiro meio ano: o enviado volta várias vezes (partida de teste de 08/12/2026)
+    text: `"${w.day - (w.legado?.inicio ?? 0) < 180 ? `${rv.capital} saúda o novo soberano, e lembra` : `${rv.capital} manda lembrar, mais uma vez,`} que Teodoro era generoso com os vizinhos. ${fmt(tributoPreco(w))} coroas, e ${rv.povo} esquecem o caminho de ${bname}."`,
     options: [
       { label: `Pagar o tributo (${fmt(tributoPreco(w))})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:tributo' } },
       { label: `Dar presentes e conversar (${fmt(P.PRESENTES)})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:presentes' } },
