@@ -107,6 +107,13 @@ function lembrar(w: World, f: Forasteiro, id: string, label: string, weight: num
   f.mem.push({ id, day: w.day, label, weight });
   if (f.mem.length > 12) f.mem.splice(0, f.mem.length - 12);
 }
+/** Para os acontecimentos que nascem da memória (src/data/eventos-corte.ts): o forasteiro lembra. */
+export const lembrarForasteiro = lembrar;
+/** Quem tinha ido embora (ou nem ficou) volta para a corte por um acontecimento: recomeça os pedidos de onde parou. */
+export function naCortePor(w: World, f: Forasteiro) {
+  f.estado = 'corte';
+  f.prox = w.day + entre(rngGente(w), ENTRE_PASSOS);
+}
 
 // ---------- o mês ----------
 /** O que quem está na corte faz pela coroa, e quem desiste de ficar. */

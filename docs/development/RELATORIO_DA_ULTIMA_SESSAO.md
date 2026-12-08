@@ -1,30 +1,23 @@
 # Relatório da última sessão
 
-**03/12/2026 · Thread "Dar controle total do castelo e do conselho"** · branch `claude/project-thread-hn76ev`
+**08/12/2026 · Thread "Fazer a memória da corte gerar histórias"** · branch `claude/project-thread-8mbgk3`
 
 ## Pedido do Tales
-"Tenho que ter controle total sobre o castelo, quem está no conselho e mudar caso queira." O coordenador acrescentou: vale também para cargos e funções do palácio; candidatos do elenco, forasteiros e gente nova; trocar tem reação e memória, sem punição pesada; nada de previsão nas opções.
+Das seis ideias para deixar o jogo mais imersivo, o Tales respondeu "pode fazer todas". Esta thread cuidou de duas: **a corte lembra o que você fez** (os acontecimentos nascem do que cada pessoa lembra, e os forasteiros também puxam histórias) e **o passado volta mais vezes** (o passado sorteado do soberano reaparece ao longo do reinado). As outras ideias estão em outras threads.
 
-## O que já existia
-O "Conselho discute" (PR #30) com três conselheiros fixos (Otaviano, Dama Vaelmont, Madre). Não havia cargos, nem como nomear ou trocar ninguém (M2 do roteiro).
-
-## O que foi feito (PROPOSTA, menos os 8 cargos do Conselho, que são CONFIRMADOS; spec em `docs/systems/cargos.md`)
-- **12 cargos:** os 8 do Conselho Real e 4 da casa do rei (mordomo, capitão da guarda, cozinheiro-mor, médico). No começo, os três de sempre no Conselho e a Tia Brásia na cozinha; o resto vago.
-- **Na Mesa (Gabinete):** uma linha por cargo; tocar abre quem ocupa, "Deixar vago" e os candidatos (da corte, forasteiros acolhidos, 5 pessoas novas por partida que pedem para servir), cada um com quem é, como está com o soberano e o que a corte diz, sem número.
-- **Reação e memória:** quem entra fica grato, quem sai guarda rancor (que esquece com o tempo); grupos reagem; gente de baixo no Conselho incomoda as casas e agrada o povo da capital; quem está ressentido demais recusa; o duque de Rhovan só aceita com a casa na corte. Tudo na Crônica e nos Fios, e o cartão de reação aparece na hora.
-- **Faz diferença:** o jeito de cada pessoa para o cargo mexe todo mês num número do mundo (cofre, moral, celeiro, Ordem, casas, rival, tramas, saúde), e o primeiro mês de quem chega vira Crônica. Quem aconselha nas decisões grandes agora são os ocupantes dos cargos.
-- **Coerência:** os pedidos do cofre vêm do tesoureiro de agora; as cenas do Otaviano como tesoureiro somem quando ele sai; o papel de cada pessoa nos cartões mostra o cargo atual ("Tesoureira", "Foi tesoureiro").
-
-## Correção do Tales: sem previsão nas opções (CONFIRMADO, ADR-0017)
-- "nao gostei de ja falar antes mesmo de responder oq vai acontecer, isso vira um jogo de estatistica e nao imersivo". Saíram as setas ▲/▼ dos botões, o prazo "(cobram em cerca de um mês)" e o aviso ⚠ do botão de prometer. O aviso antes da crise virou cochicho da corte no texto do cartão. Preço e "faltam X coroas" ficaram.
+## O que foi feito (tudo PROPOSTA; spec em `docs/systems/acontecimentos.md`)
+- **A corte lembra** (`src/data/eventos-corte.ts`): cada uma das 12 pessoas do elenco tem agora uma história quando gosta muito do soberano e outra quando guarda mágoa (21 novas, além das 4 que já existiam). O cartão diz qual lembrança puxou a história, e a resposta mexe na estima da pessoa. Quem foi embora não puxa história; quem ocupa um cargo no castelo sai da terra dele (corrige, para estes acontecimentos, o Ulric e a Isaura aparecendo em Rhovan e Veyra depois de virem para a capital).
+- **Forasteiros puxam histórias** (5): o grato briga na taverna pelo nome do rei, o magoado devolve a chave, a Dama Vaelmont humilha quem tem a confiança do rei, e quem foi mandado embora ou partiu magoado pode voltar meses depois e ser acolhido de novo. Quem fala é o próprio forasteiro, com nome, ofício e rosto.
+- **O passado em três capítulos** (`src/data/eventos-passado.ts`, 29 novos): cada resposta do primeiro capítulo leva a um segundo diferente (4 a 8 meses depois), e o segundo leva a um fecho (7 a 13 meses depois). O passado agora aparece três vezes em cerca de dois anos.
+- **Teto da memória**: com muita gente lembrando ao mesmo tempo, os acontecimentos da memória ficam com no máximo 45% do sorteio. Sem o teto, num jogo em que o soberano ignora todo mundo, a corte magoada engolia o resto do baralho.
+- Correções: Rui e Mestre Gil aparecem com o próprio nome no cartão (antes Rui vinha com nome sorteado).
 
 ## O que foi testado
-- `npm run typecheck`, `npm test` (240 testes: 239 passam, 1 TODO antigo; 14 novos em `tests/cargos.test.ts`), `npm run build`.
-- `node tools/audit.cjs` sem alertas (com 6 capturas novas dos cargos); `node tools/playtest.cjs` nas sementes 3, 7 e 11.
-- Jogando na tela 390×844: nomeei Ulric marechal, um indicado novo intendente e o Pardal mestre dos segredos; deixei o tempo correr; a Crônica contou o primeiro mês de cada um e o indicado novo apareceu discutindo a colheita no Conselho. Numa partida em que a Isaura estava magoada, ela recusou o tesouro na frente da corte.
+- `npm run typecheck`, `npm test` (247 testes: 246 passam, 1 TODO antigo; 8 novos em `tests/corte-memoria.test.ts`), `npm run build`.
+- `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
+- Cartões novos olhados na tela 390×844: o forasteiro falando por si (com a faixa "Lourenço Cardoso lembra: você acolheu na corte quando chegou"), a Tia Brásia magoada e o capítulo 2 do irmão Rui com a faixa "Do seu passado".
 
 ## O que ainda não está bom
-- Ainda não dá para criar, extinguir ou renomear cargos.
-- Quem ocupa um cargo não executa as ordens (M3) nem pede audiência por causa do cargo.
-- Ulric e Isaura continuam aparecendo nos pedidos de Rhovan e de Veyra depois de virem para a capital.
-- O que a corte diz de cada candidato é sempre verdade.
+- As histórias do elenco usam um limiar fixo de estima (±6); a mesma pessoa só volta depois da pausa de 500 a 700 dias. Pode ser pouco para quem joga muito tempo.
+- Os forasteiros ainda não puxam histórias pelo ofício (um trovador grato poderia compor uma canção, por exemplo).
+- Os textos ainda dizem "o rei" em alguns lugares quando quem reina é rainha (problema antigo, não só destes).

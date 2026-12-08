@@ -16,6 +16,7 @@ import { GESTURES, forSovereign, lembrar } from './elenco';
 import { rivalOf } from './karsk';
 import { crisesAbertas } from './crises';
 import { skillOf } from '../skills';
+import { forasteiro, lembrarForasteiro, naCortePor } from './forasteiros';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const PRIMEIRO_DIA = 21; // as três primeiras semanas são da coroação e do elenco
@@ -33,6 +34,9 @@ const POVO_DECAY = 0.08; // quanto a lembrança do povo enfraquece por mês
 const SORTE_POR_PONTO = 0.07; // quanto cada ponto de habilidade acima de 3 soma na chance de um risco
 const PESO_PARTIDA: [number, number] = [0.4, 1.8]; // cada partida multiplica o peso de cada acontecimento por um valor nesta faixa
 const MOTIVO_PESO = 4; // um acontecimento que nasceu da memória pesa isto vezes mais que um comum (PROPOSTA de 03/12/2026)
+/** Teto da memória no sorteio (PROPOSTA de 08/12/2026): com muita gente lembrando ao mesmo tempo, os acontecimentos da memória
+ * dividem no máximo esta fração do peso, para a corte magoada não engolir o resto do baralho (punição dosada). */
+const MOTIVO_TETO = 0.45;
 
 /** Qual habilidade do soberano pesa no risco de cada acontecimento (PROPOSTA). Sem entrada: Mão Firme. */
 const SKILL_RISCO: Record<string, SkillId> = {
@@ -96,6 +100,7 @@ export function preencher(w: World, s: string, prov: ProvId, nome: string) {
 /** Quem traz a notícia: mulher ou homem (o texto às vezes já diz) e um nome sorteado. */
 export function sortearPessoa(w: World, e: Evento): { nome: string; fem: boolean } {
   const r = rngEv(w);
+  if (e.nomeFixo) return { nome: e.nomeFixo, fem: e.genero === 'f' };
   const fem = e.genero ? e.genero === 'f' : rand(r) < 0.5;
   const ps = fem ? PRENOMES_F : PRENOMES_M;
   return { nome: `${ps[Math.floor(rand(r) * ps.length)]} ${APELIDOS[Math.floor(rand(r) * APELIDOS.length)]}`, fem };
@@ -107,7 +112,7 @@ export function papelDe(e: Evento, fem: boolean) {
 }
 /** Como a pessoa aparece no cartão: "Joana Cabrita, lavradora" (a província já vem ao lado). */
 function quemFala(w: World, e: Evento, f: Fila) {
-  const p = papelDe(e, !!f.fem).replace(/ (de|em|da|do) \{prov\}$/, '');
+  const p = (f.motivo?.quem?.papel ?? papelDe(e, !!f.fem)).replace(/ (de|em|da|do) \{prov\}$/, '');
   return `${f.nome}, ${preencher(w, p.charAt(0).toLowerCase() + p.slice(1), f.prov, f.nome)}`;
 }
 
@@ -166,11 +171,16 @@ export function narradorSemanal(w: World) {
   const toms = (['bom', 'misto', 'ruim'] as const).filter((t) => pesos[t] > 0 && candidatos(w, t).length);
   const tom = sortearPeso(r, toms, (t) => pesos[t]);
   if (!tom) return;
-  const e = sortearPeso(r, candidatos(w, tom), (x) => pesoAgora(w, x))!;
+  const cs = candidatos(w, tom);
+  const somaM = cs.reduce((t, x) => t + (x.motivo ? pesoAgora(w, x) : 0), 0), somaN = cs.reduce((t, x) => t + (x.motivo ? 0 : pesoAgora(w, x)), 0);
+  const k = somaN > 0 && somaM / (somaM + somaN) > MOTIVO_TETO ? (MOTIVO_TETO * somaN) / ((1 - MOTIVO_TETO) * somaM) : 1;
+  const e = sortearPeso(r, cs, (x) => pesoAgora(w, x) * (x.motivo ? k : 1))!;
   const provs = PROVS.filter((p) => pode(w, e, p));
   const prov = provs[Math.floor(rand(r) * provs.length)];
-  const quem = sortearPessoa(w, e);
-  agendar(w, e, prov, quem.nome, w.day, quem.fem, e.motivo?.(w, prov) ?? undefined);
+  const motivo = e.motivo?.(w, prov) ?? undefined;
+  // quem o mundo já conhece (um forasteiro) fala por si; os outros recebem nome sorteado
+  const quem = motivo?.quem ?? sortearPessoa(w, e);
+  agendar(w, e, prov, quem.nome, w.day, quem.fem, motivo);
 }
 
 /** Põe um acontecimento na fila (com o sinal antes, se for desastre anunciado). */
@@ -209,7 +219,7 @@ export function eventosDispatches(w: World, add: Add) {
     const ops = sinal ? e.sinal!.options : e.options;
     const text = preencher(w, sinal ? e.sinal!.text : e.text, f.prov, f.nome);
     add(`evento:${e.id}:${sinal ? 's' : 'e'}:${w.seq}`, {
-      who: quemFala(w, e, f), female: !!f.fem, face: e.face, prov: f.prov, group: `povo:${f.prov}` as GroupId,
+      who: quemFala(w, e, f), female: !!f.fem, face: f.motivo?.quem?.face ?? e.face, prov: f.prov, group: `povo:${f.prov}` as GroupId,
       urgent: !!e.urgente && !sinal, petitioner: f.nome, target: f.prov,
       title: titulo,
       text: intro ? text.replace(/"$/, `" ${intro}`) : text,
@@ -248,7 +258,7 @@ function golpe(w: World, e: Evento, f: Fila) {
 }
 
 // ---------- efeitos: tudo vira estado e deixa Fio ----------
-export function aplicar(w: World, e: Evento, ef: Efeito, prov: ProvId, nome: string, escala: number, titulo: string, texto?: string, fem?: boolean, causa?: FactFactor) {
+export function aplicar(w: World, e: Evento, ef: Efeito, prov: ProvId, nome: string, escala: number, titulo: string, texto?: string, fem?: boolean, causa?: FactFactor, motivo?: Motivo) {
   const P = w.provinces[prov];
   const fs: FactFactor[] = causa ? [causa] : [];
   const pn = PROV_DATA[prov].name;
@@ -278,14 +288,20 @@ export function aplicar(w: World, e: Evento, ef: Efeito, prov: ProvId, nome: str
     if (w.groups[g]) remember(w.groups[g].memory, { id: `evento:${e.id}`, label: preencher(w, label, prov, nome), weight: peso * (peso < 0 ? escala : 1), decay: POVO_DECAY, strata: [], fact: f });
   }
   if (ef.pessoa) lembrar(w, ef.pessoa[0], { id: `evento:${e.id}`, label: ef.pessoa[1], weight: ef.pessoa[2] }, false);
+  // o forasteiro de quem se fala lembra, e pode voltar para a corte
+  const fo = motivo?.quem?.fo ? forasteiro(w, motivo.quem.fo) : undefined;
+  if (fo && ef.forasteiro) lembrarForasteiro(w, fo, `evento:${e.id}:${w.day}`, ef.forasteiro[0], ef.forasteiro[1]);
+  if (fo && ef.acolher && fo.estado !== 'corte') naCortePor(w, fo);
   if (ef.chron || texto) chron(w, { kind: 'reinado', weight: e.tom === 'ruim' ? 2 : 1, prov, fact: f, title: titulo, text: preencher(w, texto ?? ef.chron!, prov, nome) });
   if (ef.segue) {
     const n = narrador(w), r = rngEv(w), [a, b] = ef.segue.dias;
     const prox = EVENTO[ef.segue.id];
     if (prox) {
       const dia = w.day + a + Math.floor(rand(r) * (b - a + 1));
-      const quem = NOVA_PESSOA.has(prox.id) || (prox.genero && (prox.genero === 'f') !== !!fem) ? sortearPessoa(w, prox) : { nome, fem: !!fem };
-      n.fila.push({ id: prox.id, dia, prov, nome: quem.nome, fem: quem.fem, etapa: 'evento' });
+      const quem = NOVA_PESSOA.has(prox.id) || prox.outraPessoa || prox.nomeFixo || (prox.genero && (prox.genero === 'f') !== !!fem) ? sortearPessoa(w, prox) : { nome, fem: !!fem };
+      // o passado do soberano continua com a faixa "Do seu passado" (o capítulo seguinte diz o que mudou)
+      const mot: Motivo | undefined = motivo?.tipo === 'passado' ? { ...motivo, texto: prox.porque ?? motivo.texto, dia: w.day, fact: f } : undefined;
+      n.fila.push({ id: prox.id, dia, prov, nome: quem.nome, fem: quem.fem, etapa: 'evento', ...(mot ? { motivo: mot } : {}) });
     }
   }
   return f;
@@ -299,7 +315,7 @@ function responder(w: World, d: Dispatch, e: Evento, o: Opcao) {
   const nome = d.petitioner ?? '';
   const titulo = d.title;
   const causa = d.motivo ? { label: porqueDoMotivo(d.motivo), ...(d.motivo.fact ? { ref: d.motivo.fact } : {}) } : undefined;
-  aplicar(w, e, o, prov, nome, 1, titulo, undefined, d.female, causa);
+  aplicar(w, e, o, prov, nome, 1, titulo, undefined, d.female, causa, d.motivo);
   if (o.prep) prepara(w, e, prov);
   if (o.risco) {
     const chance = chanceDe(w, e, o);
@@ -307,7 +323,7 @@ function responder(w: World, d: Dispatch, e: Evento, o: Opcao) {
     const res = ok ? o.risco.sim : o.risco.nao;
     if (res.cost) w.treasury.coin -= res.cost;
     const txt = preencher(w, res.texto, prov, nome);
-    aplicar(w, e, res, prov, nome, 1, `${preencher(w, o.label, prov, nome)}: ${ok ? 'deu certo' : 'deu errado'}`, txt);
+    aplicar(w, e, res, prov, nome, 1, `${preencher(w, o.label, prov, nome)}: ${ok ? 'deu certo' : 'deu errado'}`, txt, d.female, undefined, d.motivo);
     if (res.prep) prepara(w, e, prov);
     const sk = SKILL_RISCO[e.id] ?? 'mao';
     w.lastCheck = { id: `evento:${e.id}:${w.day}`, day: w.day, skill: sk, chance, success: ok, title: preencher(w, o.label, prov, nome), text: txt };
