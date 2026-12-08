@@ -5,7 +5,7 @@ import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDays } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
 import { cenaAberta } from '../src/engine/systems/cenas';
-import { tardesLivres, TARDES } from '../src/engine/systems/agenda';
+import { alvos, tardesLivres, TARDES } from '../src/engine/systems/agenda';
 import type { AcaoId, Regente } from '../src/engine/systems/agenda';
 import type { Filho } from '../src/engine/systems/familia';
 import type { World } from '../src/engine/types';
@@ -138,18 +138,32 @@ test('a batida que ficou sem resposta some quando a viagem acaba', () => {
   assert.equal(cenaAberta(w), null);
 });
 
-test('o herdeiro com idade vai junto na comitiva e é o único que vê o que acontece na estrada', () => {
+test('o jogador escolhe se o herdeiro vai na comitiva; quem vai é o único que vê o que acontece na estrada', () => {
   const w = fresh(3);
   const f = filho(w, 9);
   const irmao: Filho = { id: 'f2', nome: 'Bento', female: false, nasceu: w.day - 7 * 360, tardes: 0, ensino: {}, temperamento: 'espelho' };
   w.familia!.filhos!.push(irmao);
-  viajar(w, 'esteren');
+  assert.equal(agir(w, 'viagem', 'esteren'), null);
+  // o jogador escolhe se o herdeiro vai (pedido do Tales, 08/12/2026); antes disso, não dá para escolher o regente
+  assert.deepEqual(alvos(w, 'comitiva').map((o) => o.id), ['levar', 'ficar']);
+  assert.equal(alvos(w, 'regente').length, 0);
+  assert.match(agir(w, 'regente', 'brasia') ?? '', /Antes, decida se Isolda vai junto/);
+  const fica = clone(w);
+  assert.equal(agir(w, 'comitiva', 'levar'), null);
+  assert.equal(agir(w, 'regente', 'brasia'), null);
   assert.equal(w.cenaFora!.herdeiro, 'f1');
   jogarCena(w, {}, 2);
   assert.ok(Object.keys(f.jeito ?? {}).length > 0, 'o herdeiro não viu nada');
   // o irmão só viu a partida da comitiva, não a estrada
   assert.ok((f.vistos ?? []).length > (irmao.vistos ?? []).length, 'o irmão viu a estrada também');
+  // deixado no castelo, não vê a estrada
+  agir(fica, 'comitiva', 'ficar'); agir(fica, 'regente', 'brasia');
+  assert.equal(fica.cenaFora!.herdeiro, undefined);
+  const antes = fica.familia!.filhos![0].vistos?.length ?? 0;
+  jogarCena(fica, {}, 2);
+  assert.equal(fica.familia!.filhos![0].vistos?.length ?? 0, antes, 'quem ficou viu a estrada');
   const pequeno = fresh(3); filho(pequeno, 3);
   viajar(pequeno, 'esteren');
   assert.equal(pequeno.cenaFora!.herdeiro, undefined, 'criança de 3 anos foi na comitiva');
+  assert.equal(alvos(pequeno, 'comitiva').length, 0, 'perguntou de levar uma criança de 3 anos');
 });

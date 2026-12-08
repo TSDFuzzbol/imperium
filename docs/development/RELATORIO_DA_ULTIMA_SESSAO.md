@@ -26,3 +26,6 @@ Um robô-jogador (Playwright, 390×844, toque) jogou duas partidas inteiras, de 
 
 ## O que foi testado
 `npm run typecheck`, `npm test` (todos passam), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
+
+## Também em 08/12/2026 (thread "Viver o reino de dentro", PR #58)
+O Tales pediu para escolher se o herdeiro vai na viagem. Agora, com o herdeiro de 6 a 15 anos, aparece "O herdeiro vai junto?" antes do regente. Quem fica não vê a estrada. Detalhes das cenas e do jeito dos filhos em `docs/systems/cenas-de-fora.md` e `docs/systems/herdeiro.md`.
