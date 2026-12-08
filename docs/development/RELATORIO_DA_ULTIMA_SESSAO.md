@@ -1,23 +1,29 @@
 # Relatório da última sessão
 
-**08/12/2026 · Thread "Fazer a memória da corte gerar histórias"** · branch `claude/project-thread-8mbgk3`
+**08/12/2026 · Thread "Viver o reino de dentro"** · branch `claude/project-thread-a53p8a`
 
 ## Pedido do Tales
-Das seis ideias para deixar o jogo mais imersivo, o Tales respondeu "pode fazer todas". Esta thread cuidou de duas: **a corte lembra o que você fez** (os acontecimentos nascem do que cada pessoa lembra, e os forasteiros também puxam histórias) e **o passado volta mais vezes** (o passado sorteado do soberano reaparece ao longo do reinado). As outras ideias estão em outras threads.
+"pode fazer todas", respondendo à lista de ideias do coordenador. Esta thread fez a ideia 5: sair disfarçado e viajar pelas províncias em cenas próprias, e um herdeiro com personalidade que se forma com o que vê o rei fazer. Regras de sempre: imersão (nada de prever no botão), pixel art isométrica.
 
-## O que foi feito (tudo PROPOSTA; spec em `docs/systems/acontecimentos.md`)
-- **A corte lembra** (`src/data/eventos-corte.ts`): cada uma das 12 pessoas do elenco tem agora uma história quando gosta muito do soberano e outra quando guarda mágoa (21 novas, além das 4 que já existiam). O cartão diz qual lembrança puxou a história, e a resposta mexe na estima da pessoa. Quem foi embora não puxa história; quem ocupa um cargo no castelo sai da terra dele (corrige, para estes acontecimentos, o Ulric e a Isaura aparecendo em Rhovan e Veyra depois de virem para a capital).
-- **Forasteiros puxam histórias** (5): o grato briga na taverna pelo nome do rei, o magoado devolve a chave, a Dama Vaelmont humilha quem tem a confiança do rei, e quem foi mandado embora ou partiu magoado pode voltar meses depois e ser acolhido de novo. Quem fala é o próprio forasteiro, com nome, ofício e rosto.
-- **O passado em três capítulos** (`src/data/eventos-passado.ts`, 29 novos): cada resposta do primeiro capítulo leva a um segundo diferente (4 a 8 meses depois), e o segundo leva a um fecho (7 a 13 meses depois). O passado agora aparece três vezes em cerca de dois anos.
-- **Teto da memória**: com muita gente lembrando ao mesmo tempo, os acontecimentos da memória ficam com no máximo 45% do sorteio. Sem o teto, num jogo em que o soberano ignora todo mundo, a corte magoada engolia o resto do baralho.
-- Correções: Rui e Mestre Gil aparecem com o próprio nome no cartão (antes Rui vinha com nome sorteado).
+## O que já existia
+Disfarce (PR #31) e viagem (PR #34) como ações da agenda que devolviam um parágrafo; filhos com tardes e ensino de habilidade (PR #36); herdeiro e sucessão (PR #38).
+
+## O que foi feito (ideia CONFIRMADA; textos, regras e números PROPOSTA)
+- **Cenas de fora** (`docs/systems/cenas-de-fora.md`, ADR-0018): uma folha com o lugar desenhado, a situação e duas a quatro coisas para fazer. A reação aparece embaixo, e "Continuar" leva à próxima batida.
+- **A noite disfarçada:** chegar (balcão, canto escuro ou o ofício antigo), ouvir (a verdade, e mais uma para quem ouve bem: trama, tropas do rival ou cofre) e um acontecimento do lugar (10 ao todo: o cobrador, a canção, o sal sem pedágio, os dados viciados, as botas do recruta, o veterano de Teodoro, a colher de prata, o copeiro estranho, as sobras, a fofoca das criadas). Cada escolha muda a chance de ser reconhecido, que só se decide no fim. Reconhecido, a saída é dentro da cena.
+- **A viagem:** a estrada na partida (ponte caída, salteadores, petição de um menino, romaria), o banquete da casa no 4º dia e a praça no 9º (gente do elenco daquela província, fome, ferreiro revoltado ou festa, conforme o estado real da província). O tempo para quando a cena abre.
+- **5 cenários novos** em pixel art isométrica, mesma paleta dos cômodos: taverna, cantina do quartel, cozinhas, estrada (a carroça leva o brasão do jogador) e salão dos senhores (`assets/cenas/`, `tools/arte/cenas-fora.py`). Gerados no Figma e reduzidos como os cômodos.
+- **O jeito dos filhos** (`docs/systems/herdeiro.md`): quatro eixos (mão dura ou branda, perto do povo ou da nobreza, franco ou astuto, ousado ou cauteloso). A criança copia o que vê a partir dos 4 anos: ações da agenda, decretos, respostas na sala do trono, brinde ou boato do disfarce, e de perto o que acontece na viagem (o herdeiro de 6 a 15 anos vai junto). Quem passa mais tardes com ela é copiado com mais força; a criança "do contra", esquecida, faz o contrário. No Quarto aparece em palavras; a ama conta na Crônica; o herdeiro pergunta "por quê?" e a resposta muda o jeito; quando herda, a corte reage ao jeito e uma habilidade sobe.
 
 ## O que foi testado
-- `npm run typecheck`, `npm test` (247 testes: 246 passam, 1 TODO antigo; 8 novos em `tests/corte-memoria.test.ts`), `npm run build`.
-- `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
-- Cartões novos olhados na tela 390×844: o forasteiro falando por si (com a faixa "Lourenço Cardoso lembra: você acolheu na corte quando chegou"), a Tia Brásia magoada e o capítulo 2 do irmão Rui com a faixa "Do seu passado".
+- `npm run typecheck`, `npm test` (263 testes passam; 17 novos em `tests/cenas.test.ts` e `tests/herdeiro.test.ts`), `npm run build`.
+- `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros; `node tools/shot-cenas.cjs` (novo) joga uma noite na taverna e uma viagem na tela 390×844.
+- Uma rodada de 25 sementes × 2 anos com disfarce e viagem toda semana e escolhas aleatórias: as 24 batidas apareceram, nenhum erro.
+- Testes mudados com motivo: `tests/disfarce.test.ts` e `tests/conversas.test.ts` agora jogam a noite (`tests/fixtures/cenas.ts`), porque o reconhecimento e o freguês só acontecem no fim da cena.
 
 ## O que ainda não está bom
-- As histórias do elenco usam um limiar fixo de estima (±6); a mesma pessoa só volta depois da pausa de 500 a 700 dias. Pode ser pouco para quem joga muito tempo.
-- Os forasteiros ainda não puxam histórias pelo ofício (um trovador grato poderia compor uma canção, por exemplo).
-- Os textos ainda dizem "o rei" em alguns lugares quando quem reina é rainha (problema antigo, não só destes).
+- O banquete mostra um rei de coroa na cabeceira mesmo quando quem governa é rainha.
+- As árvores e a grama da estrada ficaram marrons (a paleta comum só tem dois verdes).
+- Quem faz disfarce e viagem o tempo todo deixa o herdeiro no máximo de "perto do povo" e "ousado" em uns dois anos.
+- O monte de acontecimentos é pequeno (3 a 4 por lugar); depois de alguns meses começa a repetir.
+- Visitas curtas, a praça e as conversas a sós ainda não viraram cena.
