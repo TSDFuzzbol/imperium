@@ -45,6 +45,7 @@ import { casaDoConjuge, linhagemDoFilho } from '../engine/systems/linhagem';
 import { cenaAberta, herdeiroQuePodeIr } from '../engine/systems/cenas';
 import { retratoDoFilho } from '../engine/systems/herdeiro';
 import { pixelPortrait } from './pixelPortrait';
+import { despedidaHtml, livroDosReinados, PAGINAS } from './despedida';
 import { reacaoHtml, ROSTO_DO_TOM, rostosAntesDepois } from './reacao';
 import type { Reacao } from '../engine/systems/reacao';
 import { icone } from './icones';
@@ -69,6 +70,7 @@ const S = {
   importing: false,
   apagando: false, // confirmação de apagar o salvamento
   abdicando: false, // confirmação de passar a coroa
+  desp: null as null | { i: number; pag: number; reler: boolean }, // a despedida de um reinado (aberta sozinha quando ele acaba, ou relida no livro)
   skOpen: false,
   lastMonth: -1,
   recap: [] as RecapItem[], // "Enquanto você estava fora", mostrado ao abrir
@@ -135,9 +137,9 @@ function tick() {
   w.pauseRequest = null;
   const cycled = stepDay(w);
   if (cycled && cartaAberta(w)) w.pauseRequest = w.pauseRequest ?? 'Carta do escrivão'; // a carta do mês sempre para o tempo
-  if (w.pauseRequest && (S.autoPause || cartaAberta(w) || !!cenaAberta(w))) {
-    // a carta e as cenas abrem por cima e já dizem o que são: o aviso de pausa só cobriria o texto
-    if (!cartaAberta(w) && !cenaAberta(w)) S.toast = `Pausado: ${w.pauseRequest}`;
+  if (w.pauseRequest && (S.autoPause || cartaAberta(w) || !!cenaAberta(w) || !!despAberta(w))) {
+    // a carta, as cenas e a despedida abrem por cima e já dizem o que são: o aviso de pausa só cobriria o texto
+    if (!cartaAberta(w) && !cenaAberta(w) && !despAberta(w)) S.toast = `Pausado: ${w.pauseRequest}`;
     setSpeed(0);
   }
   if (cycled) save();
@@ -244,6 +246,12 @@ function renderCenaFora(w: World) {
 
 /** A carta do escrivão: o que as escolhas do mês causaram, cada linha com o porquê (src/engine/systems/carta.ts). */
 const cartaAberta = (w: World) => !!w.carta && !w.carta.lida && w.carta.linhas.length > 0;
+/** A despedida que a tela deve mostrar: a do reinado que acabou e ninguém viu ainda, ou a que se abriu no livro. */
+function despAberta(w: World) {
+  const xs = w.legado?.reinados ?? [];
+  if (!S.desp) { const i = xs.length - 1; if (i >= 0 && xs[i].lembranca && !xs[i].lembranca!.vista) S.desp = { i, pag: 0, reler: false }; }
+  return S.desp && xs[S.desp.i]?.lembranca ? S.desp : null;
+}
 function renderCarta(w: World) {
   const c = w.carta!;
   const rows = c.linhas.map((l) => `<li class="fora-item carta-l ${l.bom ? 'boa' : 'ma'}"><span class="carta-s" aria-hidden="true">${l.bom ? '▲' : '▼'}</span>
@@ -631,7 +639,7 @@ const KIND_ICON: Record<ChronEntry['kind'], string> = { clima: '☁', economia: 
 function renderCronica(w: World) {
   const items = [...w.chronicle].reverse();
   let cur = '';
-  let html = `${cena('biblioteca', w, 'Biblioteca · a crônica do reinado')}<section class="chron"><h1>Crônica do reinado</h1>`;
+  let html = `${cena('biblioteca', w, 'Biblioteca · a crônica do reinado')}${livroDosReinados(w)}<section class="chron"><h1>Crônica do reinado</h1>`;
   for (const c of items) {
     const m = fmtMonth(c.day);
     if (m !== cur) { cur = m; html += `<h3 class="chron-m">${m}</h3>`; }
@@ -835,12 +843,12 @@ function coroaBlock(w: World) {
   const atual = sucessorAtual(w), xs = sucessores(w);
   const escolher = `<div class="acts herda">${xs.map((x) => `<button data-a="agir" data-v="sucessor" data-p="${x.id}" aria-pressed="${x.id === atual.id}" class="${x.id === atual.id ? 'on' : ''}">${esc(x.nome)}</button>`).join('')}</div><p class="note"><b>${esc(atual.nome)}</b>: ${esc(atual.dica)}.</p>`;
   const anos = anosDeReinado(w);
-  const confirma = S.abdicando ? `<div class="apagar" role="alertdialog" aria-label="Passar a coroa"><p><b>Passar a coroa a ${esc(atual.id === 'povo' ? 'alguém do povo' : atual.nome)}?</b> A Crônica fecha o seu reinado: ${esc(title(w))}, ${esc(epiteto(w))}, ${anos} ano${anos === 1 ? '' : 's'}. As ambições cumpridas viram lembrança duradoura no reino. A partida continua com quem herda. Não tem volta.</p>
+  const confirma = S.abdicando ? `<div class="apagar" role="alertdialog" aria-label="Passar a coroa"><p><b>Passar a coroa a ${esc(atual.id === 'povo' ? 'alguém do povo' : atual.nome)}?</b> A corte se reúne no salão do trono, e a Crônica fecha o seu reinado de ${anos < 1 ? 'menos de um ano' : `${anos} ano${anos === 1 ? '' : 's'}`}. A partida continua com quem herda. Não tem volta.</p>
     <div class="acts"><button data-a="abdicarno">Ainda não</button><button data-a="agir" data-v="abdicar" class="danger">Passar a coroa</button></div></div>` : '';
-  const antes = L?.reinados.length ? `<h4>Quem reinou antes</h4><div class="rows">${L.reinados.map((r) => `<div class="row" role="text"><span>${r.titulo === 'rainha' ? 'Rainha' : 'Rei'} ${esc(r.nome)}, ${esc(r.epiteto)}</span><b>${Math.floor((r.fim - r.inicio) / 360)} anos · ${r.como === 'morreu' ? (r.titulo === 'rainha' ? 'morta' : 'morto') : 'abdicou'}</b></div>`).join('')}</div>` : '';
+  const antes = L?.reinados.length ? `<h4>Quem reinou antes</h4><div class="rows">${L.reinados.map((r, ri) => `<${r.lembranca ? `button class="row livro-l" data-a="desp" data-v="ler:${ri}"` : 'div class="row" role="text"'}><span>${r.titulo === 'rainha' ? 'Rainha' : 'Rei'} ${esc(r.nome)}, ${esc(r.epiteto)}</span><b>${Math.floor((r.fim - r.inicio) / 360)} anos · ${r.como === 'morreu' ? (r.titulo === 'rainha' ? 'morta' : 'morto') : 'abdicou'}</b></${r.lembranca ? 'button' : 'div'}>`).join('')}</div>` : '';
   return `<section class="card coroa"><h2>A coroa</h2><p>${i} anos. ${esc(saude)}</p>${reg}
     <h4>Quem herda</h4>${escolher}
-    <p class="note">Se o reinado acabasse hoje, a Crônica escreveria: <b>${esc(title(w))}, ${esc(epiteto(w))}</b>.</p>
+    <p class="note">Nos corredores, já há quem diga <b>${esc(epiteto(w))}</b> quando você passa. O nome de verdade, quem dá é a Crônica, no fim.</p>
     ${S.abdicando ? confirma : '<div class="acts"><button data-a="abdicarask">Passar a coroa em vida</button></div>'}${antes}</section>`;
 }
 
@@ -939,6 +947,16 @@ function render() {
     const V: Record<Exclude<View, 'reino'>, (w: World) => string> = { salao: renderSalao, cronica: renderCronica, mesa: renderMesa, tesouro: renderTesouro, quarto: renderQuarto };
     patch(main, V[S.view](w), S.view);
     main.scrollTop = scroll;
+  }
+  const desp = despAberta(w);
+  if (desp && !S.fios.length) { // a despedida passa por cima de tudo o mais: é o fim de um reinado
+    const xs = w.legado!.reinados;
+    S.toast = ''; // nenhum aviso por cima da cerimônia
+    over.innerHTML = `<div class="sheet fora cena-s desp" role="dialog" aria-label="A despedida">${despedidaHtml(w, xs[desp.i], desp.pag, desp.reler, desp.i === xs.length - 1, desp.i === xs.length - 1 ? pixelPortrait(sovFace(w), 2, 'cabeca', esc(title(w))) : '')}</div>`;
+    syncToast();
+    over.classList.add('dim');
+    document.getElementById('reacao')?.classList.add('atras');
+    return;
   }
   over.innerHTML = (S.prov && S.view === 'reino' ? `<div class="sheet prov">${provSheet(w, S.prov)}</div>` : '')
     + (S.fios.length ? `<div class="sheet fios-s">${renderFios(w)}</div>` : '')
@@ -1099,7 +1117,7 @@ function onClick(e: Event) {
       if (!w) return;
       const err = issue(w, { decree: { verb: 'agenda', acao: v as AcaoId, ...(el.dataset.p ? { alvo: el.dataset.p } : {}) }, publico: true });
       S.agenda = null;
-      if (v === 'abdicar') { S.abdicando = false; S.toast = err ?? `Longa vida ${w.sovereign.title === 'rainha' ? 'à rainha' : 'ao rei'} ${w.sovereign.name}!`; S.view = 'cronica'; save(); render(); document.querySelector('.chron')?.scrollIntoView({ block: 'start' }); return; }
+      if (v === 'abdicar') { S.abdicando = false; if (err) S.toast = err; else { if (S.speed) setSpeed(0); S.desp = null; } save(); render(); return; } // a despedida abre sozinha por cima
       if (v === 'sucessor') { S.toast = err ?? w.lastAgenda?.text ?? ''; save(); break; }
       if (!err && v === 'cortejar' && papoAberto(w)) { if (S.speed) setSpeed(0); S.papo = true; }
       if (!err && cenaAberta(w) && S.speed) setSpeed(0); // a noite disfarçada e a estrada da viagem abrem como cena // a pessoa fala logo depois (o teste, se houver, aparece por cima)
@@ -1140,6 +1158,23 @@ function onClick(e: Event) {
     }
     case 'abdicarask': S.abdicando = true; break;
     case 'abdicarno': S.abdicando = false; break;
+    case 'desp': {
+      if (!w) return;
+      if (v.startsWith('ler:')) { S.desp = { i: Number(v.slice(4)), pag: 0, reler: true }; break; }
+      const d = despAberta(w);
+      if (!d) break;
+      if (v === 'prox') d.pag = Math.min(PAGINAS - 1, d.pag + 1);
+      else if (v === 'ant') d.pag = Math.max(0, d.pag - 1);
+      else { // fim ou fechar
+        const r = w.legado!.reinados[d.i];
+        if (!d.reler && r.lembranca) { r.lembranca.vista = true; S.view = 'salao'; S.toast = `Longa vida ${w.sovereign.title === 'rainha' ? 'à rainha' : 'ao rei'} ${w.sovereign.name}!`; }
+        S.desp = null;
+        void save();
+      }
+      render();
+      $('over').querySelector('.sheet')?.scrollTo({ top: 0 });
+      return;
+    }
     case 'wipeask': S.apagando = true; break;
     case 'wipeno': S.apagando = false; break;
     case 'wipeyes':
