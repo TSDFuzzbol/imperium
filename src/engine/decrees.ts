@@ -109,6 +109,12 @@ export function validate(w: World, d: Decree): string | null {
     if (d.gesture === 'otaviano:cobrar' && !knows(w, SECRET_OTAVIANO)) return 'Você não tem do que acusar o tesoureiro.';
   }
   if ((d.verb === 'taxar' || d.verb === 'tarifa' || d.verb === 'pedagio') && (d.rate < 0 || d.rate > 0.4)) return 'Alíquota fora do razoável.';
+  if (d.verb === 'isentar') {
+    // a mesma isenção de novo não muda nada: antes dava para assinar sem fim, e cada vez contava como "a coroa agiu"
+    const nome = PROV_DATA[d.prov].name;
+    if (w.orders.some((o) => !o.done && o.decree.verb === 'isentar' && o.decree.prov === d.prov)) return `A isenção de ${nome} já está a caminho.`;
+    if (w.provinces[d.prov].exemptUntilMonth >= monthIndex(w.day) + d.months - 1) return `${nome} já está isenta de impostos.`;
+  }
   return null;
 }
 

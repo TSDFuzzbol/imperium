@@ -84,6 +84,10 @@ function grantedRest(topic: string) {
   const p = PEDIDOS.find((x) => `pedido:${x.id}` === topic);
   return p?.again ?? NEVER;
 }
+/** Pedido que se repete de tempos em tempos (festa, caçada): o intervalo dele, seja qual for a resposta. */
+function periodo(topic: string) {
+  return PEDIDOS.find((x) => `pedido:${x.id}` === topic)?.again ?? 0;
+}
 export function topicResting(w: World, topic: string) {
   return (w.topicRest?.[topic] ?? -1) > w.day;
 }
@@ -91,7 +95,10 @@ function restTopics(w: World) {
   for (const d of w.dispatches) {
     if (!d.answered || d.rested || !d.topic) continue;
     d.rested = true;
-    (w.topicRest ??= {})[d.topic] = w.day + (d.passed ? PASSED_REST : d.granted ? grantedRest(d.topic) : (REST[d.topic.split(':')[0]] ?? 60));
+    const rest = d.passed ? PASSED_REST : d.granted ? grantedRest(d.topic) : (REST[d.topic.split(':')[0]] ?? 60);
+    // festa, caçada, baile e missa têm data: recusada ou perdida, só volta na próxima (antes voltava em 60 dias,
+    // e a festa de São Brás aparecia seis vezes por ano; partida de teste de 08/12/2026)
+    (w.topicRest ??= {})[d.topic] = w.day + Math.max(rest, periodo(d.topic));
   }
 }
 

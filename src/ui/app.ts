@@ -20,7 +20,7 @@ import { placar } from '../engine/systems/conselho';
 import { CARGOS, CARGO_DATA, candidatos, cargos, curtoDe, quemDe, estimaDe, faceDe, femDe, idadeDe as idadeGente, nomeCargo, nomeDe, ocupante, papelDe, type CargoId } from '../engine/systems/cargos';
 import { VAGO_DESDE } from '../data/cargos';
 import { rotuloEstima } from '../engine/systems/reacao';
-import { crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
+import { acoesAgora, crisesAbertas, crisesRecentes, nomeCrise, respostas, rostoDe, type Crise } from '../engine/systems/crises';
 import { PRETENDENTES, PRET_IDS, type PretId } from '../data/pretendentes';
 import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
 import { pista } from '../engine/systems/tramas';
@@ -135,7 +135,8 @@ function tick() {
   const cycled = stepDay(w);
   if (cycled && cartaAberta(w)) w.pauseRequest = w.pauseRequest ?? 'Carta do escrivão'; // a carta do mês sempre para o tempo
   if (w.pauseRequest && (S.autoPause || cartaAberta(w) || !!cenaAberta(w))) {
-    S.toast = `Pausado: ${w.pauseRequest}`;
+    // a carta e as cenas abrem por cima e já dizem o que são: o aviso de pausa só cobriria o texto
+    if (!cartaAberta(w) && !cenaAberta(w)) S.toast = `Pausado: ${w.pauseRequest}`;
     setSpeed(0);
   }
   if (cycled) save();
@@ -507,10 +508,11 @@ function crisesBlock(w: World) {
 /** Crise fechada: uma linha que abre o cartão ao tocar. */
 function criseLinha(w: World, c: Crise, _i: number) {
   const r = rostoDe(c, w);
-  return `<button class="crise-linha e${c.etapa}" data-a="crise" data-v="${esc(c.id)}"><span class="etapas">${[0, 1, 2].map((i) => `<i class="${i <= c.etapa ? 'on' : ''}"></i>`).join('')}</span><b>${esc(nomeCrise(c))}</b><small>${esc(r.nome)}${c.acoes ? '' : ' · a coroa não fez nada'}</small></button>`;
+  return `<button class="crise-linha e${c.etapa}" data-a="crise" data-v="${esc(c.id)}"><span class="etapas">${[0, 1, 2].map((i) => `<i class="${i <= c.etapa ? 'on' : ''}"></i>`).join('')}</span><b>${esc(nomeCrise(c))}</b><small>${esc(r.nome)}${acoesAgora(w, c) ? '' : ' · a coroa não fez nada'}</small></button>`;
 }
 function criseCard(w: World, c: Crise) {
   const r = rostoDe(c, w);
+  const feitas = acoesAgora(w, c);
   const P = r.person ? PEOPLE_DATA[r.person] : null;
   const face: Face = P ? { ...roleFace(P.name, P.face, -40), female: P.female, age: P.age } : roleFace(r.nome, r.face, -40);
   const btns = respostas(w, c).map((o) => {
@@ -528,7 +530,7 @@ function criseCard(w: World, c: Crise) {
       <header><small>${esc(r.nome)} · ${esc(r.papel)}</small><h3>${esc(nomeCrise(c))}</h3>
         <p class="etapas" aria-label="Etapa ${c.etapa + 1} de 3">${[0, 1, 2].map((i) => `<i class="${i <= c.etapa ? 'on' : ''}"></i>`).join('')}<span>etapa ${c.etapa + 1} de 3 · desde ${esc(fmtMonth(c.desde))}${c.motins ? ' · com motins' : ''}</span></p></header>
       <p class="quote">"${esc(c.fala)}"</p>
-      <p class="lotado">${c.acoes ? `A coroa agiu ${c.acoes === 1 ? 'uma vez' : `${c.acoes} vezes`} até agora. Só acaba quando ${c.tipo === 'fome' ? 'a fome baixar' : c.tipo === 'desordem' ? 'a ordem voltar' : 'a moral subir'} por dois meses.` : `A coroa ainda não fez nada. Se piorar assim, ${esc(r.nome)} vai lembrar.`}</p>
+      <p class="lotado">${feitas ? `A coroa agiu ${feitas === 1 ? 'uma vez' : `${feitas} vezes`} até agora. Só acaba quando ${c.tipo === 'fome' ? 'a fome baixar' : c.tipo === 'desordem' ? 'a ordem voltar' : 'a moral subir'} por dois meses.` : `A coroa ainda não fez nada. Se piorar assim, ${esc(r.nome)} vai lembrar.`}</p>
       <div class="opts">${btns}</div>
       <footer>${thread(c.fact, 'ver os fios')}</footer>
     </div></article>`;

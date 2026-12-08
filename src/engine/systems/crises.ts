@@ -104,6 +104,8 @@ function conta(d: Decree, c: Crise): boolean {
   }
 }
 const acoesDesde = (w: World, c: Crise, dia: number) => w.log.filter((x) => x.day >= dia && conta(x.decree, c)).length;
+/** Quantas vezes a coroa já agiu nesta crise, contando o que foi assinado hoje (o cartão mostra na hora, não só no fim do mês). */
+export const acoesAgora = (w: World, c: Crise) => acoesDesde(w, c, c.desde);
 
 function fala(w: World, c: Crise, n: number) {
   const xs = CRISE_FALA[c.tipo][c.etapa];
