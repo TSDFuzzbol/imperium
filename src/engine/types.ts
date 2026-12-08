@@ -11,7 +11,7 @@ import type { Carta } from './systems/carta';
 import type { Palavra } from './systems/disputas';
 import type { Conselho, ConselhoState } from './systems/conselho';
 import type { Reacao, RespostaPendente } from './systems/reacao';
-import type { CargosState } from './systems/cargos';
+import type { CargoId, CargosState } from './systems/cargos';
 import type { Aperto } from './systems/aperto';
 import type { CenaFora } from './systems/cenas';
 
@@ -137,6 +137,8 @@ export interface Order {
   decree: Decree;
   label: string;
   done: boolean;
+  /** Quem leva a ordem (src/engine/systems/execucao.ts): o cargo e quem o ocupava na assinatura ('' = vago). */
+  exec?: { cargo: CargoId; quem: string; custo?: number; atrasou?: true };
 }
 
 export type Decree =
@@ -400,6 +402,7 @@ export interface World {
   /** Cargos do Conselho Real e da casa do rei: quem ocupa, desde quando e a gente nova que pede para servir (campo opcional: saves antigos ganham na primeira vez). */
   cargos?: CargosState;
   rngCargos?: RngState; // sorteios da gente nova (criado na primeira vez)
+  rngOrdens?: RngState; // sorteios de quem cumpre as ordens (criado na primeira vez)
   /** A semana da sala do trono (versão 3 do save): quem já foi recebido. */
   week: { index: number; received: string[] };
 }
