@@ -8,7 +8,7 @@
 // - Disfarce: uma noite, três batidas seguidas (chegar, ouvir, um acontecimento). O que o soberano faz muda a chance
 //   de ser reconhecido, que só se resolve no fim. Reconhecido, ele escolhe como sair (a saída que já existia).
 // - Viagem: três batidas espalhadas pelas duas semanas fora (a estrada, o banquete da casa, a praça).
-//   O herdeiro, se tiver idade, vai junto e vê tudo de perto.
+//   O herdeiro com idade pode ir junto (o jogador escolhe) e vê tudo de perto.
 // - Filho: o herdeiro pergunta sobre algo que viu o soberano fazer, e a resposta forma o jeito dele.
 // Só regras: a agenda abre as cenas e encaminha as escolhas (`agir('cena', opcao)`); o dia fecha o que ficou velho.
 import { PROV_DATA } from '../../data/eldoria';
@@ -556,11 +556,16 @@ export function abrirDisfarce(w: World, l: Lugar, chance: number, ouvido: string
   w.cenaFora = c;
 }
 
-/** Abre a viagem: a estrada logo, o banquete e a praça nos dias seguintes. Retorna o filho que foi junto. */
-export function abrirViagem(w: World, p: ProvId): Filho | undefined {
+/** O herdeiro que tem idade para ir na comitiva (o jogador escolhe se leva: pedido do Tales, 08/12/2026), ou undefined. */
+export function herdeiroQuePodeIr(w: World): Filho | undefined {
   const h = w.familia?.filhos?.[0];
   const idade = h ? Math.floor((w.day - h.nasceu) / 360) : -1;
-  const vai = h && idade >= HERDEIRO_VIAJA[0] && idade < HERDEIRO_VIAJA[1] ? h : undefined;
+  return h && idade >= HERDEIRO_VIAJA[0] && idade < HERDEIRO_VIAJA[1] ? h : undefined;
+}
+
+/** Abre a viagem: a estrada logo, o banquete e a praça nos dias seguintes. Retorna o filho que foi junto. */
+export function abrirViagem(w: World, p: ProvId, levaHerdeiro = false): Filho | undefined {
+  const vai = levaHerdeiro ? herdeiroQuePodeIr(w) : undefined;
   const c: CenaFora = { tipo: 'viagem', alvo: p, batidas: [], passo: 0, desde: w.day, abre: w.day, ...(vai ? { herdeiro: vai.id } : {}) };
   c.batidas = [sortear(w, c, ESTRADA), BANQUETE.id, ''];
   c.batidas[2] = sortear(w, c, PRACA.filter((b) => b.id !== 'pov:festa' || lowerHumor(w.provinces[p]) >= 0));

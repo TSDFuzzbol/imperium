@@ -40,7 +40,7 @@ import { tutorialHtml } from './tutorial';
 import { creationClick, creationInput, newCreating, renderCreation } from './creation';
 import type { Creating } from './creation';
 import { cena, cenaDeFora } from './salas';
-import { cenaAberta } from '../engine/systems/cenas';
+import { cenaAberta, herdeiroQuePodeIr } from '../engine/systems/cenas';
 import { retratoDoFilho } from '../engine/systems/herdeiro';
 import { pixelPortrait } from './pixelPortrait';
 import { reacaoHtml, ROSTO_DO_TOM, rostosAntesDepois } from './reacao';
@@ -1102,7 +1102,7 @@ function onClick(e: Event) {
       if (!err && v === 'conversa' && papoAberto(w)) { if (S.speed) setSpeed(0); S.papo = true; save(); break; }
       if (v === 'responder') { save(); render(); if (!err && w.lastCheck && w.lastCheck.id.startsWith('papo:') && w.lastCheck.day === w.day && w.agenda?.papo?.ok !== undefined && cenaPorId(w.agenda.papo.cena)!.cena.respostas[w.agenda.papo.resp!].teste) showCheck(w.lastCheck); return; }
       if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { save(); render(); showCheck(w.lastCheck); return; }
-      S.toast = err ?? (v === 'viagem' ? 'Falta escolher o regente.' : v === 'disfarce' || v === 'regente' ? '' : w.lastAgenda?.text.split('. ')[0] + '.');
+      S.toast = err ?? (v === 'viagem' ? (herdeiroQuePodeIr(w) ? `Falta decidir se ${herdeiroQuePodeIr(w)!.nome} vai junto.` : 'Falta escolher o regente.') : v === 'comitiva' ? 'Falta escolher o regente.' : v === 'disfarce' || v === 'regente' ? '' : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;
     }

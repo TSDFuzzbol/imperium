@@ -108,4 +108,4 @@ O Tales aprovou ("pode fazer todas") o disfarce e a viagem em cenas próprias e 
 - Os 24 textos de cena e o que cada escolha muda (memórias, coroas, risco de ser reconhecido).
 - O reconhecimento passou para o fim da noite (antes era na hora de sair). A chance mostrada na lista de lugares continua.
 - Os quatro eixos do jeito dos filhos, os três temperamentos, os pesos e o esquecimento de 3% por mês.
-- O herdeiro de 6 a 15 anos vai sempre junto na viagem. Pergunta aberta: o jogador deveria escolher levar ou não?
+- Respondida (Tales, 08/12/2026, "escolher"): o jogador escolhe se o herdeiro de 6 a 15 anos vai junto na viagem.
