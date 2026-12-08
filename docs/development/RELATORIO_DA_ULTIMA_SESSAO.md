@@ -1,54 +1,23 @@
 # Relatório da última sessão
 
-**08/12/2026 · Thread "Dar peso ao casamento e ao herdeiro"** · branch `claude/project-thread-1qf354`
+**08/12/2026 · Thread "Criar o fim do reinado e o legado"** · branch `claude/project-thread-ygu78x`
 
 ## Pedido do Tales
-"pode fazer todas" para a lista do coordenador; o item desta thread: a escolha do casamento mexe com as casas nobres, e o herdeiro cresce de verdade. Regras dele: imersão (o botão não conta o que vai acontecer), punição dosada, nada se repete igual.
+"pode fazer todas", item 5 da lista do coordenador: um encerramento do reinado que conta como o soberano será lembrado, tirado da Crônica, da memória da corte, das ambições e do herdeiro. Regras: imersão, muito visual, nada de estilo Reigns, o fim não chega de surpresa e nada se repete igual.
 
-## O que entrou (tudo PROPOSTA; ver `docs/systems/linhagem.md`)
-- **Casamento e casas:** dote pago ao cofre; quem foi cortejado e ficou para trás guarda rancor e, meses depois, casa em outra casa (as duas viram uma família só, e o convite chega); o cônjuge de uma casa traz pedidos da família (9 no total, nunca repete) e o soberano fica entre o cônjuge e as outras casas; o cônjuge que veio do povo é esnobado pela corte (3 desfeitas) e o soberano escolhe se defende.
-- **Herdeiro que cresce:** batizado com padrinho, primeira palavra (contada pela ama, mostra o tempo junto), febre (nunca mata), preceptor (6 opções, ensina todo mês e conta na sucessão), primeira vez diante da corte (o jeito aparece em público), noivado (até 3 casas pedem a mão), os 13 anos (foge à noite ou pede o Conselho, conforme o tempo junto) e a maioridade (uma tarefa). Padrinho, noivado e tarefa pesam na coroação.
-- Quarto: o cônjuge mostra a casa e o dote; cada filho mostra padrinho, preceptor, noivado e tarefa.
-- O botão de fim das cenas dentro do castelo diz "Seguir" (antes dizia "Voltar ao castelo" até na pergunta do herdeiro).
+## O que entrou
+- **A despedida** (`src/engine/systems/lembranca.ts`, `src/ui/despedida.ts`, `src/data/despedidas.ts`): quando o reinado acaba, por morte ou abdicação, abre uma cerimônia em tela cheia, com o tempo parado, em cinco páginas: o momento (no leito de Teodoro ou no salão do trono), o que a corte diz (o cônjuge e três pessoas, cada uma com rosto, fala própria e a lembrança mais forte que guarda), o que o reino conta (momentos da Crônica e a voz do povo da província que mais gosta e da que menos gosta), o nome que a Crônica dá e quem herda.
+- **Livro dos reinados**, na Biblioteca e no Quarto: relê a despedida de cada reinado.
+- **A corte vira a página**: quem herda não recebe as contas do soberano anterior em segunda pessoa. Cada pessoa guarda 30% do que sentia, numa lembrança só, e se apresenta de novo.
+- **Títulos sem repetição**: três variantes por título.
+- **Imersão**: a confirmação de abdicar não mostra mais o título; o Quarto diz o título como boato dos corredores.
+- O estandarte do leito leva o brasão de quem reina.
 
 ## O que foi testado
-`npm run typecheck`, `npm test` (307 passam; 13 novos em `tests/linhagem.test.ts`), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros, e capturas das 8 cenas em 390×844 (`tools/linhagem-saves.ts` + `tools/shot-linhagem.cjs`), sem undefined/NaN.
+`npm run typecheck`; `npm test` (298 passam, 4 novos em `tests/lembranca.test.ts`); `npm run build`; `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros; `node tools/shot-despedida.cjs` (novo) na morte de um rei de 95 anos com esposa e filha e numa abdicação sem herdeiro, em 390 e 360 px de largura: sem erros de console, sem transbordo, botões com 44 px.
 
 ## O que ainda não está bom
-- Só o herdeiro vive os marcos; os irmãos não.
-- O noivado não vira casamento do herdeiro.
-- As uniões entre casas ainda não alimentam as tramas.
-- As cenas usam os cômodos que já existem (o batizado acontece na sala do trono, o noivado no salão); não há arte de capela nem de criança.
-
----
-
-_Outra thread terminou no mesmo dia; o relatório dela segue abaixo._
-
-## Relatório da sessão paralela
-
-**08/12/2026 · Thread "Impedir que o cofre seque num reino parado"** · branch `claude/project-thread-v7gbpg`
-
-## Pedido do Tales
-"pode fazer todas" à lista do coordenador; item 2: o cofre ainda secava num reino parado depois do conserto da fome do 2º ano (PR #59), e a fome não era a única causa. Achar a outra causa medindo várias sementes e corrigir com dosagem leve.
-
-## O que foi achado
-Ferramenta nova `tools/raio-x-cofre.ts`: de onde entra e para onde sai o dinheiro, ano a ano. As despesas ficavam iguais; o **imposto caía de 33 para 19-23 mil por mês**. Duas causas:
-1. **Mágoa sem teto:** cada pedido de um grupo deixado na sala do trono somava -3, sem limite. A Igreja ia ao degrau 5 só por isso; sermões e agitadores derrubavam o humor em todas as províncias, vinham motins, gente indo embora e casas retendo imposto.
-2. **Grão encalhado:** com a colheita 15% maior do PR #59, a sobra se acumulava (Veyra com 17 meses de estoque) e a saca caía para 0,5-0,8 coroa; o imposto é cobrado sobre o valor da colheita.
-
-## O que mudou (tudo PROPOSTA, P21)
-- Uma mágoa só por grupo, -3 por semana, piso de -12 (`systems/triagem.ts`). Pessoas com nome continuam lembrando de cada vez.
-- Grão acima de 8 meses de consumo vira ração e cerveja, 8% do excesso por mês, com Fio no estoque (`systems/economy.ts`).
-- Bug: perda de acontecimento ("Teseu levou a frota") deixava o cofre negativo (`systems/eventos.ts`).
-
-## Medido
-`medir-cofre.ts parado`, 6 sementes, 5 anos: antes o cofre zerava nas 6 (dias 709 a 1279); agora em 1 (semente 23, dia 1296). Revoltas num reino parado em 3 anos: iguais (3 somando 6 sementes).
-
-## Testes
-`npm run typecheck`, `npm test` (306 passam, 1 todo), `npm run build`. Novo `tests/cofre-parado.test.ts`. Três testes mudaram porque esperavam o efeito do problema: o aviso do aperto agora só é exigido quando o cofre zera; o teste de crises num reino parado pede crises em metade de seis sementes (as desordens vinham da mágoa sem teto); a cadeia "seca em Veyra encarece o grão na capital" olha 3 meses em vez de 1 (a diferença era de 0,006 coroa e virava sorte).
-
-## O que ainda não está bom
-- Um reino parado agora tem poucas crises com rosto (0 a 3 em três anos). Se o Tales sentir falta de agitação, o caminho é o narrador, não a mágoa sem teto.
-- Quem responde a toda crise gasta e ainda recebe o aviso do tesoureiro em 5 de 6 sementes: as respostas custam, e o aviso é o jogo funcionando.
-- Pedágios e tarifas quase somem depois do 3º ano quando o porto vai em penhor; isso é a medida do aperto, não um bug.
-- Esta branch inclui o PR #59 (fome do 2º ano), que ainda não estava na `main`.
+- A cerimônia reaproveita a arte que já existia (leito, trono, biblioteca). Uma cena nova (cortejo pelas ruas, cripta) ficaria melhor.
+- Pedidos de audiência abertos antes da sucessão continuam com o texto antigo ("Servi a dois reis. Este não me ouve").
+- A carta do escrivão do mês da sucessão diz "o que suas escolhas fizeram", mesmo quando foi quem saiu.
+- Numa partida largada, as lembranças da corte são quase todas "Você não recebeu ninguém e deixou X de fora". São verdade, mas ficam repetitivas (ligado à P19).

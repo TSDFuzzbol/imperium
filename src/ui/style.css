@@ -756,3 +756,36 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 @media (prefers-reduced-motion: reduce) { .cf-reage { animation: none; } }
 .filho-row { grid-template-columns: 1fr auto; }
 .filho-row .jeito { grid-column: 1 / -1; color: var(--dim); font-size: .85rem; line-height: 1.4; margin-top: -4px; }
+
+/* ---------- a despedida do soberano e o livro dos reinados (PROPOSTA, 08/12/2026) ---------- */
+.sheet.desp { top: 0; height: 100%; max-height: 100%; border-radius: 0; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+.sheet.desp::before { display: none; }
+.desp-pontos { display: flex; gap: 6px; margin: -4px 0 0; }
+.desp-pontos i { width: 18px; height: 6px; background: var(--line); box-shadow: 0 2px 0 var(--sombra); }
+.desp-pontos i.lido { background: var(--gold-d); }
+.desp-pontos i.on { background: var(--gold); }
+.desp-quem { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.desp-vozes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.desp-voz { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 10px; background: var(--bg2); border-left: 3px solid var(--line); animation: cf-entra .25s steps(3, jump-none) backwards; }
+.desp-voz:nth-child(2) { animation-delay: .15s; } .desp-voz:nth-child(3) { animation-delay: .3s; } .desp-voz:nth-child(4) { animation-delay: .45s; }
+.desp-voz.boa { border-left-color: var(--verd); }
+.desp-voz.ma { border-left-color: var(--wine); }
+.desp-voz .quote { margin: 4px 0 6px; }
+.desp-nome { margin: 0; font-weight: 700; color: var(--gold); }
+.desp-marcos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.desp-marcos li { display: grid; grid-template-columns: 1fr; padding: 8px 10px; border-left: 3px solid var(--gold-d); background: var(--bg2); }
+.desp-marcos small { color: var(--dim); }
+.desp-prov { display: grid; place-items: center; width: 28px; height: 28px; background: var(--gold-d); color: var(--ink); font-family: var(--f-disp); box-shadow: 0 2px 0 var(--sombra); }
+.desp-nome-grande { text-align: center; padding: 6px 0 2px; }
+.desp-nome-grande h3 { margin: 4px 0 0; font-family: var(--f-disp); font-size: 1.7rem; line-height: 1.2; color: var(--ink); }
+.desp-nome-grande h3 em { font-style: normal; color: var(--gold); font-size: 2rem; animation: cf-entra .5s steps(4, jump-none) .2s backwards; display: inline-block; }
+.desp-feitos { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0; }
+.desp-feitos span { padding: 4px 10px; border: 2px solid var(--gold-d); color: var(--gold); font-size: .9rem; }
+.desp-acts { margin-top: auto; padding-top: 4px; }
+.desp-acts .pri { background: var(--gold); color: #1b1008; font-weight: 700; border-color: var(--gold); }
+.livro-l { width: 100%; text-align: left; grid-template-columns: 1fr auto; min-height: 44px; color: inherit; background: none; border-left: 0; border-right: 0; border-top: 0; }
+.livro-l span { color: var(--ink); text-decoration: underline; text-decoration-color: var(--gold-d); }
+.livro .rows { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .desp-voz, .desp-nome-grande h3 em { animation: none; } }
+.cena-in .cena-l.pano { position: absolute; display: block; background: #0d1729; }
+.desp .cena-box { height: min(44vh, 400px); }

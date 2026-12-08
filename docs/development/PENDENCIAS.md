@@ -128,3 +128,11 @@ O Tales aprovou ("pode fazer todas") a escolha do casamento mexer com as casas e
 - Os 6 preceptores e o que cada um ensina; o padrinho e o noivado lembrados por muito tempo (some 3% por mês).
 - Mudança de comportamento: `tests/herdeiro.test.ts` (pergunta do herdeiro) passou a marcar os marcos da idade como já vividos, porque aos 8 anos o marco "diante da corte" abre antes da pergunta.
 - Pergunta aberta: o herdeiro prometido deveria casar de verdade aos 18 (e o casamento dele mexer com as casas de novo)?
+
+## A despedida do soberano (08/12/2026, ideia CONFIRMADA; detalhes PROPOSTA)
+O Tales aprovou ("pode fazer todas") o fim do reinado que conta como o soberano será lembrado. Entrou a cerimônia em cinco páginas e o Livro dos reinados (ver `docs/systems/legado.md`). Inventado por Claude e esperando o ok:
+- As falas de despedida de cada pessoa do elenco (`src/data/despedidas.ts`) e as vozes do povo.
+- A confirmação de abdicar não mostra mais o título, e o Quarto passou a dizer o título como boato dos corredores (pela regra da imersão, ADR-0017).
+- A corte vira a página: cada pessoa guarda 30% do que sentia pelo soberano anterior e se apresenta de novo a quem herda. Antes, guardava tudo, com as lembranças em "você" erradas.
+- Três variantes por título, para que dois reinados não tenham o mesmo nome.
+- Pergunta aberta: a cerimônia usa a arte que já existia (o leito de Teodoro, o salão do trono e a biblioteca). Uma cena nova, como o cortejo pelas ruas de Valtheris ou a cripta dos reis, pode entrar se o Tales quiser.
