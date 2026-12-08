@@ -101,6 +101,12 @@ O Tales pediu: "tenho que ter controle total sobre o castelo, quem está no cons
 - Mudança de comportamento: quem fala no "Conselho discute" agora sai dos cargos (até três vozes por assunto). No começo são os mesmos três de antes, então nada muda até o jogador trocar alguém. Teste mudado com motivo: `tests/conselho.test.ts` usa `estimaDe` (aceita qualquer pessoa) no lugar de `disposition` (só o elenco), porque um conselheiro agora pode ser forasteiro ou gente nova.
 - Pergunta aberta: o "que a corte diz" de cada candidato é sempre verdade. Dá para fazer a corte errar às vezes (informação imperfeita).
 
+## Viver o reino de dentro (08/12/2026, ideia CONFIRMADA; detalhes PROPOSTA)
+O Tales aprovou ("pode fazer todas") o disfarce e a viagem em cenas próprias e o herdeiro que aprende vendo. Inventado por Claude e esperando o ok (ver `docs/systems/cenas-de-fora.md` e `docs/systems/herdeiro.md`):
+- Os 24 textos de cena e o que cada escolha muda (memórias, coroas, risco de ser reconhecido).
+- O reconhecimento passou para o fim da noite (antes era na hora de sair). A chance mostrada na lista de lugares continua.
+- Os quatro eixos do jeito dos filhos, os três temperamentos, os pesos e o esquecimento de 3% por mês.
+- O herdeiro de 6 a 15 anos vai sempre junto na viagem. Pergunta aberta: o jogador deveria escolher levar ou não?
 ## Quem cumpre as ordens (08/12/2026, direção CONFIRMADA; detalhes PROPOSTA)
 O Tales aprovou "quem ocupa o cargo age por você" ("pode fazer todas"). Entrou: cada ordem é levada por quem ocupa o cargo do assunto e pode sair do trilho (ver `docs/systems/execucao.md`). Inventado por Claude e esperando o ok:
 - A índole escondida de cada pessoa do elenco: Otaviano e Lisandro têm mão leve; o Duque Vhalmar é duro; Teseu, a Madre e a Dama Vaelmont puxam para os seus; o Pardal e o Bento são lentos; os outros são retos.

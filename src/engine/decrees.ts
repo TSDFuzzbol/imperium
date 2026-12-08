@@ -7,6 +7,7 @@ import type { Command, Decree, Dispatch, HouseId, Order, ProvId, World } from '.
 import { groupName } from './systems/politics';
 import { fmt } from './systems/economy';
 import { runCheck } from './skills';
+import { exemploDoDecreto } from './systems/herdeiro';
 import { DEFAULT_MEM, GESTURES, SECRET_OTAVIANO, knows, lembrar, onAnswer } from './systems/elenco';
 import { canReceive, fillWeek, receive } from './systems/triagem';
 import { ACOES, agir } from './systems/agenda';
@@ -127,7 +128,7 @@ export function issue(w: World, cmd: Omit<Command, 'day'>): string | null {
   delete w.reacao; delete w.resposta; // a reação mostrada é sempre a desta ação
   const r = issueInner(w, cmd);
   if (!r && cardDisp) receive(w, cardDisp);
-  if (r) delete w.resposta; else fecharReacao(w);
+  if (r) delete w.resposta; else { fecharReacao(w); exemploDoDecreto(w, d, cardDisp); }
   return r;
 }
 

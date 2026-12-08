@@ -15,6 +15,8 @@ import { conselhoMensal } from './systems/conselho';
 import { cargosMensal } from './systems/cargos';
 import { treasury } from './systems/treasury';
 import { viagemDiaria } from './systems/agenda';
+import { abrirPergunta, cenasDiarias } from './systems/cenas';
+import { jeitoMensal } from './systems/herdeiro';
 import { familiaDiaria, familiaMensal } from './systems/familia';
 import { tramaDiaria, tramaMensal } from './systems/tramas';
 import { legadoMensal } from './systems/legado';
@@ -96,8 +98,9 @@ export function stepDay(w: World): boolean {
   viagemDiaria(w);
   familiaDiaria(w);
   tramaDiaria(w);
+  cenasDiarias(w);
   let cycled = false;
-  if (isMonthEnd(w.day)) { monthly(w); cycled = true; fillWeek(w); }
+  if (isMonthEnd(w.day)) { monthly(w); jeitoMensal(w); abrirPergunta(w); cycled = true; fillWeek(w); }
   w.day += 1;
   return cycled;
 }
