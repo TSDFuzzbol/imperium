@@ -1,4 +1,4 @@
-# ADR-0019: A despedida do soberano mora no reinado que acabou
+# ADR-0021: A despedida do soberano mora no reinado que acabou
 
 - **Data:** 08/12/2026
 - **Estado:** PROPOSTA (a ideia de um fim que conta como o soberano será lembrado foi CONFIRMADA pelo Tales em 08/12/2026)
