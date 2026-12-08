@@ -1,29 +1,32 @@
 # Relatório da última sessão
 
-**08/12/2026 · Thread "Viver o reino de dentro"** · branch `claude/project-thread-a53p8a`
+**08/12/2026 · Thread "Consertar a fome do 2º ano"** · branch `claude/project-thread-t28gnk`
 
 ## Pedido do Tales
-"pode fazer todas", respondendo à lista de ideias do coordenador. Esta thread fez a ideia 5: sair disfarçado e viajar pelas províncias em cenas próprias, e um herdeiro com personalidade que se forma com o que vê o rei fazer. Regras de sempre: imersão (nada de prever no botão), pixel art isométrica.
+"sim" ao item 1 da lista do coordenador: consertar a fome do 2º ano. Quase o reino inteiro se revoltava de fome no 2º ano, mesmo respondendo às crises (P17, achado no aperto do cofre). A revolta deve vir só do que o rei fez ou deixou de fazer, com sinais antes, sem previsão nas opções, com punição dosada e saída.
 
-## O que já existia
-Disfarce (PR #31) e viagem (PR #34) como ações da agenda que devolviam um parágrafo; filhos com tardes e ensino de habilidade (PR #36); herdeiro e sucessão (PR #38).
+## O que estava errado (medido em 6 sementes)
+- Num ano normal o reino colhia menos do que comia (perdas nos celeiros e anos ruins mais fundos que os bons). Uma colheita de 80% esvaziava o grão de todas as províncias em julho do ano seguinte.
+- A revolta só olhava o humor, e a fome levava o humor a -100 em dois meses. Revolta corta 40% da colheita: a fome do ano seguinte vinha da própria revolta.
+- O luto pelos mortos de fome somava sem teto.
+- Pior mês somado nas 6 sementes: 26 províncias em revolta parado, 27 respondendo a toda crise.
 
-## O que foi feito (ideia CONFIRMADA; textos, regras e números PROPOSTA)
-- **Cenas de fora** (`docs/systems/cenas-de-fora.md`, ADR-0018): uma folha com o lugar desenhado, a situação e duas a quatro coisas para fazer. A reação aparece embaixo, e "Continuar" leva à próxima batida.
-- **A noite disfarçada:** chegar (balcão, canto escuro ou o ofício antigo), ouvir (a verdade, e mais uma para quem ouve bem: trama, tropas do rival ou cofre) e um acontecimento do lugar (10 ao todo: o cobrador, a canção, o sal sem pedágio, os dados viciados, as botas do recruta, o veterano de Teodoro, a colher de prata, o copeiro estranho, as sobras, a fofoca das criadas). Cada escolha muda a chance de ser reconhecido, que só se decide no fim. Reconhecido, a saída é dentro da cena.
-- **A viagem:** a estrada na partida (ponte caída, salteadores, petição de um menino, romaria), o banquete da casa no 4º dia e a praça no 9º (gente do elenco daquela província, fome, ferreiro revoltado ou festa, conforme o estado real da província). O tempo para quando a cena abre.
-- **5 cenários novos** em pixel art isométrica, mesma paleta dos cômodos: taverna, cantina do quartel, cozinhas, estrada (a carroça leva o brasão do jogador) e salão dos senhores (`assets/cenas/`, `tools/arte/cenas-fora.py`). Gerados no Figma e reduzidos como os cômodos.
-- **O jeito dos filhos** (`docs/systems/herdeiro.md`): quatro eixos (mão dura ou branda, perto do povo ou da nobreza, franco ou astuto, ousado ou cauteloso). A criança copia o que vê a partir dos 4 anos: ações da agenda, decretos, respostas na sala do trono, brinde ou boato do disfarce, e de perto o que acontece na viagem (o herdeiro de 6 a 15 anos vai junto). Quem passa mais tardes com ela é copiado com mais força; a criança "do contra", esquecida, faz o contrário. No Quarto aparece em palavras; a ama conta na Crônica; o herdeiro pergunta "por quê?" e a resposta muda o jeito; quando herda, a corte reage ao jeito e uma habilidade sobe.
+## O que foi feito (pedido CONFIRMADO; números e textos PROPOSTA)
+- `docs/systems/fome.md`, ADR-0019.
+- Colheita 15% maior em todo o reino (`RENDIMENTO` em `economy.ts`).
+- O humor guarda a parte que vem da miséria (`Province.miseria`). Fome leva a motins; para virar revolta, a conta do rei (o humor sem a miséria) precisa estar em -45 ou menos, a não ser que a coroa tenha largado a crise de fome ou desordem da província por 60 dias (`abandono()` em `crises.ts`). Saída: quando a coroa volta a agir, a revolta esfria para motins.
+- O Fio da ordem da província diz se a fome está pesando contra o rei ou não, e a Crônica da revolta por abandono diz "o rei os deixou sozinhos".
+- Luto com teto de -25.
+- O primeiro sinal: quando o grão passa de 1,6 coroa a saca antes da colheita e ainda ninguém passa fome, quem fala pela fome da província vem dizer que "não chega até a colheita". Uma por vez, opções sem previsão.
+- Ferramentas de medição: `tools/medir-fome.ts` (parado, crises, atento; `detalhe` mostra a causa de cada revolta), `tools/balanco-grao.ts` (grão do reino mês a mês), `tools/por-que-humor.ts` (de que é feito o humor de cada província).
 
 ## O que foi testado
-- `npm run typecheck`, `npm test` (263 testes passam; 17 novos em `tests/cenas.test.ts` e `tests/herdeiro.test.ts`), `npm run build`.
-- `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros; `node tools/shot-cenas.cjs` (novo) joga uma noite na taverna e uma viagem na tela 390×844.
-- Uma rodada de 25 sementes × 2 anos com disfarce e viagem toda semana e escolhas aleatórias: as 24 batidas apareceram, nenhum erro.
-- Testes mudados com motivo: `tests/disfarce.test.ts` e `tests/conversas.test.ts` agora jogam a noite (`tests/fixtures/cenas.ts`), porque o reconhecimento e o freguês só acontecem no fim da cena.
+- `npm run typecheck`, `npm test` (271 passam, 8 novos em `tests/fome.test.ts`), `npm run build`.
+- `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros.
+- Depois: pior mês somado 10 parado, 8 respondendo a cada etapa, 7 respondendo a cada 60 dias. As revoltas que sobram são de uma província, curtas, e vêm de agitadores, sermões, casas nobres, saques do rival e repressão.
+- Teste mudado com motivo: `tests/filhos.test.ts` agora põe 5.000 coroas no cofre antes de pagar o médico do parto, porque o cofre daquela semente mudou com a colheita maior e o teste é sobre o preço do parto, não sobre o cofre.
 
 ## O que ainda não está bom
-- O banquete mostra um rei de coroa na cabeceira mesmo quando quem governa é rainha.
-- As árvores e a grama da estrada ficaram marrons (a paleta comum só tem dois verdes).
-- Quem faz disfarce e viagem o tempo todo deixa o herdeiro no máximo de "perto do povo" e "ousado" em uns dois anos.
-- O monte de acontecimentos é pequeno (3 a 4 por lugar); depois de alguns meses começa a repetir.
-- Visitas curtas, a praça e as conversas a sós ainda não viraram cena.
+- O cartão do pão caro não foi visto na tela (não há atalho para chegar a ele no build); usa o mesmo desenho dos outros cartões.
+- O celeiro real (6 mil sacas) e a importação (10 mil) são pequenos perto do que o reino come (230 mil por mês). Contra fome grande, responder vale mais pelo gesto do que pelo grão.
+- Agitadores e sermões ainda levam Valtheris e Altamar a revoltas curtas no 2º ano de quem não cuida da Ordem e das casas.

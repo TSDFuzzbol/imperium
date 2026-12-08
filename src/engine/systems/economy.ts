@@ -30,6 +30,13 @@ export function selfShare(id: ProvId) {
 }
 
 export const TOOLS_PER_PEASANT = 0.0018;
+/**
+ * Quanto o campo rende a mais do que o grainYield de cada província. Com 1,0 o reino colhia, num ano
+ * normal, menos do que comia (perdas nos celeiros e anos ruins mais fundos que os bons), e a fome do
+ * segundo ano vinha da conta, não do rei. Com 1,15 um ano normal sobra um pouco e só um ano ruim aperta.
+ * PROPOSTA (docs/systems/fome.md, 08/12/2026).
+ */
+export const RENDIMENTO = 1.15;
 export const UNREST_PROD: Record<Province['unrest'], number> = { calma: 1, tensa: 0.97, motins: 0.85, revolta: 0.6 };
 
 export function newCycle(w: World): Cycle {
@@ -103,7 +110,7 @@ export function production(w: World, c: Cycle) {
     if (hShare > 0) {
       if (c.month === 8) p.lastHarvestFactor = harvestFactor(p);
       const hf = p.lastHarvestFactor;
-      const q = C * (d.sectors.agri ?? 0) * d.grainYield * hShare * hf * mult;
+      const q = C * (d.sectors.agri ?? 0) * d.grainYield * RENDIMENTO * hShare * hf * mult;
       out.grao += q;
       const rainRefs: FactFactor[] = GROW_MONTHS.map((m, i) => ({
         label: `Chuva em ${['', '', '', 'março', 'abril', 'maio', 'junho', 'julho'][m]}`,
@@ -129,9 +136,9 @@ export function production(w: World, c: Cycle) {
     // valor e repartição
     // A renda rural é distribuída ao longo do ano (o camponês vive do que guardou da colheita):
     // valor da colheita anual / 12 + o que os outros setores produzem no mês. PROPOSTA.
-    const yearGrain = C * (d.sectors.agri ?? 0) * d.grainYield * p.lastHarvestFactor * mult;
+    const yearGrain = C * (d.sectors.agri ?? 0) * d.grainYield * RENDIMENTO * p.lastHarvestFactor * mult;
     const ruralValue = (yearGrain / 12) * p.price.grao
-      + sum((['grao', 'sal', 'la', 'ferro', 'madeira'] as GoodId[]).map((g) => (out[g] - (g === 'grao' ? (hShare > 0 ? C * (d.sectors.agri ?? 0) * d.grainYield * hShare * p.lastHarvestFactor * mult : 0) : 0)) * p.price[g]));
+      + sum((['grao', 'sal', 'la', 'ferro', 'madeira'] as GoodId[]).map((g) => (out[g] - (g === 'grao' ? (hShare > 0 ? C * (d.sectors.agri ?? 0) * d.grainYield * RENDIMENTO * hShare * p.lastHarvestFactor * mult : 0) : 0)) * p.price[g]));
     const craftValue = Math.max(0, tecido * p.price.tecido - laCost);
     // ferramentas: o campo consome ferro como insumo, pago com o valor da produção. PROPOSTA.
     const toolsNeed = C * TOOLS_PER_PEASANT;
@@ -438,7 +445,7 @@ export function prices(w: World, c: Cycle) {
       const T = g === 'grao' ? monthsToHarvest(c.month) + 0.8 : 2;
       // os mercadores contam com a parte da colheita que ainda vai entrar
       const pending = g === 'grao' && (c.month === 8 || c.month === 9)
-        ? p.strata.camponeses.pop * (PROV_DATA[id].sectors.agri ?? 0) * PROV_DATA[id].grainYield * p.lastHarvestFactor * (c.month === 8 ? 0.6 : 0.1)
+        ? p.strata.camponeses.pop * (PROV_DATA[id].sectors.agri ?? 0) * PROV_DATA[id].grainYield * RENDIMENTO * p.lastHarvestFactor * (c.month === 8 ? 0.6 : 0.1)
         : 0;
       const cover = (p.stock[g] + pending) / Math.max(1, p.demandAvg[g]);
       const target = GOOD_DATA[g].base * clamp(Math.pow(T / Math.max(0.05, cover), 0.65), 0.35, 6);

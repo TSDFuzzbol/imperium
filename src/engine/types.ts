@@ -41,6 +41,7 @@ export interface Grievance {
   decay: number; // fração que se perde por mês
   strata: StratumId[];
   fact?: string;
+  natural?: boolean; // dor que vem da natureza (mortos de fome), não de uma escolha da coroa
 }
 
 export type UnrestLevel = 'calma' | 'tensa' | 'motins' | 'revolta';
@@ -73,6 +74,7 @@ export interface Province {
   tradeOut: Record<GoodId, number>;
   relief: number; // grão distribuído pela Coroa, ainda por consumir
   requisition: number; // grão tomado por soldados sem soldo no último ciclo
+  miseria?: number; // parte do humor do povo que vem da fome, do preço do pão e da falta de bens (≤ 0, com a mesma inércia do humor); ver docs/systems/fome.md
 }
 
 export interface FactFactor {

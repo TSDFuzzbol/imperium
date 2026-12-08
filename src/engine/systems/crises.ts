@@ -24,6 +24,11 @@ const DESCASO_POVO = -4;
 const AJUDA = 6; // quem fala pela crise, quando ela acaba e a coroa agiu
 const AJUDA_POVO = 5;
 const LEMBRA_FIM = 60; // dias que uma crise encerrada continua na tela
+// Quando a coroa "abandonou" uma província (docs/systems/fome.md): crise de fome ou desordem aberta há
+// pelo menos ABANDONO_ABERTA dias e nenhuma ação da coroa para ela nos últimos ABANDONO_DIAS dias.
+// Só então a fome e o pão caro pesam contra o rei na hora da revolta.
+const ABANDONO_DIAS = 60;
+const ABANDONO_ABERTA = 45;
 // Para não afogar o Salão (Tales, 30/11/2026: quem não faz nada acumulava 5 ou 6 no segundo ano):
 // a primeira etapa só vira crise se durar dois meses seguidos, e motins numa província que já tem
 // crise de fome entram nela (a fome é a causa), em vez de abrir outra.
@@ -100,6 +105,12 @@ function conta(d: Decree, c: Crise): boolean {
   }
 }
 const acoesDesde = (w: World, c: Crise, dia: number) => w.log.filter((x) => x.day >= dia && conta(x.decree, c)).length;
+
+/** A crise de fome ou desordem desta província que a coroa deixou sem resposta, se houver. */
+export function abandono(w: World, p: ProvId): Crise | undefined {
+  return (w.crises ?? []).find((c) => c.prov === p && c.fim === undefined && c.tipo !== 'guarnicao'
+    && w.day - c.desde >= ABANDONO_ABERTA && acoesDesde(w, c, w.day - ABANDONO_DIAS) === 0);
+}
 
 function fala(w: World, c: Crise, n: number) {
   const xs = CRISE_FALA[c.tipo][c.etapa];
