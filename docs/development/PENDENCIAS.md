@@ -109,3 +109,10 @@ O Tales aprovou ("pode fazer todas") o disfarce e a viagem em cenas próprias e 
 - O reconhecimento passou para o fim da noite (antes era na hora de sair). A chance mostrada na lista de lugares continua.
 - Os quatro eixos do jeito dos filhos, os três temperamentos, os pesos e o esquecimento de 3% por mês.
 - Respondida (Tales, 08/12/2026, "escolher"): o jogador escolhe se o herdeiro de 6 a 15 anos vai junto na viagem.
+
+## Quem cumpre as ordens (08/12/2026, direção CONFIRMADA; detalhes PROPOSTA)
+O Tales aprovou "quem ocupa o cargo age por você" ("pode fazer todas"). Entrou: cada ordem é levada por quem ocupa o cargo do assunto e pode sair do trilho (ver `docs/systems/execucao.md`). Inventado por Claude e esperando o ok:
+- A índole escondida de cada pessoa do elenco: Otaviano e Lisandro têm mão leve; o Duque Vhalmar é duro; Teseu, a Madre e a Dama Vaelmont puxam para os seus; o Pardal e o Bento são lentos; os outros são retos.
+- As chances (5%, 12% ou 30% de sair do trilho, pelo jeito), o desvio de um quinto, o atraso de 5 a 14 dias, engavetar só com mágoa funda (e o gasto volta).
+- Mudança de comportamento: com o marechal e o intendente vagos no começo, uma em cada quatro ordens de tropas e de grão atrasa; Otaviano desvia em cerca de 1 de cada 4 soldos. Se o Tales achar demais para o começo, é calibração.
+- Pergunta aberta: dar ao rei como acusar ou prender quem desviou, quando o mestre dos segredos acha o rastro.

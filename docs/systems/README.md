@@ -23,6 +23,7 @@ Antes de implementar ou mudar um sistema, a spec dele precisa ter as 10 partes p
 | Dilemas de verdade (o outro lado, prévia, cobrança, teto da gratidão) | [dilemas.md](dilemas.md) | PROPOSTA (pedido do Tales, 03/12/2026) | IMPLEMENTADO, TESTADO |
 | Carta do escrivão e mapa que lembra | [carta.md](carta.md) | PROPOSTA (pedido do Tales, 03/12/2026) | IMPLEMENTADO, TESTADO |
 | Disputas e a palavra do rei (pedidos que se excluem, promessas, crise da palavra) | [disputas.md](disputas.md) | PROPOSTA (pedido do Tales, 03/12/2026) | IMPLEMENTADO, TESTADO |
+| Quem cumpre as ordens (cumprir, atrasar, desviar, exagerar, engavetar) | [execucao.md](execucao.md) | direção CONFIRMADA (Memória Mestra 5.3), peças PROPOSTA | IMPLEMENTADO, TESTADO |
 | Personagens e agentes | [personagens.md](personagens.md) | PENDENTE | Não existe |
 | Sistemas futuros (dinastia, diplomacia, guerra, religião, IA) | [futuros.md](futuros.md) | PENDENTE | Não existe |
 
