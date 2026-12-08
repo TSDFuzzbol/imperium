@@ -63,7 +63,12 @@ test('quem trata bem colhe mais favores; quem deixa esperar colhe mais troco', (
     for (const xs of [bom, mau]) assert.ok(xs.length >= 8 && xs.length <= 40, `semente ${seed}: ${xs.length} ecos no ano`);
   }
   assert.ok(bomF > bomT * 3, `generoso teve ${bomF} favores e ${bomT} trocos`);
-  assert.ok(mauT > mauF * 3, `sovina teve ${mauT} trocos e ${mauF} favores`);
+  // desde 08/12/2026 nenhum caso volta, então o sovina recusa menos gente e colhe menos troco. Medido depois da main de
+  // 08/12 (PR #61): generoso 44 favores e 0 trocos; sovina 10 favores e 20 trocos. Os 10 favores do sovina vêm de
+  // acontecimentos cuja última opção é generosa (deixar os mineiros lavrarem, manter o baldio aberto) e de conselhos
+  // seguidos, não de deixar gente esperando. A regra continua: o sovina colhe o dobro de troco e bem menos favor.
+  assert.ok(mauT >= mauF * 2, `sovina teve ${mauT} trocos e ${mauF} favores`);
+  assert.ok(bomF > mauF * 3, `generoso teve ${bomF} favores e o sovina ${mauF}`);
 });
 
 test('gente do elenco com estima alta age sozinha: o favor vem com o nome dela e a lembrança que pesou', () => {

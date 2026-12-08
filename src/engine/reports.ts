@@ -23,7 +23,8 @@ import { ecosDispatches } from './systems/ecos';
 import { cobrancasDispatches } from './systems/dilemas';
 import { disputasDispatches, juramentoDispatch } from './systems/disputas';
 import { forasteirosDispatches } from './systems/forasteiros';
-import { peticaoSpecs } from './systems/peticoes';
+import { casoPeticao, peticaoDoCartao, peticaoSpecs } from './systems/peticoes';
+import { PETICOES } from '../data/peticoes';
 import { RIVAL_PRECOS, rivalOf, stageOf, tributoPreco } from './systems/karsk';
 import { AMBICOES, AMBICAO_IDS } from './systems/ambicoes';
 import { aconselhar } from './systems/conselho';
@@ -91,6 +92,23 @@ function grantedRest(topic: string) {
 function periodo(topic: string) {
   return PEDIDOS.find((x) => `pedido:${x.id}` === topic)?.again ?? 0;
 }
+// ---------- caso visto não volta (Tales, 08/12/2026: "acho q nao deveria voltar nunca, nao faz sentido ficar voltando") ----------
+// Pedidos pessoais (cada texto uma vez), os pedidos da rede do castelo e o que o reino pede (pão caro, casa ofendida...).
+// O que o reino pede só volta quando a situação acabou e começou de novo: aí é outro caso.
+// Petições e acontecimentos seguem a mesma regra na hora do sorteio (src/engine/systems/peticoes.ts e eventos.ts).
+// Fora da regra, de propósito: avisos de estado com números (soldo, colheita, tarifa, Liga, Karsk, rival, cofre, crises).
+const REDE = ['brasia', 'pardal', 'rosalva', 'vhalmar', 'ysolene'];
+function casoDe(topic: string, d: Pick<Dispatch, 'title'>): string | null {
+  const fam = topic.split(':')[0];
+  if (fam === 'pedido') return `${topic}|${d.title}`;
+  if (fam === 'mundo' || REDE.includes(topic)) return topic;
+  return null;
+}
+/** A situação do reino acabou: o caso dela pode voltar se ela começar de novo. */
+function esquecerCasosDoMundo(w: World, agora: Set<string>) {
+  for (const k of Object.keys(w.casos ?? {})) if (k.startsWith('mundo:') && !agora.has(k) && !hasOpen(w, k)) delete w.casos![k];
+}
+
 export function topicResting(w: World, topic: string) {
   return (w.topicRest?.[topic] ?? -1) > w.day;
 }
@@ -110,6 +128,8 @@ export function makeDispatches(w: World) {
   restTopics(w);
   const add = (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => {
     if (hasOpen(w, topic) || topicResting(w, topic)) return;
+    const caso = casoDe(topic, d);
+    if (caso && w.casos?.[caso] !== undefined) return; // caso visto não volta
     if (d.person && gone(w, d.person)) {
       // quem foi embora não pede mais nada pessoal; o assunto do reino continua, trazido por outra pessoa sem nome
       if (topic.startsWith('pedido:') || topic === d.person || topic.startsWith(`${d.person}:`)) return;
@@ -133,6 +153,7 @@ export function makeDispatches(w: World) {
     const cs = aconselhar(w, disp, disp.options.map((o) => cost(w, o.decree)));
     if (cs.length) disp.conselho = cs;
     w.dispatches.push(disp);
+    if (caso) (w.casos ??= {})[caso] = w.day;
     if (d.urgent) w.pauseRequest = d.title;
   };
   const wait = { label: 'Pedir paciência', decree: { verb: 'esperar', dispatch: '' } as const };
@@ -441,6 +462,10 @@ function ambicaoDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' |
 /** Quantos pedidos de pé (sala + antessala) os pedidos pessoais tentam manter (PROPOSTA). */
 const FILL_TO = PER_WEEK + 3;
 /** Petições novas por semana, no máximo (PROPOSTA). */
+/** Quantos casos de petição existem (cada um chega uma vez) e em quantas semanas eles se espalham (PROPOSTA: 3 anos). */
+const TOTAL_PETICOES = PETICOES.reduce((n, p) => n + 1 + (p.mais?.length ?? 0), 0);
+const SEMANAS_DE_PETICAO = 156;
+const PETICOES_FOLGA = 8; // o começo do reinado tem gente esperando
 const PETICOES_POR_SEMANA = 3; // PROPOSTA (era 6: as petições eram 2 de cada 3 audiências e se repetiam, Tales 03/12/2026)
 /** Pedidos pessoais do elenco: entram quando há pouca gente esperando, primeiro quem faz mais tempo que não aparece. */
 function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 'day' | 'expires' | 'answered'>) => void) {
@@ -452,10 +477,13 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
     .sort((a, b) => Number(!!b.mood) - Number(!!a.mood) || last(a.person) - last(b.person) || PEDIDOS.indexOf(a) - PEDIDOS.indexOf(b)); // visita (reação ao que sente) passa na frente
   const addPedido = (p: Pedido) => {
     if (standing() >= FILL_TO || busy.has(p.person)) return;
+    // cada texto vem uma vez só; quem tem outros textos (os favores de quem gosta do rei) volta com algo novo
+    const v = [{ title: p.title, text: p.text }, ...(p.mais ?? [])].find((x) => w.casos?.[`pedido:${p.id}|${x.title}`] === undefined);
+    if (!v) return;
     const n = w.dispatches.length;
     add(`pedido:${p.id}`, {
       who: p.who, person: p.person, face: PEOPLE_DATA[p.person].face, prov: p.prov, group: p.group, urgent: false,
-      title: p.title, text: p.text,
+      title: v.title, text: v.text,
       options: [
         ...p.options.map((o, i) => ({ label: o.label, decree: { verb: 'gesto' as const, dispatch: '', gesture: `pedido:${p.id}:${i}` } })),
         { label: 'Mandar dizer que não pode agora', decree: { verb: 'esperar' as const, dispatch: '' }, mem: { label: p.wait.label, weight: p.wait.weight } },
@@ -465,7 +493,9 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
   };
   // 1) visitas (reação ao que a pessoa sente); 2) o que o mundo pede agora, com os números do momento; 3) pedidos pessoais
   for (const p of order.filter((x) => x.mood)) addPedido(p);
-  for (const { severity: _s, ...spec } of mundoSpecs(w)) {
+  const mundo = mundoSpecs(w);
+  esquecerCasosDoMundo(w, new Set(mundo.map((s) => s.topic!)));
+  for (const { severity: _s, ...spec } of mundo) {
     if (standing() >= FILL_TO) break;
     if (spec.person && busy.has(spec.person)) continue;
     const n = w.dispatches.length;
@@ -475,11 +505,19 @@ function pedidosDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id'
   for (const p of order.filter((x) => !x.mood)) addPedido(p);
   // 4) petições do povo: gente comum enche os lugares que sobram
   let novas = 0;
+  // como nenhum caso volta, as petições são gastas devagar, para durarem o reinado inteiro (PROPOSTA)
+  const gastas = Object.keys(w.casos ?? {}).filter((k) => k.startsWith('peticao:')).length;
+  const podeGastar = PETICOES_FOLGA + Math.floor((w.day / 7) * TOTAL_PETICOES / SEMANAS_DE_PETICAO) - gastas;
   for (const { severity: _s, ...spec } of peticaoSpecs(w)) {
-    if (standing() >= FILL_TO || novas >= PETICOES_POR_SEMANA) break;
+    if (standing() >= FILL_TO || novas >= PETICOES_POR_SEMANA || novas >= podeGastar) break;
     const n = w.dispatches.length;
     add(spec.topic!, spec);
-    if (w.dispatches.length > n) { novas++; (w.peticoesVistas ??= {})[spec.topic!.split(':')[1]] = w.day; }
+    if (w.dispatches.length > n) {
+      novas++;
+      (w.peticoesVistas ??= {})[spec.topic!.split(':')[1]] = w.day;
+      const c = peticaoDoCartao(spec.topic!);
+      if (c) (w.casos ??= {})[casoPeticao(c.p, c.n)] = w.day; // este caso não volta
+    }
   }
 }
 const WEEK_FIRST = 7; // a primeira semana é só da coroação

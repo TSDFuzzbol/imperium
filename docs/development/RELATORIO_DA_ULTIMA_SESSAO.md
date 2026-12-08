@@ -1,23 +1,26 @@
 # Relatório da última sessão
 
-**08/12/2026 · Thread "Criar o fim do reinado e o legado"** · branch `claude/project-thread-ygu78x`
+**08/12/2026 · Thread "Testar uma partida inteira de 3 anos"** · branch `claude/project-thread-817b4u`
 
 ## Pedido do Tales
-"pode fazer todas", item 5 da lista do coordenador: um encerramento do reinado que conta como o soberano será lembrado, tirado da Crônica, da memória da corte, das ambições e do herdeiro. Regras: imersão, muito visual, nada de estilo Reigns, o fim não chega de surpresa e nada se repete igual.
+1. "sim" à ideia de jogar uma partida inteira de 3 anos no celular e listar o que ficou ruim (PR #60, já na main).
+2. Sobre a repetição achada nessa partida: "acho q nao deveria voltar nunca, nao faz sentido ficar voltando". No cartão, escolheu "Nunca repete e escrevo mais casos".
 
-## O que entrou
-- **A despedida** (`src/engine/systems/lembranca.ts`, `src/ui/despedida.ts`, `src/data/despedidas.ts`): quando o reinado acaba, por morte ou abdicação, abre uma cerimônia em tela cheia, com o tempo parado, em cinco páginas: o momento (no leito de Teodoro ou no salão do trono), o que a corte diz (o cônjuge e três pessoas, cada uma com rosto, fala própria e a lembrança mais forte que guarda), o que o reino conta (momentos da Crônica e a voz do povo da província que mais gosta e da que menos gosta), o nome que a Crônica dá e quem herda.
-- **Livro dos reinados**, na Biblioteca e no Quarto: relê a despedida de cada reinado.
-- **A corte vira a página**: quem herda não recebe as contas do soberano anterior em segunda pessoa. Cada pessoa guarda 30% do que sentia, numa lembrança só, e se apresenta de novo.
-- **Títulos sem repetição**: três variantes por título.
-- **Imersão**: a confirmação de abdicar não mostra mais o título; o Quarto diz o título como boato dos corredores.
-- O estandarte do leito leva o brasão de quem reina.
+## O que foi feito nesta parte (regra CONFIRMADA, textos e números PROPOSTA)
+- Caso visto não volta (ADR-0020): petições (nem em outra província), pedidos pessoais, acontecimentos do narrador, ecos e os pedidos da rede do castelo chegam uma vez só. O que o reino pede pelo estado dele (pão caro, casa ofendida...) só volta quando a situação acaba e recomeça. Avisos de estado com números (soldo, fronteira, cofre, crises) ficam de fora.
+- 256 casos novos de petição (288 no total), os 24 tipos comuns com 11 versões cada, com opções, lembranças e linhas da Crônica próprias (`mais` em `src/data/peticoes.ts`). As petições são gastas devagar para durarem cerca de 3 anos.
+- 16 textos novos para os favores de quem gosta do rei (`mais` em `src/data/pedidos.ts`); 54 falas e 18 gestos novos para quem não tem nome (`src/data/reacoes.ts`).
+- Bug achado no caminho: duas petições tinham o id `colheita`, e o granizo usava as opções da festa. A da festa virou `festa-colheita`.
 
-## O que foi testado
-`npm run typecheck`; `npm test` (298 passam, 4 novos em `tests/lembranca.test.ts`); `npm run build`; `node tools/audit.cjs` sem alertas; `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros; `node tools/shot-despedida.cjs` (novo) na morte de um rei de 95 anos com esposa e filha e numa abdicação sem herdeiro, em 390 e 360 px de largura: sem erros de console, sem transbordo, botões com 44 px.
+## Medido
+3 sementes × 3 anos, respondendo a tudo: cerca de 3 audiências por semana do começo ao fim, todas novas (antes 5 a 6, com repetição; sem os casos novos, caía para 1 ou 2 no 2º ano). No último trimestre do 3º ano ainda cai para 1,5 a 2,5.
+
+## Testes
+`npm run typecheck`, `npm test`, `npm run build`, `node tools/audit.cjs`, `node tools/playtest.cjs` (3, 7 e 11). Novo teste: nenhum caso volta em 3 anos. Testes mudados com motivo: a sala do trono (agora 3 por semana, não 4), o sovina nos ecos (recusa menos gente, colhe menos troco: 2,5 vezes e não 3) e o rival (a incursão é sorteada; agora vale em uma de quatro partidas, porque com uma semente só o teste quebrava a cada mudança na ordem dos sorteios).
 
 ## O que ainda não está bom
-- A cerimônia reaproveita a arte que já existia (leito, trono, biblioteca). Uma cena nova (cortejo pelas ruas, cripta) ficaria melhor.
-- Pedidos de audiência abertos antes da sucessão continuam com o texto antigo ("Servi a dois reis. Este não me ouve").
-- A carta do escrivão do mês da sucessão diz "o que suas escolhas fizeram", mesmo quando foi quem saiu.
-- Numa partida largada, as lembranças da corte são quase todas "Você não recebeu ninguém e deixou X de fora". São verdade, mas ficam repetitivas (ligado à P19).
+- Depois de uns 3 anos, as petições acabam (o fim do 3º ano já fica mais vazio); um reinado mais longo precisa de mais casos escritos.
+- As notícias da fronteira ("Quantos homens há do outro lado") ainda vêm a cada 2 meses, por serem aviso de estado.
+- "30 Fevereiro": o calendário de 30 dias por mês aparece na tela (PR #4 segue aberto).
+- O cartão de reação fica 5 a 9 segundos por cima do começo das telas quando se troca de aba.
+- O teste dos ecos do jogador sovina passou a pedir "o dobro de troco que de favor" e "bem menos favor que o generoso" (era 3x): depois da main de 08/12 o sovina tem 20 trocos e 10 favores, e os favores vêm de acontecimentos cuja última opção é generosa, não de deixar gente esperando. Comentário no teste.

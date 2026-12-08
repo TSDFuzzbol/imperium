@@ -33,6 +33,8 @@ export interface Pedido {
   options: PedidoOption[]; // o cartão acrescenta "Mandar dizer que não pode agora"
   /** Dias até voltar depois de atendido (a primeira opção). Sem isto, atendido não volta: o farol consertado fica consertado. */
   again?: number;
+  /** Outros textos para a mesma visita, com as mesmas opções: cada texto vem uma vez só na partida (Tales, 08/12/2026). */
+  mais?: { title: string; text: string }[];
   /** O que a pessoa guarda se ouvir "não pode agora". */
   wait: { label: string; weight: number };
 }
@@ -232,6 +234,10 @@ export const PEDIDOS: Pedido[] = [
       { label: 'Passar a guarnição em revista', mem: { label: 'Você passou os homens dele em revista', weight: 3 }, morale: ['rhovan', 0.06], groups: [['exercito', 'O soberano olhou os soldados nos olhos', 3]] },
       { label: 'Agradecer e mandar que voltem ao forte', mem: { label: 'Você mandou os homens de volta sem desfile', weight: -1 } },
     ],
+    mais: [
+      { title: 'Os recrutas querem ver o rei', text: '"Os rapazes novos nunca viram o rosto de quem paga o soldo. Eu disse que o senhor não é de pedestal. Venha ver a fila, nem que seja da muralha."' },
+      { title: 'A guarnição ganhou a bandeira', text: '"Ganhamos o tiro ao alvo contra os cavaleiros do duque. Os homens querem mostrar ao senhor a bandeira que tomaram. Eu também quero, para ser franco."' },
+    ],
     wait: { label: 'Você deixou o desfile para outro dia', weight: -1 },
   },
   {
@@ -241,6 +247,10 @@ export const PEDIDOS: Pedido[] = [
     options: [
       { label: 'Mandar para o celeiro real', mem: { label: 'Você confiou nela com o grão escondido', weight: 3 }, grain: 2500 },
       { label: 'Vender em Veyra e mandar a prata', gain: 2500, mem: { label: 'Você preferiu a prata ao grão', weight: 1 } },
+    ],
+    mais: [
+      { title: 'Isaura acertou a balança do moinho', text: '"Um moleiro da beira do rio pesava a saca com pedra no fundo. Acertei a balança, e sobrou grão que era da coroa. Mando para o celeiro real ou vendo aqui?"' },
+      { title: 'Isaura errou para menos', text: '"A colheita da encosta veio melhor do que eu escrevi nos livros. Errei para menos, de propósito: intendente que promete muito morre de vergonha. O que sobrou é da coroa. Grão ou prata?"' },
     ],
     wait: { label: 'Você não respondeu sobre o grão escondido', weight: -1 },
   },
@@ -252,6 +262,10 @@ export const PEDIDOS: Pedido[] = [
       { label: 'Aceitar a bolsa (+2.000)', gain: 2000, mem: { label: 'Você aceitou o presente dos armadores', weight: 2 }, groups: [['liga', 'Os armadores compram o rei', -1]] },
       { label: 'Recusar e agradecer', mem: { label: 'Você recusou o presente com elegância', weight: 3 } },
     ],
+    mais: [
+      { title: 'Um capitão pagou a tarifa duas vezes', text: '"Um navio de Aurel pagou a tarifa em dobro e zarpou antes de alguém perceber. Os armadores acham que o dinheiro deve ir para o trono. E querem que o senhor saiba que eles acharam."' },
+      { title: 'A coleta do cais', text: '"Fizemos festa no cais pelo santo dos marinheiros, e sobrou dinheiro da coleta. Os armadores mandam para o trono, com um recado: o porto não esquece quem lembra dele."' },
+    ],
     wait: { label: 'Você deixou o presente na antessala', weight: -1 },
   },
   {
@@ -261,6 +275,10 @@ export const PEDIDOS: Pedido[] = [
     options: [
       { label: 'Aceitar o favor (+3.000)', gain: 3000, mem: { label: 'Você aceitou um favor da Liga', weight: 3 }, groups: [['liga', 'O soberano nos deve um favor', 2]] },
       { label: 'Recusar: a coroa paga o que deve', mem: { label: 'Você recusou o favor dele', weight: -1 }, groups: [['casa:merrow', 'O soberano não se vende aos banqueiros', 1]] },
+    ],
+    mais: [
+      { title: 'O banqueiro rasgou uma letra', text: '"Um sócio da Liga perdeu uma aposta comigo e me pagou com uma letra da coroa. Rasguei a letra, Majestade. Considere um presente. Entre amigos, essas coisas se lembram."' },
+      { title: 'Juros cobrados duas vezes', text: '"Revendo as contas da coroa, a Liga achou juros cobrados duas vezes. Um erro, claro. Posso devolver sem barulho, se o senhor também não fizer barulho."' },
     ],
     wait: { label: 'Você deixou o favor sem resposta', weight: -1 },
   },
@@ -272,6 +290,10 @@ export const PEDIDOS: Pedido[] = [
       { label: 'Aceitar o sermão', mem: { label: 'Você deixou a Ordem pregar por você', weight: 3 }, groups: [['povo:esteren', 'Os padres falam bem do rei', 3], ['igreja', 'A Ordem e o trono andam juntos', 2]] },
       { label: 'Pedir que preguem só pelo reino', mem: { label: 'Você pediu sermão pelo reino, não por você', weight: 1 }, groups: [['povo:esteren', 'O rei não quis sermão para si', 1]] },
     ],
+    mais: [
+      { title: 'Uma missa com o seu nome', text: '"Os padres de Esteren querem rezar uma missa pelo soberano, com o nome dito em voz alta, do púlpito. A Ordem não faz isso por qualquer um, Majestade. Nem por todo rei."' },
+      { title: 'O sermão do padre da aldeia', text: '"Um padre de aldeia escreveu um sermão sobre o soberano que ouve os pobres. Anda de paróquia em paróquia, copiado à mão. Posso mandar que leiam em todas as igrejas de Esteren."' },
+    ],
     wait: { label: 'Você não respondeu sobre o sermão', weight: -1 },
   },
   {
@@ -281,6 +303,10 @@ export const PEDIDOS: Pedido[] = [
     options: [
       { label: 'Pôr no cofre (+1.500)', gain: 1500, mem: { label: 'Você aceitou a sobra sem perguntar de onde veio', weight: 2 } },
       { label: 'Perguntar de que conta era', mem: { label: 'Você quis saber de onde veio a sobra', weight: -3 }, gain: 1500, chron: { title: 'A conta de Teodoro', text: 'O tesoureiro explicou a sobra com uma história comprida. Ninguém entendeu. O dinheiro foi para o cofre do mesmo jeito.' } },
+    ],
+    mais: [
+      { title: 'Moedas esquecidas numa caixa', text: '"Uma caixa velha da guarda tinha moedas de Teodoro esquecidas no fundo. Contei duas vezes: 1.500 coroas. Ponho no cofre?"' },
+      { title: 'Uma dívida antiga foi paga', text: '"Um mercador que devia à coroa desde o tempo de Teodoro apareceu e pagou. Ninguém lembrava da dívida, só eu. São 1.500 coroas. Ponho no cofre?"' },
     ],
     wait: { label: 'Você não respondeu sobre a sobra', weight: -1 },
   },
@@ -292,6 +318,10 @@ export const PEDIDOS: Pedido[] = [
       { label: 'Ouvir o que a feira diz', mem: { label: 'Você ouviu as notícias da feira', weight: 2 }, groups: [['povo:valtheris', 'A cozinheira do rei fala bem dele', 3]] },
       { label: 'Dizer que não quer saber de fofoca', mem: { label: 'Você não quis ouvir a feira', weight: -1 } },
     ],
+    mais: [
+      { title: 'A Tia Brásia ouviu os padeiros', text: '"Os padeiros vieram buscar farinha e ficaram uma hora falando de você. A maioria, bem. Dois, não. Quer saber quem?"' },
+      { title: 'A Tia Brásia foi ao mercado do peixe', text: '"Fui ao mercado do peixe. Lá a língua é mais solta que aqui em cima. Ouvi de tudo sobre você. Quer o bom e o ruim?"' },
+    ],
     wait: { label: 'Você não teve tempo para as notícias dela', weight: -1 },
   },
   {
@@ -301,6 +331,10 @@ export const PEDIDOS: Pedido[] = [
     options: [
       { label: 'Comer o pão na frente dele', mem: { label: 'Você comeu o pão da aldeia na frente dele', weight: 3 }, groups: [['povo:veyra', 'O rei comeu do nosso pão', 3]], grievance: ['veyra', 'O rei aceitou o pão da aldeia', 2] },
       { label: 'Mandar guardar o pão', mem: { label: 'Você mandou guardar o pão da aldeia', weight: -2 } },
+    ],
+    mais: [
+      { title: 'Três Moinhos manda pão de mel', text: '"As mulheres da aldeia fizeram pão com mel, do jeito das festas de casamento, e mandaram para o rei. Disseram que é para dar sorte ao reino. E ao rei, se sobrar."' },
+      { title: 'O pão do trigo novo', text: '"O moleiro de Três Moinhos moeu o primeiro trigo do ano, e a aldeia assou para o rei. Eu trouxe ainda quente, embrulhado na manta da minha mãe."' },
     ],
     wait: { label: 'O pão da aldeia endureceu na antessala', weight: -2 },
   },

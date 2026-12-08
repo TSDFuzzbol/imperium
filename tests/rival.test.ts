@@ -29,15 +29,21 @@ test('save antigo, sem o campo, continua com Karsk', () => {
 });
 
 test('o rival ataca a província de fronteira dele, e a Crônica diz o nome certo', () => {
-  const w = fresh(seedFor('mordane'));
-  assert.ok(w.chronicle.some((c) => c.title.includes('Mordane')), 'a primeira página não apresenta o rival');
-  // fronteira fraca e rival agressivo: a incursão vem
-  const g = w.provinces.dornhelm.garrison;
-  g.soldiers = 300; g.morale = 0.3;
-  w.karsk.aggression = 0.95; w.karsk.troops = 20000;
-  for (let i = 0; i < 400 && !w.factIndex.incursao; i++) stepDay(w);
+  // fronteira fraca e rival agressivo: a incursão vem. Ela é sorteada, então vale em uma de quatro partidas contra Mordane
+  // (com uma semente só, o teste quebrava quando qualquer outro sistema mudava a ordem dos sorteios; 08/12/2026)
+  let w!: World;
+  for (let s = 1, n = 0; s < 500 && n < 4 && !w?.factIndex.incursao; s++) {
+    if (rivalForSeed(s) !== 'mordane') continue;
+    n++;
+    w = fresh(s);
+    assert.ok(w.chronicle.some((c) => c.title.includes('Mordane')), 'a primeira página não apresenta o rival');
+    const g = w.provinces.dornhelm.garrison;
+    g.soldiers = 300; g.morale = 0.3;
+    w.karsk.aggression = 0.95; w.karsk.troops = 20000;
+    for (let i = 0; i < 400 && !w.factIndex.incursao; i++) stepDay(w);
+  }
   const f = w.facts[w.factIndex.incursao];
-  assert.ok(f, 'nenhuma incursão em 400 dias');
+  assert.ok(f, 'nenhuma incursão em 400 dias, em quatro partidas');
   assert.match(f.label, /Mordane/);
   const raid = w.chronicle.find((c) => c.kind === 'guerra' && c.fact === f.id)!;
   assert.equal(raid.prov, 'dornhelm');

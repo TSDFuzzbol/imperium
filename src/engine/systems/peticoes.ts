@@ -14,11 +14,9 @@ import type { Spec } from './mundo';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const POVO_DECAY = 0.1; // quanto a lembrança do povo enfraquece por mês
-const MESMO_CASO = 70; // dias até o mesmo caso voltar, em qualquer província (era 21: o Tales viu tudo se repetir, 03/12/2026)
 const MESMA_FAMILIA = 28; // dias entre dois casos parecidos (duas obras caídas, dois julgamentos de lei dura)
 const TEMA_DE_ACONTECIMENTO = 365; // se o narrador já trouxe esse assunto (ponte, lobos, febre...), a petição igual espera
 const SITUACAO_POR_SEMANA = 2; // casos de situação (pão caro, saque...) que passam na frente por semana
-const SITUACAO_PAUSA = 56; // dias até o mesmo caso de situação voltar (são fortes e cansam se repetem)
 const FOME = 0.05, PRECO_CARO = 1.35, IRADO = -30, FARTO_HUMOR = 15, FARTO_COBERTURA = 6; // limiares das situações
 const SAQUE_PESO = -5; // mágoa de saque ainda viva na província
 
@@ -53,14 +51,37 @@ export function situacoes(w: World, prov: ProvId): Situacao[] {
 
 /** As petições que poderiam chegar nesta semana, na ordem (mais do que cabem: as que descansam ficam de fora).
  *  Primeiro, até 2 casos que só existem por causa da situação de uma província (pão caro, saque...). */
+/** Dias entre dois casos do mesmo tipo (PROPOSTA). */
+const MESMO_TIPO = 70;
+/** A chave do caso n de uma petição (0 é o caso original, 1 em diante são os de `mais`). */
+export const casoPeticao = (p: Peticao, n: number) => `peticao:${p.id}#${n}`;
+/** O primeiro caso desta petição que ainda não chegou nesta partida, ou -1. */
+function proximo(w: World, p: Peticao) {
+  for (let n = 0; n <= (p.mais?.length ?? 0); n++) if (w.casos?.[casoPeticao(p, n)] === undefined) return n;
+  return -1;
+}
+/** O caso n de uma petição: título, texto e o que cada opção diz. */
+function caso(p: Peticao, n: number) {
+  const v = n > 0 ? p.mais![n - 1] : undefined;
+  return { title: v?.title ?? p.title, text: v?.text ?? p.text, ops: p.options.map((o, i) => ({ label: v?.ops[i].label ?? o.label, povoLabel: v?.ops[i].povoLabel ?? o.povoLabel, chron: v ? v.ops[i].chron : o.chron })) };
+}
+/** Qual caso de qual petição é este cartão (o tópico é peticao:id:prov:n). */
+export function peticaoDoCartao(topic: string): { p: Peticao; n: number } | null {
+  const [, id, , n] = topic.split(':');
+  const p = PETICOES.find((x) => x.id === id);
+  return p ? { p, n: Number(n ?? 0) || 0 } : null;
+}
+
 export function peticaoSpecs(w: World): Spec[] {
   const week = Math.floor(w.day / 7);
   const sit = Object.fromEntries(PROVS.map((id) => [id, situacoes(w, id)])) as Record<ProvId, Situacao[]>;
   const vistas = w.peticoesVistas ?? {};
   const historia = w.narrador?.historia ?? [];
   const descansa = (p: Peticao) => {
-    const ultima = vistas[p.id];
-    if (ultima !== undefined && w.day - ultima < (p.quando ? SITUACAO_PAUSA : MESMO_CASO)) return true;
+    // o mesmo caso não volta na partida, nem em outra província (Tales, 08/12/2026: "não faz sentido ficar voltando");
+    // o tipo de caso volta com outro caso (outra história, outras opções), e não colado no anterior
+    if (proximo(w, p) < 0) return true;
+    if (vistas[p.id] !== undefined && w.day - vistas[p.id] < MESMO_TIPO) return true;
     if (p.familia && PETICOES.some((x) => x.id !== p.id && x.familia === p.familia && vistas[x.id] !== undefined && w.day - vistas[x.id] < MESMA_FAMILIA)) return true;
     // a padeira fala de pão caro: não vem colada no cartão do pão caro do mundo
     if (p.quando === 'caro' && w.dispatches.some((d) => d.topic?.startsWith('mundo:pao:') && w.day - d.day < MESMA_FAMILIA)) return true;
@@ -98,14 +119,15 @@ export function peticaoSpecs(w: World): Spec[] {
 }
 
 function spec(w: World, p: Peticao, prov: ProvId, nome: string, extra: string | null): Spec {
-  let text = fill(w, p.text, nome, prov);
+  const n = Math.max(0, proximo(w, p)), c = caso(p, n);
+  let text = fill(w, c.text, nome, prov);
   if (extra) text = text.replace(/"$/, ` ${fill(w, extra, nome, prov)}"`);
   return {
-    severity: 0, topic: `peticao:${p.id}:${prov}`, target: prov, petitioner: nome, female: NOMES_F.has(nome.split(' ')[0]),
+    severity: 0, topic: `peticao:${p.id}:${prov}:${n}`, target: prov, petitioner: nome, female: NOMES_F.has(nome.split(' ')[0]),
     who: p.who, face: p.face, prov, group: `povo:${prov}` as GroupId, urgent: false,
-    title: fill(w, p.title, nome, prov), text,
+    title: fill(w, c.title, nome, prov), text,
     options: [
-      ...p.options.map((o, i) => ({ label: o.label, decree: { verb: 'gesto' as const, dispatch: '', gesture: `peticao:${p.id}:${i}` } })),
+      ...c.ops.map((o, i) => ({ label: fill(w, o.label, nome, prov), decree: { verb: 'gesto' as const, dispatch: '', gesture: `peticao:${p.id}:${i}` } })),
       { label: 'Mandar dizer que não pode agora', decree: { verb: 'esperar' as const, dispatch: '' } },
     ],
   };
@@ -118,16 +140,17 @@ for (const p of PETICOES) p.options.forEach((o, i) => {
     apply: (w, d) => {
       const prov = d.target as ProvId;
       const nome = d.petitioner ?? 'Alguém';
-      const f = fact(w, `peticao:${p.id}:${prov}`, fill(w, p.title, nome, prov), [
-        { label: o.label },
+      const c = caso(p, peticaoDoCartao(d.topic ?? '')?.n ?? 0), oc = c.ops[i];
+      const f = fact(w, `peticao:${p.id}:${prov}`, d.title || fill(w, c.title, nome, prov), [
+        { label: fill(w, oc.label, nome, prov) },
         ...(o.cost ? [{ label: 'Saiu do cofre', amount: -o.cost }] : []),
-        { label: `O povo de ${PROV_DATA[prov].name} lembra: ${o.povoLabel.charAt(0).toLowerCase()}${o.povoLabel.slice(1)}`, amount: o.povo },
+        { label: `O povo de ${PROV_DATA[prov].name} lembra: ${oc.povoLabel.charAt(0).toLowerCase()}${oc.povoLabel.slice(1)}`, amount: o.povo },
       ], { source: 'a sala do trono' });
       if (o.gain) w.treasury.coin += o.gain;
       if (o.grain) w.granary = Math.max(0, w.granary + o.grain);
-      remember(w.provinces[prov].grievances, { id: `peticao:${p.id}`, label: o.povoLabel, weight: o.povo, decay: POVO_DECAY, strata: ['camponeses', 'artesaos'], fact: f });
+      remember(w.provinces[prov].grievances, { id: `peticao:${p.id}`, label: oc.povoLabel, weight: o.povo, decay: POVO_DECAY, strata: ['camponeses', 'artesaos'], fact: f });
       for (const [g, label, weight] of o.groups ?? []) if (w.groups[g]) remember(w.groups[g].memory, { id: `peticao:${p.id}`, label, weight, decay: POVO_DECAY, strata: [], fact: f });
-      if (o.chron) chron(w, { kind: 'reinado', weight: 1, fact: f, prov, title: fill(w, p.title, nome, prov), text: forSovereign(w, fill(w, o.chron, nome, prov)) });
+      if (oc.chron) chron(w, { kind: 'reinado', weight: 1, fact: f, prov, title: d.title || fill(w, c.title, nome, prov), text: forSovereign(w, fill(w, oc.chron, nome, prov)) });
     },
   };
 });

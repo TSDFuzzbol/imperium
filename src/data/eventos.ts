@@ -42,8 +42,8 @@ export interface Evento {
   id: string;
   tom: Tom; // o narrador dosa: depois de um golpe vem calmaria ou coisa boa
   peso: number; // chance relativa de ser escolhido (cada partida embaralha um pouco)
-  unico?: true; // no máximo uma vez por partida
-  pausa?: number; // dias até poder voltar (padrão 240)
+  unico?: true; // no máximo uma vez por partida (desde 08/12/2026 vale para todos; o campo fica como marca)
+  pausa?: number; // sem uso desde 08/12/2026: acontecimento visto não volta
   desde?: number; // dia mínimo da partida
   cadeia?: true; // só chega como continuação de outro
   meses?: number[]; // só nesses meses do ano (1..12)
