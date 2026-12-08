@@ -16,6 +16,7 @@ import { lowerHumor, lowerHunger, totalPop } from './people';
 import { groupName, RUNG_NAMES } from './politics';
 import { AMEACA, rivalOf, stageOf } from './karsk';
 import { WEEK_DAYS } from './triagem';
+import { aoCasar, tardeDeEnsino } from './linhagem';
 import { casarAlvos, corteAlvos, cortejar, escolherNamoro, escolherNome, escolherParteira, filhoAlvos, namoroAlvos, nomeAlvos, partoAlvos, pedirCasamento, tardeComFilho, tardesPerdidas } from './familia';
 import { PRETENDENTES } from '../../data/pretendentes';
 import { desmontarNaConversa, investigarTrama, prender, tramaAberta } from './tramas';
@@ -660,9 +661,9 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
     if (p) a.papo = p;
     return r;
   },
-  casar: (w, _a, alvo) => pedirCasamento(w, alvo as PretId),
+  casar: (w, _a, alvo) => { const r = pedirCasamento(w, alvo as PretId); return w.familia?.conjuge?.id === alvo ? { ...r, text: r.text + aoCasar(w) } : r; },
   namoro: (w, _a, alvo) => escolherNamoro(w, alvo),
-  filho: (w, _a, alvo) => tardeComFilho(w, alvo),
+  filho: (w, _a, alvo) => { const r = tardeComFilho(w, alvo); tardeDeEnsino(w, alvo); return r; },
   prender: (w) => prender(w),
   sucessor: (w, _a, alvo) => escolherSucessor(w, alvo),
   abdicar: (w) => abdicar(w),

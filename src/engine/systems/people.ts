@@ -5,6 +5,7 @@ import { PROVS, STRATA } from '../types';
 import type { FactFactor, Province, ProvId, StratumId, UnrestLevel, World } from '../types';
 import type { Cycle } from './economy';
 import { fmt } from './economy';
+import { abandono, nomeCrise } from './crises';
 
 const LOWER: StratumId[] = ['camponeses', 'artesaos'];
 
@@ -71,13 +72,19 @@ export function demography(w: World, c: Cycle) {
         title: `Morre-se de fome em ${PROV_DATA[id].name}`,
         text: `As paróquias de ${PROV_DATA[id].name} registram cerca de ${fmt(famine)} mortes pela fome neste mês. O grão custa ${p.price.grao.toFixed(2)} coroas a saca.`,
       });
-      remember(p.grievances, { id: 'mortosfome', label: 'Nossos mortos de fome', weight: -Math.min(25, famine / 200), decay: 0.05, strata: LOWER, fact: latest(w, `pop:${id}`) });
+      remember(p.grievances, { id: 'mortosfome', label: 'Nossos mortos de fome', weight: -Math.min(25, famine / 200), decay: 0.05, strata: LOWER, fact: latest(w, `pop:${id}`), natural: true });
+      // o luto pesa, mas não soma sem fim: no máximo o peso de um mês de fome terrível. PROPOSTA (docs/systems/fome.md)
+      const luto = p.grievances.find((g) => g.id === 'mortosfome');
+      if (luto) luto.weight = Math.max(LUTO_MAX, luto.weight);
     }
     if (net < -1500) {
       chron(w, { kind: 'povo', prov: id, weight: 1, fact: latest(w, `pop:${id}`), title: `Famílias deixam ${PROV_DATA[id].name}`, text: `Cerca de ${fmt(-net)} pessoas pegaram a estrada neste mês, atrás de pão mais barato ou de impostos menores.` });
     }
   }
 }
+
+/** Teto do luto pelos mortos de fome no humor. PROPOSTA. */
+const LUTO_MAX = -25;
 
 const BASE_HUMOR: Record<StratumId, number> = { camponeses: 6, artesaos: 6, mercadores: 6, clero: 2, nobreza: 2 };
 
@@ -86,18 +93,26 @@ export function mood(w: World, c: Cycle) {
     const p = w.provinces[id];
     decayMemory(p.grievances);
     const exempt = p.exemptUntilMonth >= c.mi;
+    let misN = 0, misD = 0; // a parte do alvo de humor do povo que vem da natureza e do mercado, não da coroa
     for (const s of STRATA) {
       const st = p.strata[s];
       const parts: FactFactor[] = [];
       const add = (label: string, amount: number, ref?: string) => { if (Math.abs(amount) >= 0.5 || ref) parts.push({ label, amount, ref }); };
+      let mis = 0;
       add('Ânimo de base', BASE_HUMOR[s]);
-      add('Fome', -140 * st.hunger, st.hunger > 0.005 ? latest(w, `fome:${id}:${s === 'camponeses' || s === 'artesaos' ? s : 'camponeses'}`) : undefined);
-      add('Falta de sal, lenha, ferro e roupa', (s === 'camponeses' ? -12 : -22) * st.lack);
+      const fome = -140 * st.hunger, falta = (s === 'camponeses' ? -12 : -22) * st.lack;
+      mis += fome + falta;
+      add('Fome', fome, st.hunger > 0.005 ? latest(w, `fome:${id}:${s === 'camponeses' || s === 'artesaos' ? s : 'camponeses'}`) : undefined);
+      add('Falta de sal, lenha, ferro e roupa', falta);
       if (s !== 'clero' && s !== 'nobreza') {
         if (exempt) add('Isenção de impostos', 8, latest(w, `decreto:isentar:${id}`));
         else add(`Imposto de ${Math.round(p.taxRate * 100)}%`, -250 * Math.max(0, p.taxRate - 0.06), latest(w, `decreto:taxar:${id}`));
       }
-      if (s === 'camponeses' || s === 'artesaos') add('Medo do preço do pão', -Math.min(25, 30 * Math.max(0, p.price.grao / GOOD_DATA.grao.base - 1.2)), latest(w, `preco:${id}:grao`));
+      if (s === 'camponeses' || s === 'artesaos') {
+        const medo = -Math.min(25, 30 * Math.max(0, p.price.grao / GOOD_DATA.grao.base - 1.2));
+        mis += medo;
+        add('Medo do preço do pão', medo, latest(w, `preco:${id}:grao`));
+      }
       if (s === 'mercadores') {
         if (id === 'altamar') add(`Tarifa do porto em ${Math.round(w.port.tariff * 100)}%`, -220 * (w.port.tariff - 0.06), latest(w, 'decreto:tarifa'));
         add(`Pedágios de Merovan em ${Math.round(w.tolls * 100)}%`, -150 * (w.tolls - 0.04) * (id === 'merovan' ? 1 : 0.4), latest(w, 'decreto:pedagio'));
@@ -108,8 +123,9 @@ export function mood(w: World, c: Cycle) {
         add('Atitude da casa local', h.acceptance / 4, latest(w, `grupo:${h.id}`));
       }
       if (s === 'clero') add('Atitude da Ordem da Fé', w.groups.igreja.acceptance / 4, latest(w, 'grupo:igreja'));
-      for (const g of p.grievances) if (g.strata.includes(s)) add(g.label, g.weight, g.fact);
+      for (const g of p.grievances) if (g.strata.includes(s)) { add(g.label, g.weight, g.fact); if (g.natural) mis += g.weight; }
       const target = clamp(sum(parts.map((x) => x.amount ?? 0)), -100, 100);
+      if (LOWER.includes(s)) { misN += Math.max(mis, -100) * st.pop; misD += st.pop; }
       const old = st.humor;
       st.humor = clamp(old + 0.4 * (target - old), -100, 100);
       fact(w, `humor:${id}:${s}`, `Humor: ${STRATUM_NAMES[s].toLowerCase()} de ${PROV_DATA[id].name}`, [
@@ -117,27 +133,46 @@ export function mood(w: World, c: Cycle) {
         ...parts.map((x) => ({ ...x, amount: (x.amount ?? 0) * 0.4 })),
       ], { value: st.humor, unit: 'humor', source: 'conversas nas tavernas e paróquias' });
     }
+    // a miséria muda com a mesma inércia do humor, para poder ser comparada com ele
+    const old = p.miseria ?? 0;
+    p.miseria = Math.min(0, old + 0.4 * (misN / Math.max(1, misD) - old));
   }
 }
 
 const NEXT: Record<UnrestLevel, string> = { calma: 'calma', tensa: 'tensão', motins: 'motins', revolta: 'revolta' };
+
+/**
+ * Fome e pão caro levam a motins (o aviso), mas a revolta é contra o rei: só vem do que a coroa fez
+ * (impostos, repressão, soldados sem soldo, sermões e agitadores que ela deixou crescer) ou deixou de
+ * fazer (uma crise de fome ou desordem sem resposta há dois meses). Enquanto a coroa responde, a miséria
+ * da natureza não entra na conta. PROPOSTA (docs/systems/fome.md).
+ */
+const CULPA_REVOLTA = -45; // o que o povo põe na conta do rei precisa chegar a isto para virar revolta
+const CULPA_SAI = -35; // e a revolta acaba quando a conta do rei melhora acima disto
 
 export function unrest(w: World) {
   for (const id of PROVS) {
     const p = w.provinces[id];
     const H = lowerHumor(p);
     const before = p.unrest;
+    const largada = abandono(w, id);
+    const miseria = Math.max(p.miseria ?? 0, -100);
+    const culpa = largada ? H : Math.min(0, H - miseria); // o humor sem a miséria, quando a coroa não abandonou a província
     if (H < -45) p.unrestMonths += 1; else p.unrestMonths = Math.max(0, p.unrestMonths - 1);
     let lv = p.unrest;
-    if (lv === 'revolta') { if (H > -50) lv = 'motins'; }
-    else if (lv === 'motins') { if (H <= -65 && p.unrestMonths >= 3) lv = 'revolta'; else if (H > -35) lv = 'tensa'; }
+    if (lv === 'revolta') { if (H > -50 || culpa > CULPA_SAI) lv = 'motins'; }
+    else if (lv === 'motins') { if (H <= -65 && p.unrestMonths >= 3 && culpa <= CULPA_REVOLTA) lv = 'revolta'; else if (H > -35) lv = 'tensa'; }
     else if (H <= -45 && p.unrestMonths >= 2) lv = 'motins';
     else lv = H < -20 ? 'tensa' : 'calma';
     p.unrest = lv;
+    const conta: FactFactor[] = miseria < -0.5 ? [largada
+      ? { label: `A coroa abandonou ${PROV_DATA[id].name}: ${nomeCrise(largada).toLowerCase()} sem resposta há dois meses, e a fome também pesa contra o rei`, amount: culpa, ref: largada.fact }
+      : { label: 'Fome, pão caro e falta de bens não pesam contra o rei enquanto a coroa responde', amount: culpa, note: 'só o que a coroa fez ou deixou de fazer leva à revolta' }] : [];
     const hf = fact(w, `inquietacao:${id}`, `Ordem em ${PROV_DATA[id].name}: ${NEXT[lv]}`, [
       { label: 'Humor dos camponeses', amount: p.strata.camponeses.humor, ref: latest(w, `humor:${id}:camponeses`) },
       { label: 'Humor dos artesãos', amount: p.strata.artesaos.humor, ref: latest(w, `humor:${id}:artesaos`) },
       { label: `Meses seguidos com humor abaixo de -45: ${p.unrestMonths}` },
+      ...conta,
     ], { value: H, unit: 'humor', source: 'intendente' });
     if (lv !== before) {
       const name = PROV_DATA[id].name;
@@ -146,7 +181,7 @@ export function unrest(w: World) {
         chron(w, { kind: 'povo', prov: id, weight: 3, fact: hf, title: `Motins em ${name}`, text: `Multidões arrombaram celeiros e apedrejaram coletores de impostos em ${name}. O intendente pede ordens.` });
         w.pauseRequest = `Motins em ${name}`;
       } else if (lv === 'revolta') {
-        chron(w, { kind: 'povo', prov: id, weight: 3, fact: hf, title: `${name} em revolta`, text: `${name} não reconhece mais os coletores da Coroa. As estradas foram fechadas e ninguém paga imposto.` });
+        chron(w, { kind: 'povo', prov: id, weight: 3, fact: hf, title: `${name} em revolta`, text: `${name} não reconhece mais os coletores da Coroa. As estradas foram fechadas e ninguém paga imposto.${largada ? ' Nas praças, dizem que o rei os deixou sozinhos.' : ''}` });
         w.pauseRequest = `${name} em revolta`;
       } else if (before === 'revolta' || before === 'motins') {
         chron(w, { kind: 'povo', prov: id, weight: 2, fact: hf, title: `A ordem volta a ${name}`, text: `Os ânimos esfriaram em ${name}. A situação ainda é de ${NEXT[lv]}.` });

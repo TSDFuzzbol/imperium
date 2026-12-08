@@ -54,9 +54,19 @@ Entradas: tesouro do mês, histórico do cofre, guarnições, dívida, revoltas.
 - Medida automática só depois de aviso, boato e dois meses vazios, e no máximo uma a cada seis meses (testado).
 
 ## 9. Testes
-`tests/aperto.test.ts` (9 testes). Medição: `npx tsx tools/medir-cofre.ts parado|crises|saidas`.
+`tests/aperto.test.ts` (9 testes) e `tests/cofre-parado.test.ts` (4 testes). Medição: `npx tsx tools/medir-cofre.ts parado|crises|saidas`; de onde entra e para onde sai, ano a ano: `npx tsx tools/raio-x-cofre.ts parado|sala [sementes]`.
 
 ## 10. Lacunas
-- A maior causa do cofre vazio num reino parado não é o tesouro: é a fome de 1428 virando revolta em quase todas as províncias no segundo ano (ver PENDENCIAS P17). Nenhuma saída do cofre resolve província que não paga imposto.
+- ~~A maior causa do cofre vazio num reino parado é a fome de 1428~~: consertada em `docs/systems/fome.md` (P20) e nas duas causas da seção 11 (P21).
 - O empréstimo de honra sempre vem da casa mais rica; a casa ainda não pede um cargo ou um favor político em troca.
 - Recomprar terras, reabrir a casa real e resgatar o porto antes do prazo ainda não existem.
+
+## 11. Por que secava num reino parado (medido em 08/12/2026, P21)
+Com a fome do 2º ano consertada (P20), o cofre ainda zerava nas 6 sementes medidas (dias 709 a 1279). O raio-x (`tools/raio-x-cofre.ts`) mostrou que as despesas ficavam iguais e o **imposto caía de 33 para 19-23 mil por mês**, por dois motivos:
+
+1. **Mágoa sem teto.** Cada pedido de um grupo (Igreja, casa, Liga, Exército) que ficava na sala do trono sem ser recebido somava -3 na memória do grupo, uma entrada por assunto, sem limite. Num reino parado isso dava -30 a -50 só para a Igreja: ela chegava ao degrau 5, e os sermões e os agitadores das casas derrubavam o humor de camponeses e artesãos em todas as províncias. Vinham motins, gente indo embora e casas retendo um quarto do imposto. **Agora:** uma mágoa só por grupo ("O soberano preferiu ouvir outros"), -3 por semana, com piso de -12 (`GRUPO_PRETERIDO_PISO` em `systems/triagem.ts`). As pessoas com nome continuam lembrando de cada vez (com o teto que já tinham).
+2. **Grão encalhado.** Com a colheita 15% maior (P20), sobrava grão todo ano e nada o tirava do mercado além de 1% de perdas e de um porto pequeno. Veyra chegava a 17 meses de estoque, a saca caía para 0,5-0,8 coroa e o imposto, que é cobrado sobre o valor da colheita, caía junto. **Agora:** o que passa de 8 meses de consumo vira ração e cerveja, 8% do excesso por mês (`SOBRA_MESES` e `SOBRA_USO` em `systems/economy.ts`), e aparece no Fio do estoque de grão. A reserva para um ano ruim continua (8 meses é mais do que o começo de partida, de 5).
+
+Também: uma perda de acontecimento (`gain` negativo) tira só o que há no cofre (antes deixava o cofre negativo).
+
+Medido (`medir-cofre.ts parado`, 6 sementes, 5 anos, sem o crédito de 1427): antes, o cofre zerava nas 6, entre o 2º e o 4º ano, com 11 a 24 meses vazio. Agora zera em 1 (semente 23, no dia 1296, com 9 meses vazio); as outras terminam 5 anos com 39 a 156 mil. Revolta no pior momento em 3 anos (`medir-fome.ts parado`): 3 somando as 6 sementes, igual a antes. Quem responde a toda crise gasta mais e ainda vê o aviso em 5 das 6 sementes, como deve ser: as respostas custam.

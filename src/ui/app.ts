@@ -41,6 +41,7 @@ import { tutorialHtml } from './tutorial';
 import { creationClick, creationInput, newCreating, renderCreation } from './creation';
 import type { Creating } from './creation';
 import { cena, cenaDeFora } from './salas';
+import { casaDoConjuge, linhagemDoFilho } from '../engine/systems/linhagem';
 import { cenaAberta, herdeiroQuePodeIr } from '../engine/systems/cenas';
 import { retratoDoFilho } from '../engine/systems/herdeiro';
 import { pixelPortrait } from './pixelPortrait';
@@ -239,7 +240,7 @@ function renderCenaFora(w: World) {
   return `<div class="sheet-h"><div><p class="eyebrow">${esc(v.eyebrow)}</p><h2>${esc(v.titulo)}</h2></div></div>
     ${cenaDeFora(v.ambiente, w)}
     <p class="cf-texto">${esc(v.texto)}</p>
-    ${v.feito ? `<p class="cf-reage">${esc(v.feito.texto)}</p><div class="acts fora-ok"><button class="pri" data-a="cena" data-v="continuar">${v.ultimo ? 'Voltar ao castelo' : 'Continuar'}</button></div>`
+    ${v.feito ? `<p class="cf-reage">${esc(v.feito.texto)}</p><div class="acts fora-ok"><button class="pri" data-a="cena" data-v="continuar">${v.ultimo ? esc(v.fechar) : 'Continuar'}</button></div>`
       : `<p class="ag-pergunta">O que você faz?</p><div class="opts cf-opts" role="group" aria-label="O que você faz">${ops}</div>`}`;
 }
 
@@ -812,13 +813,13 @@ function familiaBlock(w: World) {
   const f = w.familia;
   const nome = (id: PretId) => PRETENDENTES[id].name;
   const linhas = f?.conjuge
-    ? `<p>Casad${w.sovereign.title === 'rainha' ? 'a' : 'o'} com <b>${esc(nome(f.conjuge.id))}</b> desde ${fmtDate(f.conjuge.desde)}. ${esc(cap(afetoTexto(w, f.conjuge.id)))}${f.brigados ? '. Vocês brigaram: uma tarde juntos resolve.' : '.'}</p>`
+    ? `<p>Casad${w.sovereign.title === 'rainha' ? 'a' : 'o'} com <b>${esc(nome(f.conjuge.id))}</b> desde ${fmtDate(f.conjuge.desde)}. ${esc(cap(afetoTexto(w, f.conjuge.id)))}${f.brigados ? '. Vocês brigaram: uma tarde juntos resolve.' : '.'}${casaDoConjuge(w) ? ` ${esc(casaDoConjuge(w)!)}` : ''}</p>`
     : f?.namoro ? `<p>Namora <b>${esc(nome(f.namoro.id))}</b>${f.namoro.segredo ? ', em segredo' : ''}.</p>` : '<p>Ninguém ainda. Nas tardes do Salão, dá para cortejar alguém.</p>';
   const conhecidos = PRET_IDS.filter((id) => f?.afeto[id] !== undefined && id !== f?.conjuge?.id);
   const filhos = f?.filhos ?? [];
   const espera = f?.espera ? `<p>${f.espera.adocao ? 'Uma criança vem morar no castelo' : 'Um bebê a caminho'}: chega por volta de ${fmtDate(f.espera.ate)}.</p>` : '';
   // o jeito de cada filho, em palavras: vai se formando com o que vê você fazer (systems/herdeiro.ts)
-  const prole = filhos.length ? `<h4>Filhos</h4><div class="rows">${filhos.map((c, i) => `<div class="row filho-row" role="text"><span>${esc(c.nome)}${i === 0 ? ' · herdeir' + (c.female ? 'a' : 'o') : ''}</span><b>${esc(fase(w, c))}${idadeDe(w, c) ? `, ${idadeDe(w, c)}` : ''}</b><small class="jeito">${esc(retratoDoFilho(w, c))}</small></div>`).join('')}</div>` : '';
+  const prole = filhos.length ? `<h4>Filhos</h4><div class="rows">${filhos.map((c, i) => `<div class="row filho-row" role="text"><span>${esc(c.nome)}${i === 0 ? ' · herdeir' + (c.female ? 'a' : 'o') : ''}</span><b>${esc(fase(w, c))}${idadeDe(w, c) ? `, ${idadeDe(w, c)}` : ''}</b><small class="jeito">${esc(retratoDoFilho(w, c))}</small>${linhagemDoFilho(w, c).length ? `<small class="jeito vida">${esc(linhagemDoFilho(w, c).join(' · '))}</small>` : ''}</div>`).join('')}</div>` : '';
   return `<section class="card"><h2>Coração</h2>${linhas}${espera}${prole}
     ${conhecidos.length ? `<h4>Quem você conhece</h4><div class="rows">${conhecidos.map((id) => `<div class="row" role="text"><span>${esc(nome(id))}</span><b>${esc(afetoTexto(w, id))}</b></div>`).join('')}</div>` : ''}</section>`;
 }

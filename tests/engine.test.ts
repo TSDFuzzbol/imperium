@@ -97,7 +97,9 @@ test('cadeia: seca em Veyra → colheita menor → grão mais caro na capital', 
       stepDay(w);
       w.provinces.veyra.growRain = w.provinces.veyra.growRain.map(() => rain);
     }
-    months(w, 1);
+    // três meses: o grão de Veyra leva tempo para chegar à capital pelas estradas. Com um mês só, a diferença
+    // dependia de algum mercador ter saído naquele mês (0,006 coroa) e virava sorte da semente.
+    months(w, 3);
     return w;
   };
   const dry = run(-0.9), wet = run(0.3);
