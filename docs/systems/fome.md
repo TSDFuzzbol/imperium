@@ -44,3 +44,7 @@ Fome média dos camponeses no pior trimestre: de 50% para 8% (semente 7, a do an
 - O celeiro real tem 6.000 sacas e a importação traz 10.000; o reino come 230.000 por mês. Contra uma fome grande, a resposta conta mais pelo gesto (o povo vê que a coroa veio) do que pelo grão. Uma resposta de verdade em grão (comprar das casas, proibir a venda para fora, requisitar celeiros) seria um passo seguinte.
 - O aviso do pão caro ainda não tem cena própria nem fala de outras pessoas do elenco.
 - O cofre melhora, mas ainda seca: parado e sem o crédito da Liga (`tools/medir-cofre.ts parado`, 5 anos), o cofre zerava entre os dias 739 e 1.099 e ficava 14 a 30 meses vazio; agora zera entre os dias 709 e 1.189 e fica 12 a 25 meses vazio. A fome não era a única causa: o gasto fixo da coroa é maior do que a renda de um reino parado.
+
+
+## Depois (08/12/2026, P21)
+A colheita 15% maior fazia sobrar grão todo ano, e a sobra se acumulava até derrubar o preço da saca e o imposto. Agora o que passa de 8 meses de consumo vira ração e cerveja (`SOBRA_MESES`/`SOBRA_USO` em `economy.ts`). Medido de novo: revolta no pior momento em 3 anos num reino parado continua 3 somando 6 sementes. Ver `aperto.md` §11.

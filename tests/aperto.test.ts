@@ -166,8 +166,12 @@ test('num reinado parado, o aviso chega antes do cofre zerar, e ninguém fica em
       if (aviso < 0 && (w.aperto?.etapa ?? -1) >= 0) aviso = w.day;
       if (zero < 0 && w.treasury.coin < 1) zero = w.day;
     }
-    assert.ok(aviso >= 0, `semente ${seed}: ninguém avisou`);
-    if (zero >= 0) assert.ok(aviso < zero, `semente ${seed}: o aviso (${aviso}) veio depois do zero (${zero})`);
+    // Desde 08/12/2026 o cofre de um reino parado nem sempre seca em 4 anos (docs/systems/aperto.md, "Por que secava").
+    // A regra que vale é: se secar, o aviso veio antes.
+    if (zero >= 0) {
+      assert.ok(aviso >= 0, `semente ${seed}: o cofre zerou no dia ${zero} e ninguém avisou`);
+      assert.ok(aviso < zero, `semente ${seed}: o aviso (${aviso}) veio depois do zero (${zero})`);
+    }
     assert.ok((w.aperto?.automaticas ?? 0) <= 4 * 2 + 1, `semente ${seed}: medidas demais (${w.aperto?.automaticas})`);
   }
 });

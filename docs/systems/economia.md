@@ -13,7 +13,7 @@ Clima (dentro do próprio sistema), decretos (imposto, tarifa, pedágio, grão),
 ## 4. Estados e dados
 `Province.stock`, `price`, `demandAvg`, `tradeIn/Out`, `rain`, `growRain`, `blight`, `toolsMet`, `relief`, `requisition`, `strata.*.income/wealth/hunger/lack`; `World.port`, `World.tolls`, `World.granary`, `World.flows`.
 ## 5. Regras
-Ver ESPEC_FUNDACAO §4. Resumo: colheita = rendimento × chuva × ferramentas × ordem; o camponês come primeiro do próprio campo; desde 08/12/2026 o campo rende 15% a mais (`RENDIMENTO`, ver `fome.md`), porque num ano normal o reino colhia menos do que comia; grão anda do preço baixo para o alto; preço sobe quando o estoque não cobre os meses até a próxima colheita; fome = parte da necessidade de grão não atendida.
+Ver ESPEC_FUNDACAO §4. Resumo: colheita = rendimento × chuva × ferramentas × ordem; o camponês come primeiro do próprio campo; desde 08/12/2026 o campo rende 15% a mais (`RENDIMENTO`, ver `fome.md`), porque num ano normal o reino colhia menos do que comia; o grão que passa de 8 meses de consumo vira ração e cerveja, 8% do excesso por mês (`SOBRA_MESES`/`SOBRA_USO`, PROPOSTA de 08/12/2026, `aperto.md` §11), senão a sobra afundava o preço e o imposto; grão anda do preço baixo para o alto; preço sobe quando o estoque não cobre os meses até a próxima colheita; fome = parte da necessidade de grão não atendida.
 ## 6. Entradas e saídas
 Entrada: estado das províncias e decretos. Saída: estoques, preços, renda, fome, fatos `preco:*`, `estoque:*`, `producao:*`, `imposto:*`.
 ## 7. Interações
