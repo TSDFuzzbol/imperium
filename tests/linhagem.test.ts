@@ -5,7 +5,7 @@ import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDays } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
 import { cenaAberta } from '../src/engine/systems/cenas';
-import { aoCasar, crescerDe, DOTE, linhagemDoFilho, linhagemMensal, linhagemNaCoroa, _MARCOS } from '../src/engine/systems/linhagem';
+import { aoCasar, crescerDe, decisaoDoHerdeiro, DOTE, linhagemDoFilho, linhagemMensal, linhagemNaCoroa, _MARCOS } from '../src/engine/systems/linhagem';
 import type { PretId } from '../src/data/pretendentes';
 import type { Filho } from '../src/engine/systems/familia';
 import type { GroupId, World } from '../src/engine/types';
@@ -117,7 +117,7 @@ test('o herdeiro cresce: cada marco abre uma vez, na idade dele, e o que passou 
   proximoMes(x);
   assert.equal(cenaAberta(x)?.id, 'marco:corte');
   assert.ok(['batizado', 'febre', 'preceptor'].every((m) => crescerDe(g).marcos!.includes(m)));
-  assert.deepEqual(_MARCOS, ['batizado', 'febre', 'preceptor', 'corte', 'noivado', 'noivado2', 'treze', 'maioridade']);
+  assert.deepEqual(_MARCOS, ['batizado', 'febre', 'preceptor', 'corte', 'noivado', 'noivado2', 'treze', 'maioridade', 'casamento']);
 });
 
 test('o padrinho escolhido lembra por muito tempo, e a família do cônjuge cobra se não for ela', () => {
@@ -209,4 +209,34 @@ test('determinismo: mesma semente e mesmas escolhas, mesmo reino', () => {
     return JSON.stringify({ f: w.familia, c: w.treasury.coin, g: w.groups });
   };
   assert.equal(run(), run());
+});
+
+test('aos 18, quem decide o casamento é o herdeiro: cumpre o noivado ou não, pelo jeito e pela criação', () => {
+  const marcos = ['batizado', 'palavra', 'febre', 'preceptor', 'corte', 'noivado', 'noivado2', 'treze', 'maioridade'];
+  const w = fresh(15);
+  const nobre = filho(w, 18, { tardes: 20, jeito: { lado: -2 }, crescer: { marcos: [...marcos], noivo: 'casa:dorn' } });
+  assert.deepEqual(decisaoDoHerdeiro(w, nobre), { com: 'casa:dorn', cumpriu: true });
+  const x = fresh(15);
+  const povo = filho(x, 18, { tardes: 20, jeito: { lado: 5 }, crescer: { marcos: [...marcos], noivo: 'casa:dorn' } });
+  assert.deepEqual(decisaoDoHerdeiro(x, povo), { com: 'povo:valtheris', cumpriu: false });
+  const y = fresh(15);
+  const sozinho = filho(y, 18, { tardes: 1, temperamento: 'do-contra', jeito: { lado: -1 }, crescer: { marcos: [...marcos], noivo: 'casa:dorn' } });
+  assert.equal(decisaoDoHerdeiro(y, sozinho).cumpriu, false, 'do contra e sozinho, não cumpre');
+  // a cena: o jogador só reage; quebrar o noivado ofende a casa prometida, compensar ofende menos
+  proximoMes(x);
+  const v = cenaAberta(x);
+  assert.equal(v?.id, 'marco:casamento');
+  assert.match(v!.texto, /Não vai casar com quem foi prometid/);
+  assert.ok(!v!.opcoes.some((o) => /cumprir|não cumprir|recusar/i.test(o.nome) && !/convencer/i.test(o.nome)), 'o jogador não decide pelo herdeiro');
+  const abencoa = clone(x), compensa = clone(x);
+  escolher(abencoa, 'abencoar'); escolher(compensa, 'compensar');
+  assert.ok(memoria(compensa, 'casa:dorn') > memoria(abencoa, 'casa:dorn'));
+  assert.deepEqual(crescerDe(abencoa.familia!.filhos![0]).casou, { com: 'povo:valtheris', cumpriu: false });
+  assert.ok(linhagemDoFilho(abencoa, abencoa.familia!.filhos![0]).some((l) => /contra o prometido/.test(l)));
+  // na coroação, a casa do noivado desfeito não comemora; o povo do par sim
+  const f = abencoa.familia!.filhos![0];
+  const dorn = memoria(abencoa, 'casa:dorn'), pv = memoria(abencoa, 'povo:valtheris');
+  linhagemNaCoroa(abencoa, f);
+  assert.equal(memoria(abencoa, 'casa:dorn'), dorn);
+  assert.ok(memoria(abencoa, 'povo:valtheris') > pv);
 });

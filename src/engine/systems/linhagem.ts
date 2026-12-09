@@ -60,6 +60,8 @@ export interface Crescer {
   adiado?: boolean; // o soberano já respondeu "ainda é cedo" uma vez
   tarefa?: Tarefa;
   tarefaProv?: ProvId;
+  decisao?: { com: GroupId; cumpriu: boolean | null }; // o que o herdeiro decidiu, guardado quando a cena abre
+  casou?: { com: GroupId; cumpriu: boolean | null }; // aos 18: com quem o herdeiro casou e se cumpriu o noivado (null: não havia noivado)
 }
 export type PreceptorId = 'frade' | 'capitao' | 'escrivao' | 'mestre' | 'casa' | 'voce';
 export type Tarefa = 'provincia' | 'guarda' | 'conselho' | 'perto';
@@ -80,6 +82,9 @@ const primeiro = (n: string) => n.split(' ')[0];
 const casasPresentes = (w: World) => Object.values(w.groups).filter((g) => g.id.startsWith('casa:') && g.present).map((g) => g.id as GroupId);
 const sogra = (w: World): GroupId | undefined => { const c = conjuge(w); return c && PRETENDENTES[c].tipo === 'alianca' ? PRETENDENTES[c].grupo : undefined; };
 const casaNome = (g: GroupId) => groupName(g);
+/** "da Casa Dorn", "do povo de Valtheris", "do Exército": o grupo com a contração certa. */
+const daGrupo = (g: GroupId) => (g.startsWith('povo:') ? `do ${groupName(g).charAt(0).toLowerCase()}${groupName(g).slice(1)}` : g === 'exercito' ? 'do Exército' : `da ${groupName(g)}`);
+const oGrupo = (g: GroupId) => (g.startsWith('povo:') ? `O ${groupName(g).charAt(0).toLowerCase()}${groupName(g).slice(1)}` : g === 'exercito' ? 'O Exército' : `A ${groupName(g)}`);
 function grupo(w: World, g: GroupId, id: string, label: string, peso: number, f?: string, decay = 0.08) {
   if (w.groups[g]) remember(w.groups[g].memory, { id, label, weight: peso, decay, strata: [], fact: f });
 }
@@ -564,6 +569,101 @@ const MAIORIDADE: Batida = {
   ],
 };
 
+// ----- os 18 anos: o herdeiro decide com quem casa (Tales, 09/12/2026: "ele q sabe") -----
+// Quem decide é o herdeiro, não o jogador. A decisão sai do jeito e da criação (PROPOSTA):
+// - prometido a uma casa: cumpre, a não ser que tenha crescido perto do povo (lado 3+) ou seja do contra e tenha ficado sozinho;
+//   ou que seja de palavra franca e de ânimo ousado ao mesmo tempo (diz o que quer e não tem medo).
+// - livre (ou sem noivado): perto do povo, casa com alguém do povo; senão, com a casa mais de bem com a coroa.
+// O jogador escolhe só como reage. Ninguém briga para sempre: a pior saída é uma casa ofendida.
+const RECUSA_LADO = 3, RECUSA_FRANCO = 3;
+const COMPENSACAO = 2000, FESTA = 1500; // coroas
+export function decisaoDoHerdeiro(w: World, f: Filho): { com: GroupId; cumpriu: boolean | null } {
+  const j = f.jeito ?? {}, n = crescerDe(f).noivo;
+  const sozinho = temperamento(f) === 'do-contra' && f.tardes < idade(w, f);
+  if (n && n !== 'livre') {
+    const recusa = (j.lado ?? 0) >= RECUSA_LADO || sozinho || ((j.palavra ?? 0) >= RECUSA_FRANCO && (j.animo ?? 0) >= RECUSA_FRANCO);
+    return recusa ? { com: (j.lado ?? 0) >= 0 ? 'povo:valtheris' : casaDeBem(w, [n]) ?? 'povo:valtheris', cumpriu: false } : { com: n, cumpriu: true };
+  }
+  return { com: (j.lado ?? 0) >= 0 || !casaDeBem(w, []) ? 'povo:valtheris' : casaDeBem(w, [])!, cumpriu: null };
+}
+const comNome = (g: GroupId) => (g.startsWith('povo:') ? 'gente do povo' : `a ${casaNome(g)}`);
+const quemCasa = (w: World, f: Filho) => crescerDe(f).casou ?? crescerDe(f).decisao ?? decisaoDoHerdeiro(w, f);
+const comQuem = (g: GroupId, f: Filho) => (g.startsWith('povo:') ? `${f.female ? 'um rapaz' : 'uma moça'} da Rua dos Tecelões, filh${f.female ? 'o' : 'a'} de um tintureiro` : `${f.female ? 'o herdeiro' : 'a herdeira'} da ${casaNome(g)}`);
+const CASAMENTO: Batida = {
+  id: 'marco:casamento', ambiente: () => 'salao',
+  titulo: ({ w, c }) => `${filhoDaCena(w, c)!.nome} vai casar`,
+  texto: ({ w, c }) => {
+    const f = filhoDaCena(w, c)!, d = quemCasa(w, f), n = crescerDe(f).noivo;
+    if (d.cumpriu === true) return `${f.nome} faz dezoito anos e entra no salão de mão dada com ${comQuem(d.com, f)}, como foi prometido há tantos anos. "Eu dei a sua palavra, e vou cumprir", diz. "Mas fui eu que escolhi cumprir." A ${casaNome(d.com)} já mandou os convites.`;
+    if (d.cumpriu === false) return `${f.nome} faz dezoito anos e pede para falar com você a sós. Não vai casar com quem foi prometid${oa(f.female)}: a ${casaNome(n as GroupId)} vai ter de engolir. Vai casar com ${comQuem(d.com, f)}. "Você me ensinou a decidir sozinh${oa(f.female)}. Estou decidindo."`;
+    return `${f.nome} faz dezoito anos e conta, sem pedir licença, que já escolheu: vai casar com ${comQuem(d.com, f)}. Não está perguntando. Está avisando.`;
+  },
+  opcoes: [
+    {
+      id: 'abencoar', nome: () => 'Abençoar o casamento diante da corte',
+      fazer: (x) => {
+        const w = x.w, f = fh(x), d = quemCasa(w, f), n = crescerDe(f).noivo;
+        cresc(f).casou = d; f.tardes += 1;
+        const fat: { label: string; amount?: number }[] = [{ label: `${f.nome} escolheu ${comNome(d.com)}`, amount: 3 }];
+        if (d.cumpriu === false) fat.push({ label: `A ${casaNome(n as GroupId)} perdeu o noivado`, amount: -6 });
+        const fa = fio(w, `filho:${f.id}:casamento`, `${f.nome} casa com ${comNome(d.com)}`, fat);
+        grupo(w, d.com, 'herdeiro:casamento', `${f.nome} casou com um dos nossos`, 3, fa, MEM_LONGA);
+        if (d.cumpriu === false) grupo(w, n as GroupId, 'herdeiro:noivado', `A coroa quebrou o noivado de ${f.nome}`, -6, fa, 0.05);
+        const t = d.cumpriu === false ? `Você abençoa diante de todos. ${f.nome} sorri como não sorria desde pequen${oa(f.female)}. A ${casaNome(n as GroupId)} sai do salão antes da música, e manda devolver os presentes no dia seguinte.` : `Você abençoa diante de todos, e a corte aplaude porque você abençoou. ${f.nome} aperta a sua mão por baixo da mesa, como fazia quando era criança.`;
+        marcar(w, f, `O casamento de ${f.nome}`, t, fa, 3);
+        return t;
+      },
+    },
+    {
+      id: 'festa', nome: () => `Dar uma festa para a cidade inteira (${FESTA.toLocaleString('pt-BR')} coroas)`, quando: ({ w, c }) => quemCasa(w, filhoDaCena(w, c)!).cumpriu !== false,
+      fazer: (x) => {
+        const w = x.w, f = fh(x), d = quemCasa(w, f);
+        cresc(f).casou = d; w.treasury.coin -= FESTA;
+        const fa = fio(w, `filho:${f.id}:casamento`, `A cidade festejou o casamento de ${f.nome}`, [{ label: `${groupName(d.com)}`, amount: 3 }, { label: 'O povo de Valtheris comeu e dançou', amount: 2 }, { label: 'A festa', amount: -FESTA }]);
+        grupo(w, d.com, 'herdeiro:casamento', `${f.nome} casou com um dos nossos`, 3, fa, MEM_LONGA);
+        grupo(w, 'povo:valtheris', 'herdeiro:festa', `A festa do casamento de ${f.nome}`, 2, fa);
+        const t = `Três dias de festa: vinho nas fontes, pão de graça, dança na praça até o sino da manhã. ${f.nome} dança com o ferreiro, com a lavadeira e com você.`;
+        marcar(w, f, `O casamento de ${f.nome}`, t, fa, 3);
+        return t;
+      },
+    },
+    {
+      id: 'convencer', nome: ({ w, c }) => `Tentar convencer ${filhoDaCena(w, c)!.nome} a cumprir o prometido`, teste: { skill: 'lingua', dc: 10 }, quando: ({ w, c }) => quemCasa(w, filhoDaCena(w, c)!).cumpriu === false,
+      fazer: (x, ok) => {
+        const w = x.w, f = fh(x), n = crescerDe(f).noivo as GroupId, d = quemCasa(w, f);
+        if (ok) {
+          cresc(f).casou = { com: n, cumpriu: true }; puxar(f, { lado: -1 });
+          const fa = fio(w, `filho:${f.id}:casamento`, `${f.nome} cumpriu o noivado, convencid${oa(f.female)} por você`, [{ label: `A ${casaNome(n)} respirou aliviada`, amount: 3 }]);
+          grupo(w, n, 'herdeiro:casamento', `${f.nome} cumpriu a palavra da coroa`, 3, fa, MEM_LONGA);
+          const t = `Vocês conversam a noite inteira. De manhã, ${f.nome} diz que vai cumprir. "Pela coroa, não por você." O casamento é bonito; ${ele(f)} não sorri nas pinturas.`;
+          marcar(w, f, `O casamento de ${f.nome}`, t, fa, 3);
+          return t;
+        }
+        cresc(f).casou = d; puxar(f, { palavra: 1 });
+        const fa = fio(w, `filho:${f.id}:casamento`, `${f.nome} casou com quem quis, contra a sua vontade`, [{ label: `A ${casaNome(n)} perdeu o noivado`, amount: -6 }, { label: `${f.nome} não esqueceu a conversa` }]);
+        grupo(w, n, 'herdeiro:noivado', `A coroa quebrou o noivado de ${f.nome}`, -6, fa, 0.05);
+        grupo(w, d.com, 'herdeiro:casamento', `${f.nome} casou com um dos nossos`, 2, fa, MEM_LONGA);
+        const t = `Você fala de dever, de palavra dada, de casas e de guerra. ${f.nome} ouve tudo, agradece e casa com quem escolheu, na capela, sem você. A ${casaNome(n)} manda devolver os presentes.`;
+        marcar(w, f, `O casamento de ${f.nome}`, t, fa, 3);
+        return t;
+      },
+    },
+    {
+      id: 'compensar', nome: ({ w, c }) => `Abençoar e mandar ${COMPENSACAO.toLocaleString('pt-BR')} coroas à ${casaNome(crescerDe(filhoDaCena(w, c)!).noivo as GroupId)}`, quando: ({ w, c }) => quemCasa(w, filhoDaCena(w, c)!).cumpriu === false,
+      fazer: (x) => {
+        const w = x.w, f = fh(x), n = crescerDe(f).noivo as GroupId, d = quemCasa(w, f);
+        cresc(f).casou = d; w.treasury.coin -= COMPENSACAO;
+        const fa = fio(w, `filho:${f.id}:casamento`, `${f.nome} casou com quem quis, e a coroa pagou o noivado desfeito`, [{ label: `A ${casaNome(n)} aceitou o ouro, não o insulto`, amount: -2 }, { label: 'A compensação', amount: -COMPENSACAO }]);
+        grupo(w, n, 'herdeiro:noivado', 'A coroa pagou pelo noivado desfeito', -2, fa, 0.05);
+        grupo(w, d.com, 'herdeiro:casamento', `${f.nome} casou com um dos nossos`, 3, fa, MEM_LONGA);
+        const t = `O ouro sobe a estrada da ${casaNome(n)} na mesma semana. O velho senhor aceita, e manda dizer que aceita o ouro, não o insulto. ${f.nome} casa em paz.`;
+        marcar(w, f, `O casamento de ${f.nome}`, t, fa, 3);
+        return t;
+      },
+    },
+  ],
+};
+
 const MARCOS: Marco[] = [
   { id: 'batizado', idade: 0, batida: BATIZADO, anunciar: (_w, f) => `O batizado de ${f.nome}` },
   { id: 'febre', idade: 2, batida: FEBRE, anunciar: (_w, f) => `${f.nome} está com febre` },
@@ -573,6 +673,7 @@ const MARCOS: Marco[] = [
   { id: 'noivado2', idade: 12, quando: (_w, f) => !crescerDe(f).noivo, batida: NOIVADO, anunciar: (_w, f) => `A mão de ${f.nome}` },
   { id: 'treze', idade: 13, batida: FUGA, anunciar: (_w, f) => `${f.nome} sumiu` },
   { id: 'maioridade', idade: 16, batida: MAIORIDADE, anunciar: (_w, f) => `${f.nome} faz dezesseis anos` },
+  { id: 'casamento', idade: 18, batida: CASAMENTO, anunciar: (_w, f) => `${f.nome} vai casar` },
 ];
 
 /** A primeira palavra não é cena: é a ama que conta. E conta o que o tempo junto fez. */
@@ -586,7 +687,7 @@ function primeiraPalavra(w: World, f: Filho) {
 // =====================================================================
 // O mês
 // =====================================================================
-export const BATIDAS_DA_LINHAGEM: Batida[] = [...PEDIDO_BATIDAS, ...DESFEITA_BATIDAS, PRETERIDA_BATIDA, BATIZADO, FEBRE, PRECEPTOR, NA_CORTE_BATIDA, NOIVADO, FUGA, CONSELHO, MAIORIDADE];
+export const BATIDAS_DA_LINHAGEM: Batida[] = [...PEDIDO_BATIDAS, ...DESFEITA_BATIDAS, PRETERIDA_BATIDA, BATIZADO, FEBRE, PRECEPTOR, NA_CORTE_BATIDA, NOIVADO, FUGA, CONSELHO, MAIORIDADE, CASAMENTO];
 
 function abrir(w: World, tipo: 'marco' | 'casa', alvo: string, batida: string, pausa: string) {
   w.cenaFora = { tipo, alvo, batidas: [batida], passo: 0, desde: w.day, abre: w.day };
@@ -621,6 +722,7 @@ export function linhagemMensal(w: World): boolean {
     if (m) {
       (cr.marcos ??= []).push(m.id);
       for (const x of MARCOS) if (x.idade < m.idade && !cr.marcos.includes(x.id)) cr.marcos.push(x.id); // o que passou, passou
+      if (m.id === 'casamento') cr.decisao = decisaoDoHerdeiro(w, h); // quem decide é o herdeiro, no dia em que conta
       const b = m.id === 'treze' && !longe(w, h) ? CONSELHO : m.batida;
       abrir(w, 'marco', h.id, b.id, m.anunciar(w, h));
       return true;
@@ -687,9 +789,10 @@ export function olhoDaLinhagem(w: World, c: CenaFora): string {
 /** O que já marcou a vida do filho, em palavras: padrinho, preceptor, noivado, tarefa. */
 export function linhagemDoFilho(w: World, f: Filho): string[] {
   const cr = crescerDe(f), xs: string[] = [];
-  if (cr.padrinho) xs.push(`Afilhad${oa(f.female)} da ${groupName(cr.padrinho).replace(/^Casa /, 'Casa ')}`);
+  if (cr.padrinho) xs.push(`Afilhad${oa(f.female)} ${daGrupo(cr.padrinho)}`);
   if (cr.preceptor) xs.push(cr.preceptor === 'voce' ? 'Aprende com você' : `Aprende com ${PRECEPTORES[cr.preceptor].quem}`);
-  if (cr.noivo) xs.push(cr.noivo === 'livre' ? 'Vai escolher com quem casa' : `Prometid${oa(f.female)} à ${casaNome(cr.noivo)}`);
+  if (cr.noivo && !cr.casou) xs.push(cr.noivo === 'livre' ? 'Vai escolher com quem casa' : `Prometid${oa(f.female)} à ${casaNome(cr.noivo)}`);
+  if (cr.casou) xs.push(`Casad${oa(f.female)} com ${cr.casou.com.startsWith('povo:') ? 'gente do povo' : `a ${casaNome(cr.casou.com)}`}${cr.casou.cumpriu === false ? ', contra o prometido' : ''}`);
   if (cr.tarefa) xs.push(cr.tarefa === 'provincia' ? `Governa ${PROV_DATA[cr.tarefaProv ?? 'valtheris'].name}` : cr.tarefa === 'guarda' ? 'Comanda a guarda do palácio' : cr.tarefa === 'conselho' ? 'Tem assento no Conselho' : 'Fica ao seu lado');
   return xs;
 }
@@ -705,13 +808,14 @@ export function casaDoConjuge(w: World): string | null {
 export function linhagemNaCoroa(w: World, f: Filho, fatoLegado?: string): string {
   const cr = crescerDe(f), frases: string[] = [];
   const fa = fact(w, 'herdeiro:vida', `A vida de ${f.nome} antes da coroa`, [
-    ...(cr.padrinho ? [{ label: `Afilhad${oa(f.female)} da ${groupName(cr.padrinho)}`, amount: 2 }] : []),
-    ...(cr.noivo && cr.noivo !== 'livre' ? [{ label: `Prometid${oa(f.female)} à ${casaNome(cr.noivo)}`, amount: 3 }] : []),
+    ...(cr.padrinho ? [{ label: `Afilhad${oa(f.female)} ${daGrupo(cr.padrinho)}`, amount: 2 }] : []),
+    ...(cr.noivo && cr.noivo !== 'livre' && cr.casou?.cumpriu !== false ? [{ label: `Prometid${oa(f.female)} à ${casaNome(cr.noivo)}`, amount: 3 }] : []),
     ...(cr.tarefa === 'provincia' ? [{ label: `Já governou ${PROV_DATA[cr.tarefaProv ?? 'valtheris'].name}`, amount: 3 }] : cr.tarefa === 'guarda' ? [{ label: 'Comandou a guarda', amount: 3 }] : []),
     ...(fatoLegado ? [{ label: 'A sucessão', ref: fatoLegado }] : []),
   ], { source: 'a corte' });
-  if (cr.padrinho) { grupo(w, cr.padrinho, 'herdeiro:coroa', 'O nosso afilhado no trono', 2, fa, 0.05); frases.push(`A ${groupName(cr.padrinho)} chora na coroação do afilhado.`); }
-  if (cr.noivo && cr.noivo !== 'livre') { grupo(w, cr.noivo, 'herdeiro:coroa', 'Quem vai casar conosco está no trono', 3, fa, 0.05); frases.push(`A ${casaNome(cr.noivo)} já se sente parte do trono.`); }
+  if (cr.padrinho) { grupo(w, cr.padrinho, 'herdeiro:coroa', 'O nosso afilhado no trono', 2, fa, 0.05); frases.push(`${oGrupo(cr.padrinho)} chora na coroação ${f.female ? 'da afilhada' : 'do afilhado'}.`); }
+  if (cr.noivo && cr.noivo !== 'livre' && cr.casou?.cumpriu !== false) { grupo(w, cr.noivo, 'herdeiro:coroa', 'Quem vai casar conosco está no trono', 3, fa, 0.05); frases.push(`A ${casaNome(cr.noivo)} já se sente parte do trono.`); }
+  if (cr.casou && cr.casou.com !== cr.noivo) { grupo(w, cr.casou.com, 'herdeiro:coroa', 'O par do novo soberano é dos nossos', 2, fa, 0.05); frases.push(cr.casou.com.startsWith('povo:') ? 'O povo vê um dos seus ao lado do trono.' : `A ${casaNome(cr.casou.com)} vê um dos seus ao lado do trono.`); }
   if (cr.tarefa === 'provincia') { const p = cr.tarefaProv ?? 'valtheris'; grupo(w, `povo:${p}` as GroupId, 'herdeiro:coroa', 'Quem nos governou agora governa o reino', 3, fa, 0.05); frases.push(`Em ${PROV_DATA[p].name}, festejam quem já os governou.`); }
   if (cr.tarefa === 'guarda') { grupo(w, 'exercito', 'herdeiro:coroa', 'O nosso comandante no trono', 3, fa, 0.05); frases.push('A guarda bate as lanças no chão por quem a comandou.'); }
   return frases.join(' ');
