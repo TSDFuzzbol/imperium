@@ -39,3 +39,6 @@ Soldados da fronteira nunca negativos. Tropas do rival limitadas em 10 anos (ant
 `tests/rival.test.ts` (10 testes), `tests/longrun.test.ts`.
 ## 10. Lacunas
 P3 respondida em parte: o que limita o rival agora é o medo da guarnição e o esgotamento depois da guerra. Ainda faltam estações, custo interno e mais de um vizinho ativo.
+
+## O que o rei vê (09/12/2026, PROPOSTA)
+Na Sala de guerra o rival aparece só como uma faixa "X a Y" em torno de `karsk.estimate` (±15%, arredondada a 500), no cartão Tropas, na plaquinha da camada Tropas do mapa e na folha da província de fronteira (`src/ui/tropas.ts`). O número verdadeiro (`karsk.troops`) nunca vai para a tela.

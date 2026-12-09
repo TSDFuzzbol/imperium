@@ -35,6 +35,7 @@ import { PROVS } from '../engine/types';
 import type { CheckResult, ChronEntry, Decree, Dispatch, HouseId, ProvId, Sovereign, World } from '../engine/types';
 import { esc, fmtAmount, fmtValue, humorWord, hungerWord, n0, n2, pct, UNREST_WORD } from './fmt';
 import { LAYERS, mapSvg, paintMap } from './map';
+import { linhaFronteira, tropasCard } from './tropas';
 import type { Layer } from './map';
 import { portrait, roleFace } from './portrait';
 import { estima, maniaDeForasteiro, naCorte, oficioDe, oficioNome, texto } from '../engine/systems/forasteiros';
@@ -656,6 +657,7 @@ function provSheet(w: World, id: ProvId) {
       ${row('Preço do grão', `${n2(r.grainPrice)} coroas/saca`, r.facts.preco, r.grainPrice > 1.6 ? 'bad' : '')}
       ${row('Ordem', UNREST_WORD[r.unrest], r.facts.ordem, r.unrest === 'motins' || r.unrest === 'revolta' ? 'bad' : '')}
       ${row('Guarnição', `${n0(r.soldiers)} soldados · moral ${pct(r.morale)}${p.garrison.monthsUnpaid > 0 ? ` · ${p.garrison.monthsUnpaid.toFixed(1).replace('.', ',')} meses sem soldo` : ''}`, r.facts.guarnicao, p.garrison.monthsUnpaid > 0 ? 'bad' : '')}
+      ${((l) => (l ? row(l.k, l.v, l.f, w.karsk.stage && w.karsk.stage >= 2 ? 'bad' : '') : ''))(linhaFronteira(w, id))}
       ${row('Imposto', exempt ? 'isenta' : w.treasury.history.length ? `${pct(p.taxRate)} · último mês ${n0(w.facts[r.facts.imposto]?.value ?? 0)} coroas` : `${pct(p.taxRate)} · primeira coleta no fim do mês`, r.facts.imposto)}
       ${row('Produção do mês', w.treasury.history.length ? `${n0(w.facts[r.facts.producao]?.value ?? 0)} coroas` : 'conta no fim do mês', r.facts.producao)}
       ${row(HOUSES[d.house].name, `${RUNG_NAMES[house.rung]}${house.present ? '' : ' · ausente da corte'}`, w.factIndex[`grupo:${house.id}`], house.rung >= 2 ? 'bad' : '')}
@@ -682,7 +684,11 @@ function renderReino(w: World) {
   return `${cena('guerra', w, 'Sala de guerra · o mapa de Eldoria')}<div class="layers" role="tablist">${LAYERS.map((l) => `<button role="tab" class="${S.layer === l.id ? 'on' : ''}" data-a="layer" data-v="${l.id}">${l.name}</button>`).join('')}</div>
     <div class="mapwrap">${mapSvg()}</div>
     <p class="map-cap">Linhas douradas: grão que andou pelas estradas no último mês. Toque numa província.</p>
-    ${S.prov ? '' : `<section class="card"><h2>Eldoria em números</h2>${kingdomTable(w)}</section>`}`;
+    <div id="reino-cards">${S.prov ? '' : reinoCards(w)}</div>`;
+}
+
+function reinoCards(w: World) {
+  return `${tropasCard(w)}<section class="card"><h2>Eldoria em números</h2>${kingdomTable(w)}</section>`;
 }
 
 function kingdomTable(w: World) {
@@ -995,10 +1001,8 @@ function render() {
     if (!main.querySelector('#map')) main.innerHTML = renderReino(w);
     else {
       main.querySelectorAll('.layers button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.v === S.layer));
-      const card = main.querySelector('.card');
-      if (card && !S.prov) card.innerHTML = `<h2>Eldoria em números</h2>${kingdomTable(w)}`;
-      if (card && S.prov) card.remove();
-      if (!card && !S.prov) main.insertAdjacentHTML('beforeend', `<section class="card"><h2>Eldoria em números</h2>${kingdomTable(w)}</section>`);
+      const cards = main.querySelector('#reino-cards');
+      if (cards) cards.innerHTML = S.prov ? '' : reinoCards(w);
     }
     paintMap(w, S.layer, S.prov);
   } else {

@@ -1,5 +1,27 @@
 # Relatório da última sessão
 
+**09/12/2026 · Thread "Mostrar as tropas de cada lugar"** · branch `claude/project-thread-vqkw3d`
+
+## Pedido do Tales
+"nao consigo ver quantas tropas tem em cada lugar tb". A camada Tropas existia, mas era a última aba (escondida fora da tela no celular), a tabela do Reino não tinha tropas e o rival não aparecia em lugar nenhum do mapa.
+
+## O que entrou (PROPOSTA)
+- Cartão **Tropas** na Sala de guerra (`src/ui/tropas.ts`), logo abaixo do mapa: cada guarnição com o número, uma barrinha em pixel comparável entre todas as linhas, moral só quando foge do comum, "sem soldo", "+N a caminho" (soldados enviados que ainda marcham) e qual província faz fronteira com o rival. Total do reino.
+- **O que o rei sabe do rival**: só uma faixa "7.500 a 10.500", tirada da estimativa do comandante da fronteira (±15%, arredondada a 500), nunca o número verdadeiro. Tocar abre os Fios dessa estimativa.
+- Camada **Tropas** virou a 2ª aba do mapa; nela aparece uma plaquinha com o nome do rival e a faixa, posicionada à mão para cada um dos cinco rivais sem cobrir nomes. O número da província mostra "+500" quando há tropas a caminho.
+- Folha da província de fronteira: linha "Do outro lado: <rival> · X a Y homens".
+
+## Testado
+`npm run typecheck`, `npm test` (2 testes novos em `tests/tropas.test.ts`), `npm run build`, `node tools/audit.cjs` (390) sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros, capturas com `tools/shot-tropas.cjs` em 390×844 e 360×640, com os cinco rivais.
+
+## O que ainda não está bom
+- A estimativa do rival não depende de espiões nem do Mestre dos Segredos: é sempre o comandante da fronteira. Ligar a precisão da faixa ao cargo de espionagem seria um próximo passo (PROPOSTA, não feito).
+- Os números de Eldoria são os do relatório do intendente (erro de ~5%), como no resto da tela.
+
+---
+
+# Sessão anterior
+
 **08/12/2026 · Thread "Criar tramas da corte com rosto"** · branch `claude/project-thread-ri0jad`
 
 ## Pedido do Tales
