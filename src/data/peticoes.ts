@@ -406,7 +406,7 @@ export const PETICOES: Peticao[] = [
   {
     id: 'herdeiros', face: 'campones', who: 'Irmãos',
     title: 'Os filhos de {nome} brigam pela herança',
-    text: '"Nosso pai morreu sem testamento. O mais velho quer tudo, os três mais novos não querem nada dividido em migalhas. Em {prov}, ninguém se fala mais."',
+    text: '"Nosso pai morreu sem testamento. O mais velho quer ficar com tudo. Os três mais novos querem dividir em partes iguais, mesmo que cada um fique com pouco. Em {prov}, ninguém se fala mais."',
     mais: [
       { title: 'Os filhos de {nome} brigam pelo moinho', text: '"Nosso pai deixou um moinho e quatro filhos. Moinho não se divide em quatro, Majestade. Em {prov}, já tem irmão dormindo com faca debaixo do travesseiro."', ops: [{ label: 'O moinho fica com o mais velho, como manda o costume', povoLabel: 'O rei deu o moinho ao mais velho' }, { label: 'Moinho de todos, lucro dividido', povoLabel: 'O rei mandou os irmãos dividirem o moinho' }] },
       { title: 'Os filhos de {nome} brigam pela vaca', text: '"Nosso pai deixou uma vaca. Só uma. O mais velho quer a vaca, o do meio quer o leite, o mais novo quer o bezerro que ainda nem nasceu. Em {prov} já fazem apostas."', ops: [{ label: 'A vaca fica com o mais velho, como manda o costume', povoLabel: 'O rei deu a vaca ao mais velho' }, { label: 'Dividir leite, bezerro e vaca', povoLabel: 'O rei dividiu a vaca entre os irmãos' }] },

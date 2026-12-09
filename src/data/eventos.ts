@@ -1109,3 +1109,20 @@ export const PRENOMES_F = ['Joana', 'Bertolina', 'Guida', 'Leonor', 'Inês', 'Il
 export const PRENOMES_M = ['Martim', 'Afonso', 'Tomé', 'Bráulio', 'Gaspar', 'Simão', 'Rufino', 'Anselmo', 'Vasco', 'Cosme', 'Baltasar', 'Crispim', 'Lourenço', 'Fradique', 'Tibúrcio', 'Damião', 'Elói', 'Quirino', 'Abílio', 'Policarpo'];
 export const APELIDOS = ['do Moinho', 'da Ponte', 'Ferreira', 'Carvalhal', 'da Ribeira', 'Pedreira', 'do Vau', 'Trigueiro', 'da Fonte', 'Lameiro',
   'Sete-Dedos', 'Barbaruiva', 'do Outeiro', 'Cabrita', 'Valadares', 'Meia-Légua', 'das Neves', 'Torrão', 'Pé-de-Vento', 'Cardoso'];
+
+/** Duas respostas que não se contradizem viram uma terceira: fazer as duas (Tales, 09/12/2026: "pq eu n faço os dois?").
+ *  Soma custos e efeitos; a pessoa e o povo lembram das duas coisas. */
+export function juntar(label: string, a: Opcao, b: Opcao): Opcao {
+  const soma = (x?: number, y?: number) => (x === undefined && y === undefined ? undefined : (x ?? 0) + (y ?? 0));
+  const o: Opcao = { label };
+  const num = ['cost', 'gain', 'grain', 'povo', 'moral', 'soldados', 'mortos', 'rival'] as const;
+  for (const k of num) { const v = soma(a[k], b[k]); if (v !== undefined) o[k] = v; }
+  const est = [...(a.estoque ?? []), ...(b.estoque ?? [])]; if (est.length) o.estoque = est;
+  const gr = [...(a.grupos ?? []), ...(b.grupos ?? [])]; if (gr.length) o.grupos = gr;
+  if (a.povoLabel || b.povoLabel) o.povoLabel = [a.povoLabel, b.povoLabel].filter(Boolean).join(', e ');
+  if (a.pessoa && b.pessoa && a.pessoa[0] === b.pessoa[0]) o.pessoa = [a.pessoa[0], `${a.pessoa[1]}, e ${b.pessoa[1].charAt(0).toLowerCase()}${b.pessoa[1].slice(1)}`, a.pessoa[2] + b.pessoa[2]];
+  else if (a.pessoa || b.pessoa) o.pessoa = (a.pessoa ?? b.pessoa)!;
+  if (a.chron || b.chron) o.chron = [a.chron, b.chron].filter(Boolean).join(' ');
+  if (a.forasteiro || b.forasteiro) o.forasteiro = (a.forasteiro ?? b.forasteiro)!;
+  return o;
+}
