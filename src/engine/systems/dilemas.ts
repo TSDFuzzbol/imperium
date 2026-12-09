@@ -10,7 +10,7 @@ import { clamp, remember, quando } from '../core';
 import { PROVS } from '../types';
 import type { Dispatch, GroupId, HouseId, OptionMemory, ProvId, World } from '../types';
 import { AO_RESPONDER, GESTURES } from './elenco';
-import { ecos, porqueTexto } from './ecos';
+import { deQuem, ecos, porqueTexto } from './ecos';
 import { chron, fact, fmtMonth } from '../core';
 import { rand, seedRng, type RngState } from '../rng';
 import { groupName } from './politics';
@@ -33,7 +33,7 @@ export function rivaisDe(g: GroupId | string): { g: GroupId; por: string }[] {
   const fixos: Record<string, [string, string][]> = {
     liga: [['igreja', 'A Ordem da Fé não gosta de ver banqueiros da Liga mandando no palácio'], ['casa:merrow', 'A Casa Merrow vive dos pedágios que a Liga quer diminuir']],
     igreja: [['liga', 'A Liga Mercantil acha que a Ordem da Fé custa caro demais à coroa']],
-    exercito: [['casa:rhovar', 'A Casa Rhovar tem soldados próprios, pagos pelo duque, e não gosta de ver o Exército do rei mais forte que eles'], ['liga', 'O soldo dos soldados sai do imposto que os mercadores pagam']],
+    exercito: [['casa:rhovar', 'A Casa Rhovar tem soldados próprios, pagos pelo duque, e não quer ver o Exército do rei mais forte que os soldados dela'], ['liga', 'O soldo dos soldados sai do imposto que os mercadores pagam']],
     'casa:rhovar': [['exercito', 'Os capitães do Exército não querem o duque de Rhovar mandando na fronteira']],
     'casa:vaelmont': [['casa:avarenne', 'A Casa Avarenne não suporta ver a Casa Vaelmont mais perto do trono'], ['povo:valtheris', 'O povo de Valtheris acha que o rei virou amigo dos nobres']],
     'casa:avarenne': [['casa:vaelmont', 'A Casa Vaelmont não suporta ver a Casa Avarenne mais perto do trono'], ['casa:caldran', 'Quando Altamar ganha, a Casa Caldran perde']],
@@ -117,7 +117,7 @@ export function cobrancasDispatches(w: World, add: Add) {
     who: QUEM_COBRA[c.rival] ?? (casa ? `Emissário da ${nome}` : `Porta-voz do povo de ${PROV_DATA[prov].name}`),
     face: FACE[c.rival] ?? (casa ? 'nobre' : 'campones'), prov, group: c.rival, urgent: false, target: prov, amount: c.valor,
     title: `${maiusc(oGrupo(c.rival))} pede o mesmo que ${oGrupo(c.contra)} ganhou`,
-    text: `"Majestade, ${quandoMin(c.feito)} o senhor deu ${aoGrupo(c.contra)} o que eles pediram. ${c.por}. Viemos pedir o mesmo cuidado: ${c.valor.toLocaleString('pt-BR')} coroas ${PARA_QUE[c.rival] ?? PARA_QUE[kindDe(c.rival)]}. Se o senhor não quiser pagar, que diga aqui, na nossa frente, que não vai tratar a nós como tratou a eles."`,
+    text: `"Majestade, ${quandoMin(c.feito)} o senhor atendeu ao pedido ${deQuem(groupName(c.contra))}. ${c.por}. Viemos pedir o mesmo cuidado: ${c.valor.toLocaleString('pt-BR')} coroas ${PARA_QUE[c.rival] ?? PARA_QUE[kindDe(c.rival)]}. Se o senhor não quiser pagar, que diga aqui, na nossa frente, que não vai tratar a nós como tratou a eles."`,
     eco: { acao: c.acao, titulo: '', dia: c.feito, bom: false, quem: groupName(c.contra) },
     options: [
       { label: `Pagar ${c.valor.toLocaleString('pt-BR')} coroas ${dePronome(c.rival)}`, decree: { verb: 'gesto', dispatch: '', gesture: 'cobra:pagar' }, mem: { label: 'Você pagou a nós o mesmo que pagou ao outro lado', weight: 4 } },

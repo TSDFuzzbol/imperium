@@ -134,10 +134,11 @@ export function mundoSpecs(w: World): Spec[] {
         severity: -casa.a / 2, topic: `mundo:casa:${casa.h}`, target: casa.h, amount: 2000,
         who: 'Chefe da Casa Vaelmont', person: 'ysolene', face: 'nobre', prov: 'valtheris', group: 'casa:vaelmont', urgent: false,
         title: `A ${H.name} está ofendida`,
-        text: `"A ${H.name} anda falando mal do trono${why && why.weight < 0 ? `. Não esqueceram isto: ${lower(why.label)}` : ''}. Eu janto com eles na semana que vem. Com um presente de 2 mil coroas na mão, posso acalmar os ânimos."`,
+        // a queixa vem entre aspas, como fala da outra casa: dita pela Dama sem aspas, parecia ela falando de si mesma (Tales, 09/12/2026)
+        text: `"Majestade, a ${H.name} anda falando mal do trono.${why && why.weight < 0 ? ` Lá, o que mais repetem é: \u2018${why.label.replace(/[.]$/, '')}\u2019.${/Vaelmont|Dama/.test(why.label) ? ' Sim, é de mim e da minha casa que falam.' : ''}` : ''} Eu janto com eles na semana que vem. Se eu levar um presente de 2 mil coroas em nome do senhor, posso acalmar os ânimos."`,
         options: [
-          { label: 'Pedir que ela interceda (2.000)', decree: g('mundo:interceder') },
-          { label: 'Dizer que a coroa não precisa de intermediária', decree: g('mundo:dispensar-dama') },
+          { label: 'Mandar o presente pela Dama (2.000)', decree: g('mundo:interceder') },
+          { label: 'Dizer que a coroa fala com as casas sem intermediária', decree: g('mundo:dispensar-dama') },
           wait('Você deixou a oferta da Dama sem resposta', -1),
         ],
       });

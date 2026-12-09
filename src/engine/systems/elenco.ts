@@ -331,7 +331,7 @@ export const GESTURES: Record<string, Gesture> = {
     apply: (w) => {
       const f = lembrar(w, 'ysolene', { id: 'sobrinho', label: 'Você deu ao sobrinho dela um lugar no Conselho', weight: 10, grave: true });
       casaMem(w, 'vaelmont', 'sobrinho', 'Um Vaelmont no Conselho', 6, f);
-      for (const h of ['avarenne', 'deveyr', 'dorn', 'caldran', 'merrow', 'rhovar', 'esteren'] as const) casaMem(w, h, 'vaelmont', 'Os Vaelmont mandam no novo soberano', -2, f);
+      for (const h of ['avarenne', 'deveyr', 'dorn', 'caldran', 'merrow', 'rhovar', 'esteren'] as const) casaMem(w, h, 'vaelmont', 'O rei dá ouvidos demais à Casa Vaelmont', -2, f);
       groupMem(w, 'povo:valtheris', 'vaelmont', 'Mais um Vaelmont no poder', -2, f);
       if (w.people.pardal.memory.some((m) => m.id === 'protegido' || m.id === 'abandonado')) lembrar(w, 'pardal', { id: 'aldric', label: 'Você deu poder ao Vaelmont que bateu nele', weight: -5 });
       chron(w, { kind: 'politica', weight: 2, fact: f, title: 'Aldric Vaelmont no Conselho', text: 'O sobrinho da Dama Vaelmont tomou assento no Conselho. As outras casas contaram as cadeiras e não gostaram da conta.' });

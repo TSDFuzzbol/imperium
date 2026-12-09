@@ -642,6 +642,7 @@ Os documentos de 1.0 a 1.2 foram produzidos em conversas com o ChatGPT e não es
 ## 19. Registro de versões
 
 - **03/12/2026, correção do Tales (CONFIRMADO):** as opções não contam antes o que vai acontecer (sem setas de quem ganha e quem perde, sem prazos nem avisos no botão). A consequência aparece depois, na reação, nos ecos e na fala das pessoas. O foco do jogo é imersão. Ver `docs/decisions/ADR-0017-sem-previsao-nas-opcoes.md`.
+- **09/12/2026, correção do Tales (CONFIRMADO):** todo texto do jogo tem que ser de fácil entendimento (quem pede, o quê, por quê); e as opções não podem ser falsamente excludentes: se duas ações não se contradizem, o rei pode fazer as duas. Ver `docs/decisions/ADR-0022-textos-claros-e-fazer-as-duas.md` e `docs/design/ESCRITA.md`.
 
 - **1.0 (21/11/2026):** primeira consolidação, com base no GDD 1.0, na Seção 24, no Documento de Desenvolvimento 1.1 e no Atlas de Asterra 1.0.
 - **1.1 (21/11/2026):** incorporação do Dossiê de Eldoria 1.2.
