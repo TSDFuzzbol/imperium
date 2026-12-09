@@ -127,7 +127,7 @@ O Tales aprovou ("pode fazer todas") a escolha do casamento mexer com as casas e
 - Os 7 marcos do herdeiro e as idades (0, 2, 4, 7, 9/12, 13, 16), com a primeira palavra contada pela ama no 1º ano.
 - Os 6 preceptores e o que cada um ensina; o padrinho e o noivado lembrados por muito tempo (some 3% por mês).
 - Mudança de comportamento: `tests/herdeiro.test.ts` (pergunta do herdeiro) passou a marcar os marcos da idade como já vividos, porque aos 8 anos o marco "diante da corte" abre antes da pergunta.
-- Pergunta aberta: o herdeiro prometido deveria casar de verdade aos 18 (e o casamento dele mexer com as casas de novo)?
+- Respondida (Tales, 09/12/2026, "ele q sabe"): aos 18 o herdeiro casa, e quem decide se cumpre o noivado é ele, pelo jeito e pela criação. As regras da decisão (lado 3+, do contra sozinho, franco e ousado) são PROPOSTA.
 
 ## Tramas da corte com rosto (08/12/2026, ideia CONFIRMADA; detalhes PROPOSTA)
 O Tales aprovou ("pode fazer todas") as conspirações descobertas aos poucos, por cartas, boatos e pela rede de confiança. Entrou (ver `docs/systems/tramas.md`). Inventado por Claude e esperando o ok:

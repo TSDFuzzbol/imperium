@@ -29,6 +29,7 @@ Só o herdeiro (o filho mais velho) vive os marcos, para não repetir com cada f
 | 9 (e 12) | Noivado | Até 3 casas pedem a mão (a família do cônjuge, a casa do padrinho e a casa mais de bem). Prometer: a casa +6 por muito tempo, as outras −2 (família e padrinho −3). "Ainda é cedo" uma vez só: a pergunta volta aos 12. "Vai escolher quando crescer": casas −2, povos +1. |
 | 13 | A noite / o Conselho | Com menos tardes que anos de idade, ou do contra: foge para a taverna (buscar pessoalmente, mandar a guarda, esperar). Senão, pede para ver o Conselho (cadeira, cortina, ainda não). |
 | 16 | Maioridade | Uma tarefa: governar a província da casa do noivado (ou Valtheris), comandar a guarda, assento no Conselho ou ficar ao seu lado. Na coroação, quem foi governado e a guarda comandada lembram +3. |
+| 18 | Casamento | **Quem decide é o herdeiro** (Tales, 09/12/2026: "ele q sabe"). Prometido a uma casa, cumpre, a não ser que tenha crescido perto do povo (lado 3+), seja do contra e tenha ficado sozinho, ou seja franco e ousado ao mesmo tempo; aí casa com alguém do povo (ou com outra casa, se for do lado da nobreza). Livre: perto do povo casa com alguém do povo, senão com a casa mais de bem com a coroa. O jogador só reage: abençoar, dar festa para a cidade (1.500 coroas), tentar convencer a cumprir (Língua de Prata) ou abençoar e mandar 2.000 coroas à casa. Noivado quebrado: a casa prometida −6 (com compensação, −2). |
 
 ## 4. Dados
 `Familia.casas` (`CasasDoCasamento`) e `Filho.crescer` (`Crescer`): campos opcionais, saves antigos começam vazios. Sem migração.
@@ -38,7 +39,6 @@ Só o herdeiro (o filho mais velho) vive os marcos, para não repetir com cada f
 
 ## 10. Lacunas
 - Só o herdeiro vive os marcos; os irmãos não.
-- O noivado não vira casamento: quando o herdeiro herda, a casa prometida lembra, mas o casamento dele ainda não acontece.
 - O cônjuge ainda não fala no Conselho; os pedidos da casa vêm só pela cena no quarto.
 - As uniões entre casas (`casas.unioes`) ainda não são lidas pelas tramas.
 - Retrato de criança ainda não existe.

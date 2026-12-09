@@ -12,6 +12,9 @@
 - Prender qualquer suspeito: líder acaba a trama; cúmplice conta quem lidera; inocente lembra. O resultado só aparece depois (ADR-0017).
 - Spec reescrita em `docs/systems/tramas.md`; ferramentas `tools/medir-tramas.ts`, `tools/trama-save.ts` e `tools/shot-tramas.cjs`.
 
+## Depois (09/12/2026)
+O Tales respondeu "ele q sabe" à pergunta do noivado: entrou o marco dos 18 anos, em que o herdeiro decide sozinho se cumpre o noivado, e o jogador só reage.
+
 ## O que foi testado
 `npm run typecheck`, `npm test` (315 passam, 13 deles das tramas), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros, e capturas do cartão da trama em 390×844 e 360×640 a partir de um salvamento com trama.
 
