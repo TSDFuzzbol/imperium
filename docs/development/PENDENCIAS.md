@@ -113,6 +113,8 @@ O Tales aprovou ("pode fazer todas") o disfarce e a viagem em cenas próprias e 
 - O reconhecimento passou para o fim da noite (antes era na hora de sair). A chance mostrada na lista de lugares continua.
 - Os quatro eixos do jeito dos filhos, os três temperamentos, os pesos e o esquecimento de 3% por mês.
 - Respondida (Tales, 08/12/2026, "escolher"): o jogador escolhe se o herdeiro de 6 a 15 anos vai junto na viagem.
+- Novo (09/12/2026, PROPOSTA): os boatos de quem ouve mais disfarçado saem do mundo real e não se repetem (`systems/ouvidos.ts`); textos e pesos esperam o ok.
+- Aberto (09/12/2026): os acontecimentos da noite disfarçada (3 a 4 por lugar) ainda voltam depois de 120 dias, o que vai contra o ADR-0020. Para nunca repetir, é preciso escrever mais acontecimentos por lugar, ou aceitar noites sem acontecimento quando acabarem.
 
 ## Quem cumpre as ordens (08/12/2026, direção CONFIRMADA; detalhes PROPOSTA)
 O Tales aprovou "quem ocupa o cargo age por você" ("pode fazer todas"). Entrou: cada ordem é levada por quem ocupa o cargo do assunto e pode sair do trilho (ver `docs/systems/execucao.md`). Inventado por Claude e esperando o ok:
