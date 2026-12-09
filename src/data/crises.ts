@@ -60,19 +60,19 @@ export const CRISE_NOME: Record<CriseTipo, [string, string, string]> = {
 /** O que o rosto diz em cada etapa. {n} = número da crise (fome em %, moral em %, meses). */
 export const CRISE_FALA: Record<CriseTipo, [string[], string[], string[]]> = {
   fome: [
-    ['Ainda não é fome de morrer, Majestade. É fome de cortar a fatia. Mas {n} de cada cem já cortam.', 'As crianças pedem pão duas vezes. Na segunda, a gente finge que não ouviu. São {n} de cada cem casas assim.'],
-    ['Brigaram na porta do moinho por um saco. {n} de cada cem não comem o que precisam. Isso não é mais conversa de mãe.', 'Já tem gente comendo a semente do ano que vem. {n} de cada cem passam fome. O que vamos plantar?'],
+    ['Ainda ninguém morre de fome, Majestade, mas as famílias já comem menos. {n} de cada cem casas já diminuíram a comida.', 'As crianças pedem mais pão, e não tem. A gente finge que não ouviu. São {n} de cada cem casas assim.'],
+    ['Brigaram na porta do moinho por um saco de farinha. {n} de cada cem não comem o que precisam. A coisa está ficando séria.', 'Já tem gente comendo a semente do ano que vem. {n} de cada cem passam fome. O que vamos plantar?'],
     ['Enterramos gente toda semana. {n} de cada cem passam fome. Não venho pedir, Majestade. Venho contar.', 'As paróquias não têm mais onde pôr os mortos. {n} de cada cem passam fome, e quem pode, vai embora.'],
   ],
   desordem: [
-    ['Quebraram a janela do coletor. Ninguém viu quem foi, e todo mundo sabe.', 'Tem reunião nas tavernas toda noite. Ainda é só conversa, mas a conversa está alta.'],
-    ['A cidade fechou as portas para os homens da coroa. Imposto não entra, ordem não sai.', 'Puseram fogo no celeiro do intendente. Dizem que o rei não manda em quem não come.'],
+    ['Quebraram a janela do coletor de impostos. Ninguém diz quem foi, mas todo mundo sabe. O povo está com raiva da coroa.', 'Tem reunião nas tavernas toda noite. Ainda é só conversa, mas a conversa está alta.'],
+    ['A cidade fechou as portas para os homens da coroa. Ninguém paga imposto e ninguém obedece mais.', 'Puseram fogo no celeiro do intendente. Dizem que o rei não manda em quem não come.'],
     ['Faz {n} meses que a coroa não manda aqui. Já tem quem cobre imposto em nome de outro.', 'Os líderes da revolta já nomearam juiz. Se ninguém vier, Majestade, logo não vão precisar de rei.'],
   ],
   guarnicao: [
     ['A moral está em {n} de cem. Os homens cumprem a ordem, mas devagar. Muito devagar.', 'Os homens jogam dados no lugar de treinar. A moral está em {n} de cem.'],
     ['Três sumiram esta semana, Majestade, com cavalo e tudo. A moral está em {n} de cem.', 'Os sargentos já não dormem: vigiam os próprios homens. A moral está em {n} de cem.'],
-    ['Não é mais guarnição, Majestade. É meia dúzia de fiéis e um portão aberto. A moral está em {n} de cem.', 'Os que ficaram vendem a armadura para comer. A moral está em {n} de cem.'],
+    ['Quase não sobrou guarnição, Majestade: meia dúzia de soldados fiéis e um portão sem guarda. A moral está em {n} de cem.', 'Os que ficaram vendem a armadura para comer. A moral está em {n} de cem.'],
   ],
 };
 
