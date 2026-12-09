@@ -33,6 +33,8 @@ export interface Efeito {
 /** Uma resposta. Com `risco`, o resultado depende da sorte, e a chance aparece antes (regra do Tales). */
 export interface Opcao extends Efeito {
   label: string;
+  /** Opção "fazer as duas": de quais opções ela junta (para aparecer logo depois delas no cartão). */
+  junta?: [number, number];
   risco?: { pct: number; sim: Efeito & { texto: string }; nao: Efeito & { texto: string } };
 }
 
@@ -241,7 +243,7 @@ export const EVENTOS: Evento[] = [
     id: 'pintor', tom: 'bom', peso: 2, pausa: 500, desde: 45,
     face: 'mercador', papel: 'Pintor viajante|Pintora viajante',
     title: 'Um pintor quer o retrato real',
-    text: '"Pintei duques, bispos e um cachorro de raça muito importante, Majestade. Sou {nome}. Quero pintar o soberano novo de Eldoria, do jeito que for: no trono, a cavalo ou com a vassoura de antes."',
+    text: '"Pintei duques, bispos e um cachorro de raça muito importante, Majestade. Sou {nome}. Quero pintar o soberano novo de Eldoria, do jeito que for: no trono, a cavalo ou com as roupas de criado de antes."',
     options: [
       { label: 'No trono, com a coroa (800)', cost: 800, grupos: [['casa', 'O retrato dá ares de rei de verdade', 3]], chron: 'O retrato do soberano no trono foi pendurado no salão. A coroa saiu um pouco maior do que é.' },
       { label: 'Com as roupas do ofício antigo (300)', cost: 300, povo: 4, povoLabel: 'O rei se deixou pintar como um de nós', grupos: [['casa', 'Um rei pintado como criado', -2]], chron: 'O retrato do soberano com as roupas do ofício antigo foi copiado em gravuras. Vende muito nas feiras.' },
@@ -589,7 +591,7 @@ export const EVENTOS: Evento[] = [
     id: 'mercenarios-rival', tom: 'ruim', peso: 1, cadeia: true,
     face: 'soldado', papel: 'Batedor da fronteira|Batedora da fronteira',
     title: 'O Lobo Cinzento agora serve a {rival}',
-    text: '"Majestade, a bandeira do lobo cinzento apareceu do outro lado {linha}. A capitã mandou um recado: que o senhor devia ter pago."',
+    text: '"Majestade, a bandeira do lobo cinzento apareceu do outro lado {linha}. A capitã mandou um recado: o senhor devia ter pago a eles quando teve a chance."',
     golpe: { rival: 0.05, prepText: '' },
     options: [
       { label: 'Reforçar a fronteira com a guarda da capital', moral: 0.03, grupos: [['exercito', 'O soberano reforçou a fronteira', 2]] },
@@ -725,7 +727,7 @@ export const EVENTOS: Evento[] = [
     id: 'poeta', tom: 'misto', peso: 2, pausa: 500, desde: 60,
     face: 'mercador', papel: 'Poeta de Valtheris|Poetisa de Valtheris',
     title: 'Um poema sobre o soberano corre as tavernas',
-    text: '"Escrevi uns versos sobre o senhor, Majestade. Rimam vassoura com coroa, o que não é fácil. Sou {nome}. Uns riem, outros choram. Queria saber se posso continuar."',
+    text: '"Escrevi uns versos sobre o senhor, Majestade. Contam a história do criado que virou rei. Sou {nome}. Uns riem, outros choram. Queria saber se posso continuar."',
     options: [
       { label: 'Pagar uma pensão de poeta da corte (300)', cost: 300, povo: 3, povoLabel: 'O rei tem poeta próprio', chron: 'A coroa deu pensão a {nome}, que rima vassoura com coroa. Os versos agora saem com selo real.' },
       { label: 'Pedir versos mais respeitosos', povo: -1, povoLabel: 'O rei não gosta de piada', grupos: [['casa:vaelmont', 'O soberano exige respeito', 2]] },
@@ -1102,6 +1104,46 @@ export const EVENTOS: Evento[] = [
 
 // os que nascem da memória, do passado do soberano e do começo da partida
 EVENTOS.push(...EVENTOS_MEMORIA, ...EVENTOS_CORTE, ...EVENTOS_PASSADO);
+
+// Respostas que não se contradizem: o soberano pode fazer as duas (Tales, 09/12/2026, "pq eu n faço os dois?").
+const AMBAS: Record<string, [number, number, string]> = {
+  'feira-grande': [0, 2, 'Cobrar a taxa e ir à feira em pessoa'],
+  peregrinos: [0, 2, 'Dar abrigo e pão e escoltar a procissão (600)'],
+  incendio: [0, 1, 'Reconstruir e investigar quem pôs o fogo (3.000)'],
+  'fome-saqueadores': [0, 2, 'Pagar o dono, perdoar os famintos e mandar grão (800)'],
+  'cao-heroi': [0, 1, 'Dar a medalha e adotar o cão no castelo'],
+  escaramuca: [0, 2, 'Protestar em {capital} e pagar a família do morto (200)'],
+  'boato-morte': [1, 2, 'Mandar arautos e descobrir quem espalhou'],
+  'furto-tesouro': [0, 2, 'Investigar discretamente e trocar a fechadura (50)'],
+  desabamento: [0, 1, 'Mandar engenheiros e dar pensão às famílias (1.500)'],
+  tempestade: [0, 1, 'Dar pensão às viúvas e construir o farol (3.200)'],
+  enchente: [0, 1, 'Dar abrigo e comida e mandar soldados ajudar (1.200)'],
+  febre: [0, 2, 'Mandar os físicos e pedir ajuda à Ordem (1.900)'],
+  gafanhotos: [0, 1, 'Mandar grão e isentar a aldeia do dízimo (perde 1.500)'],
+  bandidos: [0, 1, 'Limpar a estrada e pagar escolta (1.000)'],
+  'inverno-duro': [0, 1, 'Abrir o bosque real e distribuir grão'],
+  'agua-ruim': [0, 1, 'Proibir os curtumes e fazer a fonte nova (1.000)'],
+  'guarnicao-jogo': [0, 1, 'Fechar a taverna e perdoar as dívidas dos soldados (400)'],
+  'm-repressao-luto': [0, 1, 'Erguer a pedra e pagar pensão às famílias (1.800)'],
+  'm-fome-cemiterio': [0, 1, 'Ir à missa e mandar trigo às famílias (800)'],
+  'm-rosalva-ouviu': [0, 1, 'Pagar o remédio da filha de Rosalva e chamar o nobre (300)'],
+  'm-ulric-baixa': [0, 1, 'Ir a Rhovan e pagar o prêmio aos homens (900)'],
+  'm-pardal-meninos': [0, 1, 'Dar pão e insígnia e mandar os onze à escola (100)'],
+  'm-brasia-portao': [0, 1, 'A coroa paga o caldo, e você serve uma tarde com ela (400)'],
+  'm-bento-fiscal': [0, 1, 'Sentar na porteira com Bento e perdoar o imposto'],
+  'm-isaura-celeiros': [0, 1, 'Mandar carroças e escrever a Isaura de próprio punho (500)'],
+  'm-teseu-navio': [0, 1, 'Ir a Altamar e mandar a bandeira real (300)'],
+  'm-clemencia-bencao': [0, 1, 'Ir à missa e mandar óleo e velas (300)'],
+  'm-ulric-voluntarios': [0, 1, 'Mandar vinho e carne e escrever aos soldados (300)'],
+  'm-vhalmar-falcao': [0, 1, 'Mandar a espada e ir caçar com o duque'],
+  'f-grato': [0, 1, 'Pagar a cadeira e dar o sermão com abraço (150)'],
+  'f-ciume': [0, 1, 'Sentar {nome} ao seu lado e pedir desculpas da Dama'],
+  'p-amor': [0, 1, 'Pedir perdão a sós e dar a pensão (600)'],
+  'p-padeiro': [0, 1, 'Pagar a conta e nomear Gil padeiro da casa real (200)'],
+  'p-amor-2-convite': [0, 1, 'Ir ao casamento e levar um presente (300)'],
+  'p-nobre-2-aliado': [0, 1, 'Convidar para o Conselho e agradecer em público'],
+};
+ambas(EVENTOS, AMBAS);
 export const EVENTO: Record<string, Evento> = Object.fromEntries(EVENTOS.map((e) => [e.id, e]));
 
 /** Nomes de quem traz as notícias (PROPOSTA). Juntos com os sobrenomes, dão centenas de pessoas diferentes. */
@@ -1109,3 +1151,46 @@ export const PRENOMES_F = ['Joana', 'Bertolina', 'Guida', 'Leonor', 'Inês', 'Il
 export const PRENOMES_M = ['Martim', 'Afonso', 'Tomé', 'Bráulio', 'Gaspar', 'Simão', 'Rufino', 'Anselmo', 'Vasco', 'Cosme', 'Baltasar', 'Crispim', 'Lourenço', 'Fradique', 'Tibúrcio', 'Damião', 'Elói', 'Quirino', 'Abílio', 'Policarpo'];
 export const APELIDOS = ['do Moinho', 'da Ponte', 'Ferreira', 'Carvalhal', 'da Ribeira', 'Pedreira', 'do Vau', 'Trigueiro', 'da Fonte', 'Lameiro',
   'Sete-Dedos', 'Barbaruiva', 'do Outeiro', 'Cabrita', 'Valadares', 'Meia-Légua', 'das Neves', 'Torrão', 'Pé-de-Vento', 'Cardoso'];
+
+/** Duas respostas que não se contradizem viram uma terceira: fazer as duas (Tales, 09/12/2026: "pq eu n faço os dois?").
+ *  Soma custos e efeitos; a pessoa e o povo lembram das duas coisas. */
+export function juntar(label: string, a: Opcao, b: Opcao): Opcao {
+  const soma = (x?: number, y?: number) => (x === undefined && y === undefined ? undefined : (x ?? 0) + (y ?? 0));
+  const o: Opcao = { label };
+  const num = ['cost', 'gain', 'grain', 'povo', 'moral', 'soldados', 'mortos', 'rival'] as const;
+  for (const k of num) { const v = soma(a[k], b[k]); if (v !== undefined) o[k] = v; }
+  const est = [...(a.estoque ?? []), ...(b.estoque ?? [])]; if (est.length) o.estoque = est;
+  const gr = [...(a.grupos ?? []), ...(b.grupos ?? [])]; if (gr.length) o.grupos = gr;
+  if (a.povoLabel || b.povoLabel) o.povoLabel = [a.povoLabel, b.povoLabel].filter(Boolean).join(', e ');
+  if (a.pessoa && b.pessoa && a.pessoa[0] === b.pessoa[0]) o.pessoa = [a.pessoa[0], `${a.pessoa[1]}, e ${b.pessoa[1].charAt(0).toLowerCase()}${b.pessoa[1].slice(1)}`, a.pessoa[2] + b.pessoa[2]];
+  else if (a.pessoa || b.pessoa) o.pessoa = (a.pessoa ?? b.pessoa)!;
+  if (a.chron || b.chron) o.chron = [a.chron, b.chron].filter(Boolean).join(' ');
+  if (a.forasteiro || b.forasteiro) o.forasteiro = (a.forasteiro ?? b.forasteiro)!;
+  if (a.risco || b.risco) o.risco = (a.risco ?? b.risco)!; // o que é certo acontece, e o que depende de sorte continua dependendo
+  if (a.segue || b.segue) o.segue = (a.segue ?? b.segue)!;
+  if (a.prep || b.prep) o.prep = true;
+  if (a.acolher || b.acolher) o.acolher = true;
+  return o;
+}
+
+/** Ordem em que as opções aparecem no cartão: a opção junta logo depois das duas que ela junta. Devolve [opção, índice original]. */
+export function naOrdem<O extends Opcao>(ops: O[]): [O, number][] {
+  const out: [O, number][] = [];
+  ops.forEach((o, i) => { if (!o.junta) out.push([o, i]); });
+  ops.forEach((o, i) => {
+    if (!o.junta) return;
+    const depois = out.findIndex(([, j]) => j === Math.max(...o.junta!));
+    out.splice(depois + 1, 0, [o, i]);
+  });
+  return out;
+}
+
+/** Acrescenta as opções "fazer as duas" no fim da lista (no fim, para não mudar o número das opções de casos já abertos num salvamento).
+ *  mapa: id do acontecimento -> [primeira, segunda, texto do botão]. */
+export function ambas<T extends { id: string; options: Opcao[] }>(lista: T[], mapa: Record<string, [number, number, string]>): void {
+  for (const e of lista) {
+    const a = mapa[e.id];
+    if (a) e.options.push({ ...juntar(a[2], e.options[a[0]], e.options[a[1]]), junta: [a[0], a[1]] });
+  }
+  for (const id of Object.keys(mapa)) if (!lista.some((e) => e.id === id)) throw new Error(`ambas: acontecimento ${id} não existe`);
+}

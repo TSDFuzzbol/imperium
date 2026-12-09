@@ -146,3 +146,9 @@ O Tales aprovou ("pode fazer todas") o fim do reinado que conta como o soberano 
 - A corte vira a página: cada pessoa guarda 30% do que sentia pelo soberano anterior e se apresenta de novo a quem herda. Antes, guardava tudo, com as lembranças em "você" erradas.
 - Três variantes por título, para que dois reinados não tenham o mesmo nome.
 - Pergunta aberta: a cerimônia usa a arte que já existia (o leito de Teodoro, o salão do trono e a biblioteca). Uma cena nova, como o cortejo pelas ruas de Valtheris ou a cripta dos reis, pode entrar se o Tales quiser.
+
+## Decisões de 09/12/2026
+| # | Decisão | Estado |
+|---|---|---|
+| P30 | Textos de fácil entendimento (quem pede, o quê, por quê) | **CONFIRMADO** pelo Tales. ADR-0022, `docs/design/ESCRITA.md`. |
+| P31 | Opções não falsamente excludentes: se duas ações não se contradizem, o rei pode fazer as duas | **CONFIRMADO** pelo Tales. Quais casos ganharam a opção junta é PROPOSTA. |

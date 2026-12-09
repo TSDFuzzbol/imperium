@@ -212,9 +212,9 @@ export const EVENTOS_CORTE: Evento[] = [
     motivo: daPessoa('clemencia', -6),
     face: 'clerigo', papel: 'Prior da Ordem|Priora da Ordem',
     title: 'A Madre pergunta no púlpito quem ungiu o soberano',
-    text: '"Majestade, sou {nome}, da Ordem. No domingo, a Madre Clemência perguntou do púlpito, com voz de quem não quer resposta: quem ungiu este soberano? Ninguém respondeu. A Madre deixou o silêncio durar. Durou bastante."',
+    text: '"Majestade, sou {nome}, da Ordem. No domingo, a Madre Clemência perguntou do púlpito: quem abençoou a coroação deste soberano? Ninguém respondeu, porque a Ordem nunca abençoou. A Madre deixou o silêncio durar, para todos repararem que o senhor é rei sem a bênção da Igreja."',
     options: [
-      { label: 'Pedir à Madre que o unja em cerimônia', grupos: [['igreja', 'O soberano pediu a unção da Ordem', 6], ['casa:vaelmont', 'O soberano se ajoelhou para a Ordem', -2]], pessoa: ['clemencia', 'Você pediu a unção a ela', 7], chron: 'O soberano se ajoelhou diante da Madre Clemência, e ela derramou o óleo devagar, como quem confere uma conta. A catedral encheu até a escada.' },
+      { label: 'Pedir à Madre que abençoe a sua coroação numa cerimônia', grupos: [['igreja', 'O soberano pediu a unção da Ordem', 6], ['casa:vaelmont', 'O soberano se ajoelhou para a Ordem', -2]], pessoa: ['clemencia', 'Você pediu a unção a ela', 7], chron: 'O soberano se ajoelhou diante da Madre Clemência, e ela derramou o óleo devagar, como quem confere uma conta. A catedral encheu até a escada.' },
       { label: 'Responder no mesmo púlpito, no domingo seguinte', risco: { pct: 50, sim: { texto: 'O soberano subiu ao púlpito e falou de Teodoro, que o escolheu, e do povo, que o aceitou. A Madre ouviu até o fim e não respondeu. O povo saiu falando do discurso.', povo: 4, povoLabel: 'O soberano falou bonito na catedral' }, nao: { texto: 'O soberano gaguejou no púlpito. A Madre, com pena, terminou o sermão por ele. A corte comentou por um mês.', grupos: [['igreja', 'O soberano não sabe pregar', -3]] } } },
       nada('Deixar a Madre falar sozinha', { grupos: [['igreja', 'A Ordem duvida do soberano', -3]] }),
     ],
@@ -248,7 +248,7 @@ export const EVENTOS_CORTE: Evento[] = [
     motivo: (w) => (presente(w, 'rosalva') ? daPessoa('rosalva', -6)(w) : null),
     face: 'espiao', papel: 'Informante nas tavernas|Informante nas tavernas',
     title: 'O que se fala no castelo chega às tavernas',
-    text: '"Majestade, eu sou {nome}, e ouço nas tavernas. Faz semanas que o que se diz no seu quarto de manhã, se canta na taverna à noite. Ninguém sabe quem leva. A lavadeira muda é a única que entra em todo canto, mas muda não conta nada. Não é?"',
+    text: '"Majestade, eu sou {nome}, e ouço nas tavernas. Faz semanas que o que se diz no seu quarto de manhã, se canta na taverna à noite. Ninguém sabe quem leva. A lavadeira muda, a Rosalva, é a única que entra em todo canto. Dizem que muda não conta nada. Será?"',
     options: [
       { label: 'Pagar o remédio da filha de Rosalva (300)', cost: 300, pessoa: ['rosalva', 'Você pagou o remédio da filha dela', 7], chron: 'O remédio da filha de Rosalva agora vem do boticário do castelo. As tavernas, de repente, ficaram sem assunto.' },
       { label: 'Trocar todos os criados do corredor real', pessoa: ['rosalva', 'Você a tirou do corredor', -4], grupos: [['povo:valtheris', 'O soberano mandou embora os criados', -2]] },

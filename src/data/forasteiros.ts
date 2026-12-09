@@ -124,7 +124,7 @@ export const AMBICOES: Ambicao[] = [
   {
     id: 'monopolio', nome: 'ficar rico com um privilégio', fim: '{nome} ficou ric{o/a} com o privilégio do rei. Paga em dia, e reclama alto.',
     passos: [
-      { title: '{curto} quer vender {produto} na corte', text: '"Majestade, ninguém em Eldoria faz {produto} como eu. Peço só licença para vender aos nobres. A coroa ganha a sua parte."', sim: { label: 'Dar licença', estima: 3, gain: 300 }, nao: { label: 'Não', estima: -2 } },
+      { title: '{curto} quer vender {produto} na corte', text: '"Majestade, ninguém em Eldoria faz {produto} como eu. Peço só licença para vender aos nobres. A coroa ganha a sua parte."', sim: { label: 'Dar licença', estima: 3, gain: 300 }, nao: { label: 'Não dar a licença', estima: -2 } },
       { title: '{curto} quer o privilégio só para si', text: '"Os outros copiam meu {produto}, Majestade, e fazem pior. Se o senhor me der o privilégio, só eu vendo, e a coroa leva um quinto."', sim: { label: 'Dar o privilégio', estima: 5, gain: 800, grupo: ['liga', 'O soberano deu privilégio a gente de fora', -4] }, nao: { label: 'Comércio é livre em Eldoria', estima: -3, grupo: ['liga', 'O soberano manteve o comércio livre', 2] } },
       { title: '{curto} traz a parte da coroa', text: '"O {produto} virou moda, Majestade. Está aqui a parte da coroa, e um presente: o primeiro {produto} feito com o brasão do senhor."', sim: { label: 'Aceitar a parte e o presente', estima: 4, gain: 2000 }, nao: { label: 'Aceitar só a parte', estima: 1 } },
     ],
