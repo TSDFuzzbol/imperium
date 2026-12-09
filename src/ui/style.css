@@ -182,6 +182,28 @@ td { padding: 8px 6px; border-top: 1px solid var(--line); }
 tbody tr { cursor: pointer; }
 td:first-child { font-family: var(--f-disp); font-size: 1.05rem; font-weight: 600; }
 
+/* Tropas (src/ui/tropas.ts) */
+#reino-cards { display: flex; flex-direction: column; gap: 16px; }
+#reino-cards:empty { display: none; }
+.card > h2 .ic { color: var(--gold); }
+.t-lista { display: flex; flex-direction: column; }
+.t-linha { display: grid; grid-template-columns: 6.6em 1fr 4.6em; grid-template-areas: "n b v" "s s s"; align-items: center; column-gap: 10px; row-gap: 2px; text-align: left; padding: 10px 0; border-bottom: 1px solid var(--line); min-height: 44px; }
+.t-nome { grid-area: n; font-family: var(--f-disp); font-size: 1.05rem; font-weight: 600; }
+.t-linha > b { grid-area: v; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.t-linha > small { grid-area: s; color: var(--dim); font-size: .85rem; line-height: 1.35; }
+.t-linha.inimigo { grid-template-columns: 6.6em 1fr auto; }
+.t-linha.inimigo .t-nome, .t-linha.inimigo > b { color: #e58a8f; }
+.t-linha small .bad { color: #e58a8f !important; }
+.t-barra { grid-area: b; display: block; height: 6px; background: rgba(255, 255, 255, .06); image-rendering: pixelated; }
+.t-barra i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--gold) 0 6px, transparent 6px 8px); }
+.t-barra.rival i { background: repeating-linear-gradient(90deg, var(--wine) 0 6px, transparent 6px 8px); }
+.t-total { font-size: .95rem; color: var(--dim); }
+.t-total b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.m-inimigo { pointer-events: none; }
+.m-placa { fill: #6e2329; stroke: #f1e4bf; stroke-width: 3; }
+.m-inname { font: 700 24px var(--f-disp); letter-spacing: .18em; fill: #f1e4bf; text-anchor: middle; }
+.m-inval { font: 700 28px var(--f-body); fill: #f1e4bf; text-anchor: middle; }
+
 /* folhas */
 #over { position: absolute; inset: 0; pointer-events: none; z-index: 20; transition: background .2s; }
 #over.dim { background: rgba(8, 5, 3, .55); pointer-events: auto; }

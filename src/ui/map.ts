@@ -4,14 +4,15 @@ import { PROV_DATA, ROADS } from '../data/eldoria';
 import { PROVS } from '../engine/types';
 import type { ProvId, World } from '../engine/types';
 import { voltas } from '../engine/systems/ecos';
+import { aCaminho, marcaDoRival } from './tropas';
 import { n0, n2, pct, humorWord, hungerWord, UNREST_WORD } from './fmt';
 
 const MARCA_DIAS = 60; // PROPOSTA
 
 export type Layer = 'humor' | 'fome' | 'grao' | 'preco' | 'imposto' | 'ordem' | 'tropas';
 export const LAYERS: { id: Layer; name: string }[] = [
-  { id: 'humor', name: 'Humor do povo' }, { id: 'fome', name: 'Fome' }, { id: 'grao', name: 'Grão guardado' },
-  { id: 'preco', name: 'Preço do pão' }, { id: 'imposto', name: 'Imposto' }, { id: 'ordem', name: 'Ordem' }, { id: 'tropas', name: 'Tropas' },
+  { id: 'humor', name: 'Humor do povo' }, { id: 'tropas', name: 'Tropas' }, { id: 'fome', name: 'Fome' }, { id: 'grao', name: 'Grão guardado' },
+  { id: 'preco', name: 'Preço do pão' }, { id: 'imposto', name: 'Imposto' }, { id: 'ordem', name: 'Ordem' },
 ];
 
 const M = MAP as unknown as {
@@ -127,6 +128,7 @@ export function mapSvg(): string {
   <path id="msel" class="m-selpath" d=""/>
   <g id="flows"></g>
   <g id="marcas"></g>
+  <g id="inimigo"></g>
   <g class="m-settle">${settlements()}</g>
   ${M.rivers.map((r) => `<text class="m-rivername" x="${r.label[0]}" y="${r.label[1]}">${r.name}</text>`).join('')}
   ${Object.entries(M.foreignLabels).map(([k, [x, y]]) => `<text class="m-foreignname" x="${x}" y="${y}">${k}</text>`).join('')}
@@ -163,7 +165,10 @@ export function layerValue(w: World, id: ProvId, layer: Layer): { fill: string; 
       const t = { calma: 0, tensa: 0.35, motins: 0.7, revolta: 1 }[r.unrest];
       return { fill: lerp(PARCH, WINE, t), label: UNREST_WORD[r.unrest] };
     }
-    case 'tropas': return { fill: lerp(PARCH, STONE, Math.min(1, r.soldiers / 4000)), label: `${n0(r.soldiers)} soldados` };
+    case 'tropas': {
+      const ida = aCaminho(w)[id];
+      return { fill: lerp(PARCH, STONE, Math.min(1, r.soldiers / 4000)), label: `${n0(r.soldiers)} soldados${ida ? ` +${n0(ida)}` : ''}` };
+    }
   }
 }
 
@@ -180,6 +185,9 @@ export function paintMap(w: World, layer: Layer, selected: ProvId | null) {
     if (t) t.textContent = v.label;
   }
   if (!selected) document.getElementById('msel')?.setAttribute('d', '');
+  // o rival só aparece na camada Tropas, com a faixa que o comandante da fronteira estima
+  const ini = document.getElementById('inimigo');
+  if (ini) ini.innerHTML = layer === 'tropas' ? marcaDoRival(w) : '';
   // bandeirinhas: onde uma escolha sua voltou nos últimos 60 dias (verde = favor, vinho = troco)
   const mk = document.getElementById('marcas');
   if (mk) {
