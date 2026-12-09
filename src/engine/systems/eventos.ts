@@ -244,7 +244,7 @@ function opcao(w: World, e: Evento, o: Opcao, i: number, sinal: boolean, prov: P
 
 /** "Porque você aumentou o imposto em Veyra (Março de 1427)"; do passado e do começo, sem data. */
 export function porqueDoMotivo(m: Motivo) {
-  return m.tipo === 'escolha' ? `${m.texto} (${quando(m.dia)})` : m.texto;
+  return m.tipo === 'escolha' ? `${m.texto.replace(/[.]$/, '')}${m.dia < 0 ? ', antes da coroa' : `, em ${quando(m.dia).replace(/^./, (c) => c.toLowerCase())}`}` : m.texto;
 }
 
 /** O que o desastre faz sozinho ao chegar. Devolve a frase que vai no cartão. */
