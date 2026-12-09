@@ -169,8 +169,8 @@ export function makeDispatches(w: World) {
   const rg = w.provinces.rhovan.garrison;
   if (rg.arrears > 100) add('soldo', {
     who: 'Capitão da guarnição de Rhovan', person: 'ulric', face: 'soldado', prov: 'rhovan', group: 'exercito', urgent: false,
-    title: 'Rhovan pede o soldo', fact: latest(w, 'guarnicao:rhovan'),
-    text: `"Os homens estão ${rg.monthsUnpaid.toFixed(1).replace('.', ',')} meses sem soldo. Devemos ${fmt(rg.arrears)} coroas. Do outro lado do Dorn, Karsk paga em dia."`,
+    title: 'Os soldados de Rhovan pedem o salário atrasado', fact: latest(w, 'guarnicao:rhovan'),
+    text: `"Majestade, os soldados da fronteira estão há ${rg.monthsUnpaid.toFixed(1).replace('.', ',')} meses sem receber o soldo, que é o salário deles. A coroa deve a eles ${fmt(rg.arrears)} coroas. Do outro lado do rio Dorn, o reino de Karsk paga os seus soldados em dia, e os nossos sabem disso."`,
     options: [
       { label: `Pagar tudo (${fmt(rg.arrears)})`, decree: { verb: 'pagar_soldo', prov: 'rhovan', share: 1 }, mem: { label: 'Você pagou todo o soldo atrasado', weight: 8 } },
       { label: `Pagar metade (${fmt(rg.arrears / 2)})`, decree: { verb: 'pagar_soldo', prov: 'rhovan', share: 0.5 }, mem: { label: 'Você pagou só metade do soldo', weight: 2 } },
@@ -200,8 +200,8 @@ export function makeDispatches(w: World) {
 
   if (w.provinces.altamar.strata.mercadores.humor < -15 && w.port.tariff > 0.081) add('tarifa', {
     who: 'Mestre dos armadores de Altamar', person: 'teseu', face: 'mercador', prov: 'altamar', group: 'casa:avarenne', urgent: false,
-    title: 'Altamar pede tarifas menores', fact: latest(w, 'humor:altamar:mercadores'),
-    text: `"Com a tarifa em ${Math.round(w.port.tariff * 100)}%, os navios de Aurel preferem outros portos. Baixe a tarifa e o porto volta a viver." A Casa Caldran, que vende tecidos, pensa o contrário.`,
+    title: 'Os mercadores de Altamar pedem para baixar a taxa do porto', fact: latest(w, 'humor:altamar:mercadores'),
+    text: `"Hoje o porto cobra ${Math.round(w.port.tariff * 100)}% sobre tudo o que chega de fora. Com essa taxa, os navios de Aurel preferem outros portos. Baixe a taxa e o porto volta a ter movimento." A Casa Caldran, que faz tecidos e não quer concorrência estrangeira, pensa o contrário.`,
     options: [
       { label: 'Baixar para 8%', decree: { verb: 'tarifa', rate: 0.08 }, mem: { label: 'Você baixou a tarifa do porto', weight: 5 } },
       { label: 'Baixar para 5%', decree: { verb: 'tarifa', rate: 0.05 }, mem: { label: 'Você baixou muito a tarifa do porto', weight: 8 } },
@@ -211,11 +211,11 @@ export function makeDispatches(w: World) {
 
   if (w.liga.offer) add('liga', {
     who: 'Banqueiro da Liga Mercantil', person: 'lisandro', face: 'mercador', group: 'liga', urgent: false,
-    title: 'A Liga oferece crédito', fact: latest(w, 'tesouro'),
-    text: `"${fmt(w.liga.offer.amount)} coroas a ${(w.liga.offer.rate * 100).toFixed(1).replace('.', ',')}% ao mês. Pedimos só uma gentileza: que nossos membros paguem metade dos pedágios e tarifas por três anos." A Casa Merrow, que vive dos pedágios, não vai gostar.`,
+    title: 'A Liga Mercantil oferece um empréstimo', fact: latest(w, 'tesouro'),
+    text: `"A Liga empresta à coroa ${fmt(w.liga.offer.amount)} coroas, com juros de ${(w.liga.offer.rate * 100).toFixed(1).replace('.', ',')}% ao mês. Em troca, pedimos um favor: que os mercadores da Liga paguem só metade dos pedágios e das taxas do porto por três anos." A Casa Merrow, que vive dos pedágios das estradas, não vai gostar.`,
     options: [
-      { label: 'Aceitar o crédito', decree: { verb: 'credito_liga', accept: true }, mem: { label: 'Você aceitou o crédito da Liga', weight: 8 } },
-      { label: 'Recusar', decree: { verb: 'credito_liga', accept: false }, mem: { label: 'Você recusou o crédito da Liga', weight: -5 } },
+      { label: 'Aceitar o empréstimo', decree: { verb: 'credito_liga', accept: true }, mem: { label: 'Você aceitou o crédito da Liga', weight: 8 } },
+      { label: 'Recusar o empréstimo', decree: { verb: 'credito_liga', accept: false }, mem: { label: 'Você recusou o crédito da Liga', weight: -5 } },
       { ...wait, mem: { label: 'Você deixou a oferta da Liga esperando', weight: -1 } },
     ],
   });
@@ -273,7 +273,7 @@ export function makeDispatches(w: World) {
       add(`ordem:${id}`, {
         who: `Intendente de ${name}`, ...(id === 'veyra' ? { person: 'isaura' as const } : {}), face: 'intendente', prov: id, group: `povo:${id}`, urgent: true,
         title: p.unrest === 'revolta' ? `${name} em revolta` : `Motins em ${name}`, fact: latest(w, `inquietacao:${id}`),
-        text: `"Não consigo cobrar nem manter a ordem. Mande soldados ou mande pão, Majestade. Ou os dois."`,
+        text: `"Majestade, o povo de ${name} está nas ruas contra a coroa. Não consigo cobrar impostos nem manter a ordem. Mande soldados para acalmar a cidade, ou mande comida para acabar com a raiva. Ou os dois."`,
         options: [
           ...(w.provinces[from].garrison.soldiers > need ? [{ label: `Enviar ${fmt(need)} soldados para reprimir`, decree: { verb: 'enviar_tropas' as const, from, to: id, qty: need } }] : []),
           { label: 'Isentar por 6 meses', decree: { verb: 'isentar', prov: id, months: 6 } },
@@ -304,8 +304,8 @@ export function makeDispatches(w: World) {
       ...(HEAD[h.id] ? { who: 'Carta', person: HEAD[h.id], letter: true } : { who: 'Mestre de cerimônias' }), face: 'nobre', prov: h.prov, group: g.id, urgent: false, fact: latest(w, `grupo:${g.id}`),
       title: `A ${h.name} não está na corte`,
       text: HEAD[h.id]
-        ? `Uma carta curta, lacrada com o brasão da ${h.name}: "Rhovan não pode ficar sem quem a defende. Quando a coroa pagar o que deve aos meus soldados, penso em viajar." O mestre de cerimônias aponta as cadeiras vazias.`
-        : `"A ${h.name} não mandou ninguém para a homenagem. A corte repara nas cadeiras vazias, Majestade."`,
+        ? `O duque não veio à corte. Mandou uma carta curta, com o brasão da ${h.name}: "Rhovan não pode ficar sem quem a defende. Quando a coroa pagar o que deve aos meus soldados, penso em viajar." O mestre de cerimônias aponta as cadeiras vazias: a corte está reparando.`
+        : `"A ${h.name} não mandou ninguém para a homenagem ao novo rei, Majestade. A corte repara nas cadeiras vazias e entende que essa casa ainda não aceita o senhor."`,
       options: [{ label: `Convocar a ${h.name}`, decree: { verb: 'convocar_casa', house: h.id }, mem: { label: 'Você mandou chamar a casa à corte', weight: 1 } }, { ...wait, mem: { label: 'Você deixou a ausência da casa sem resposta', weight: -2 } }],
     });
   }
@@ -319,8 +319,8 @@ export function makeDispatches(w: World) {
   const ig = w.groups.igreja;
   if (!w.anointed && ig.acceptance < 12) add('igreja', {
     who: 'Voz da Ordem da Fé na corte', person: 'clemencia', face: 'clerigo', group: 'igreja', urgent: false, fact: latest(w, 'grupo:igreja'),
-    title: 'A Ordem da Fé adia a unção',
-    text: '"A Ordem ainda reza sobre o seu caso. Um trono sem sangue precisa de muita bênção. E a Ordem quer voz no novo governo."',
+    title: 'A Ordem da Fé ainda não abençoou o seu reinado',
+    text: '"A Ordem ainda não decidiu se abençoa a sua coroação, Majestade. O senhor não nasceu de sangue real, e um rei assim precisa de muita bênção para ser aceito. Também queremos ter voz no novo governo." Sem a bênção da Ordem, muita gente não vê o senhor como rei de verdade.',
     options: [
       { label: 'Doar 10 mil coroas à Ordem', decree: { verb: 'doar_igreja', amount: 10000 }, mem: { label: 'Você doou à Ordem', weight: 4 } },
       { label: 'Doar 25 mil coroas à Ordem', decree: { verb: 'doar_igreja', amount: 25000 }, mem: { label: 'Você doou muito à Ordem', weight: 8 } },
@@ -341,7 +341,7 @@ function redeDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 
   if (w.day > 0) add('brasia', {
     who: 'Cozinheira do castelo', person: 'brasia', face: 'campones', prov: 'valtheris', group: 'povo:valtheris', urgent: false,
     title: 'A Tia Brásia quer ver você',
-    text: '"A cozinha inteira pergunta se você ainda é você. Senta um pouco. Ninguém aqui vai contar ao Conselho."',
+    text: '"A cozinha inteira quer saber se a coroa mudou você. Senta um pouco comigo, como antes. Ninguém aqui vai contar ao Conselho."',
     options: [{ label: 'Sentar com ela na cozinha', decree: g('brasia:receber') }, waitM('Você a deixou esperando na porta', -4)],
   });
 
@@ -389,7 +389,7 @@ function redeDispatches(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | 
   if (!hasOpen(w, 'fome:veyra') && ((month >= 8 && month <= 11 && V.lastHarvestFactor < 0.97) || lowerHunger(V) > 0.02)) add('bento', {
     who: 'Camponês de Três Moinhos', person: 'bento', face: 'campones', prov: 'veyra', group: 'povo:veyra', urgent: false,
     title: 'Três Moinhos pede alívio',
-    text: `"A colheita veio em ${Math.round(V.lastHarvestFactor * 100)}% do normal e o fiscal quer a parte da Coroa inteira. Se pagarmos, não comemos em fevereiro."`,
+    text: `"A colheita veio em ${Math.round(V.lastHarvestFactor * 100)}% do normal, e mesmo assim o fiscal quer cobrar o imposto inteiro. Se pagarmos, não teremos o que comer em fevereiro."`,
     options: [
       { label: 'Isentar Veyra por 3 meses', decree: { verb: 'isentar', prov: 'veyra', months: 3 }, mem: { label: 'Você isentou Veyra quando ele pediu', weight: 7 } },
       ...(w.granary >= 3000 ? [{ label: 'Mandar 3 mil sacas do celeiro', decree: { verb: 'distribuir_grao' as const, prov: 'veyra' as ProvId, qty: 3000 }, mem: { label: 'Você mandou grão para a aldeia dele', weight: 8 } }] : []),
@@ -421,7 +421,7 @@ function rivalDispatch(w: World, add: (topic: string, d: Omit<Dispatch, 'id' | '
     who: `Enviado de ${rv.name}`, face: 'nobre', prov: rv.border, group: 'exercito', urgent: false, fact: latest(w, 'rival:degrau'),
     title: `${rv.name} manda um enviado`,
     // "o novo soberano" só no primeiro meio ano: o enviado volta várias vezes (partida de teste de 08/12/2026)
-    text: `"${w.day - (w.legado?.inicio ?? 0) < 180 ? `${rv.capital} saúda o novo soberano, e lembra` : `${rv.capital} manda lembrar, mais uma vez,`} que Teodoro era generoso com os vizinhos. ${fmt(tributoPreco(w))} coroas, e ${rv.povo} esquecem o caminho de ${bname}."`,
+    text: `"${w.day - (w.legado?.inicio ?? 0) < 180 ? `${rv.capital} saúda o novo soberano, e lembra` : `${rv.capital} manda lembrar, mais uma vez,`} que Teodoro pagava tributo aos vizinhos para viver em paz. Pague ${fmt(tributoPreco(w))} coroas, e ${rv.povo} não atacam ${bname}."`,
     options: [
       { label: `Pagar o tributo (${fmt(tributoPreco(w))})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:tributo' } },
       { label: `Dar presentes e conversar (${fmt(P.PRESENTES)})`, decree: { verb: 'gesto', dispatch: '', gesture: 'rival:presentes' } },

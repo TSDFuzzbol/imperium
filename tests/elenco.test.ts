@@ -52,7 +52,7 @@ test('Ulric lembra de ter recebido metade, depois de ter sido ignorado, e volta 
   assert.ok(memoLine(w, 'ulric'), 'o cartão tem uma lembrança para mostrar');
   stepDays(w, 26); // deixa vencer sem resposta: fica de fora quando a semana vira
   assert.ok(d2.answered);
-  assert.ok(w.people.ulric.memory.some((m) => m.label.includes('"Rhovan pede o soldo"') && m.weight < 0), JSON.stringify(w.people.ulric.memory));
+  assert.ok(w.people.ulric.memory.some((m) => m.label.includes('"Os soldados de Rhovan pedem o salário atrasado"') && m.weight < 0), JSON.stringify(w.people.ulric.memory));
   assert.ok(disposition(w, 'ulric') < -1, `disposição ${disposition(w, 'ulric')}`);
   assert.equal(moodOf(w, 'ulric'), 'bad');
 

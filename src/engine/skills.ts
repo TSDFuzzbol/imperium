@@ -172,60 +172,62 @@ export function runCheck(w: World, dispatchId: string, checkId: string): string 
 
 // ---------- vozes interiores ----------
 type VoiceDef = { skill: SkillId; dc: number; text: (w: World, d: Dispatch, param: string) => string };
+// Cada voz é um pensamento do soberano: diz com clareza o que ele nota e por que importa (Tales, 09/12/2026: "tem q ser de facil entendimento").
 const VOICES: Record<string, VoiceDef[]> = {
   soldo: [
-    { skill: 'rostos', dc: 9, text: () => 'Ele não quer só a prata. Quer ser ouvido na frente dos homens dele.' },
-    { skill: 'faro', dc: 10, text: () => 'Quando ele falou de Karsk, olhou para a porta. Alguém em Rhovan já está conversando com o outro lado.' },
-    { skill: 'aco', dc: 8, text: () => 'Mão calejada, cicatriz no queixo. Esse homem já segurou uma ponte. Merece mais que um "aguarde".' },
+    { skill: 'rostos', dc: 9, text: () => 'Pelo jeito dele, não é só o dinheiro. Ele quer que os soldados vejam que o rei o escuta.' },
+    { skill: 'faro', dc: 10, text: () => 'Quando falou de Karsk, ele olhou para a porta. Alguém em Rhovan já pode estar conversando com o inimigo.' },
+    { skill: 'aco', dc: 8, text: () => 'Mão calejada e cicatriz no queixo: esse homem já lutou de verdade. Merece mais que um "espere".' },
   ],
   colheita: [
-    { skill: 'couro', dc: 9, text: () => 'Você sente na pele: o ar de Veyra está seco demais para março. O intendente está sendo otimista.' },
-    { skill: 'remorso', dc: 10, text: () => 'Se a colheita falhar, quem morre primeiro são os que nunca vão saber o seu nome.' },
+    { skill: 'couro', dc: 9, text: () => 'Você sente na pele que o ar de Veyra está seco demais para março. O intendente está otimista demais.' },
+    { skill: 'remorso', dc: 10, text: () => 'Se a colheita falhar, os primeiros a passar fome são os pobres, que nunca vão saber o seu nome.' },
   ],
   tarifa: [
-    { skill: 'teia', dc: 9, text: () => 'A Casa Avarenne tem metade dos navios de Altamar. O "porto" que ele defende tem dono.' },
-    { skill: 'tinta', dc: 10, text: () => 'Pelos livros, a tarifa rende pouco. O que pesa é o tecido de Caldran, que ela protege.' },
+    { skill: 'teia', dc: 9, text: () => 'A Casa Avarenne é dona de metade dos navios de Altamar. Quando ele defende "o porto", defende os navios dela.' },
+    { skill: 'tinta', dc: 10, text: () => 'Pelos livros de contas, a tarifa rende pouco ao cofre. O que ela faz de verdade é proteger o tecido de Caldran.' },
   ],
   liga: [
-    { skill: 'tinta', dc: 9, text: () => 'Três anos de pedágio pela metade custam mais que os juros. Faça a conta antes de sorrir.' },
-    { skill: 'rostos', dc: 10, text: () => 'O banqueiro sorri com a boca. Os olhos estão contando o seu reino.' },
-    { skill: 'teia', dc: 11, text: () => 'A Liga emprestou a Teodoro também. E foi a Liga que mais lucrou com a morte dele.' },
+    { skill: 'tinta', dc: 9, text: () => 'Faça a conta: três anos de pedágio pela metade custam mais que os juros que a Liga perdoa.' },
+    { skill: 'rostos', dc: 10, text: () => 'O banqueiro sorri, mas os olhos dele estão calculando quanto vale o seu reino.' },
+    { skill: 'teia', dc: 11, text: () => 'A Liga também emprestou dinheiro a Teodoro. E foi ela quem mais lucrou quando ele morreu.' },
   ],
   fome: [
-    { skill: 'remorso', dc: 7, text: () => 'Casca de árvore. Você conhece o gosto. Quem cresceu servindo conhece.' },
-    { skill: 'rostos', dc: 9, text: () => 'O pároco não está exagerando. Ele está escolhendo as palavras para não chorar na sua frente.' },
-    { skill: 'vela', dc: 10, text: () => 'Se a Igreja alimenta quem você não alimenta, é a Igreja que eles vão seguir.' },
+    { skill: 'remorso', dc: 7, text: () => 'Eles estão comendo casca de árvore. Você conhece esse gosto: quem cresceu servindo já passou fome.' },
+    { skill: 'rostos', dc: 9, text: () => 'O pároco não está exagerando. Ele escolhe as palavras com cuidado para não chorar na sua frente.' },
+    { skill: 'vela', dc: 10, text: () => 'Se a Igreja der comida a quem o rei não dá, o povo vai seguir a Igreja, não o rei.' },
   ],
   ordem: [
-    { skill: 'mao', dc: 9, text: () => 'Hesitar agora é pior que errar. Decida antes do jantar.' },
-    { skill: 'remorso', dc: 9, text: () => 'Soldados numa cidade com fome não mantêm a ordem. Fazem viúvas.' },
-    { skill: 'teia', dc: 11, text: (w, d, p) => `Motim não nasce sozinho. Alguém em ${PROV_DATA[p as ProvId]?.name ?? 'lá'} está pagando a cerveja dos agitadores.` },
+    { skill: 'mao', dc: 9, text: () => 'Demorar para decidir agora é pior que errar. Decida logo.' },
+    { skill: 'remorso', dc: 9, text: () => 'Soldados numa cidade com fome não acalmam ninguém. Acabam matando gente.' },
+    { skill: 'teia', dc: 11, text: (w, d, p) => `Revolta não nasce sozinha. Alguém em ${PROV_DATA[p as ProvId]?.name ?? 'lá'} está pagando bebida para quem grita mais alto.` },
   ],
   karsk: [
-    { skill: 'faro', dc: 8, text: (w) => `Fogueiras demais para um acampamento, de menos para um exército. ${rivalOf(w).name} quer ser visto.` },
-    { skill: 'aco', dc: 10, text: (w) => `${PROV_DATA[rivalOf(w).border].name} tem ${rivalOf(w).linha} na frente e ${rivalOf(w).forte} nas costas. Com moral, metade daqueles homens segura o dobro.` },
+    { skill: 'faro', dc: 8, text: (w) => `Há fogueiras demais para um acampamento e de menos para um exército. ${rivalOf(w).name} quer que você as veja e fique com medo.` },
+    { skill: 'aco', dc: 10, text: (w) => `${PROV_DATA[rivalOf(w).border].name} tem ${rivalOf(w).linha} na frente e ${rivalOf(w).forte} atrás. Com o moral alto, metade daqueles homens segura o dobro de inimigos.` },
   ],
   tesouro: [
-    { skill: 'tinta', dc: 8, text: () => 'A coluna de "despesas da corte" é redonda demais. Números honestos nunca são redondos.' },
-    { skill: 'lingua', dc: 10, text: () => 'O tesoureiro disse "devemos mais" rápido demais. Ele tem um credor favorito.' },
+    { skill: 'tinta', dc: 8, text: () => 'Os gastos da corte estão em números redondos demais. Conta honesta quase nunca dá número redondo: alguém mexeu nela.' },
+    { skill: 'lingua', dc: 10, text: () => 'O tesoureiro respondeu "devemos mais" rápido demais. Ele deve ter um credor que prefere pagar primeiro.' },
   ],
   casa: [
-    { skill: 'peso', dc: 9, text: () => 'Uma cadeira vazia é uma pergunta. Se você não responder, a corte responde por você.' },
-    { skill: 'teia', dc: 10, text: (w, d, p) => `A ${HOUSES[p as HouseId]?.name ?? 'casa'} não está ausente. Está esperando para ver quem cai primeiro.` },
+    { skill: 'peso', dc: 9, text: () => 'Se o rei não disser nada sobre a cadeira vazia no conselho, a corte vai tirar as próprias conclusões.' },
+    { skill: 'teia', dc: 10, text: (w, d, p) => `A ${HOUSES[p as HouseId]?.name ?? 'casa'} não sumiu por acaso. Está esperando para ver quem cai primeiro antes de escolher um lado.` },
   ],
   igreja: [
-    { skill: 'vela', dc: 8, text: () => 'Ele não duvida de você. Ele duvida do preço. A Ordem quer uma cadeira no conselho.' },
-    { skill: 'rostos', dc: 10, text: () => 'A madre evitou dizer "rei". Disse "Majestade" três vezes, como quem conta moedas.' },
+    { skill: 'vela', dc: 8, text: () => 'Ele não duvida da sua fé. Está negociando: a Ordem quer uma cadeira no conselho.' },
+    { skill: 'rostos', dc: 10, text: () => 'A madre evitou chamar você de "rei". Disse "Majestade" três vezes, como quem conta moedas.' },
   ],
 };
+/** Lembranças do ofício antigo do soberano: o que ele aprendeu servindo e que serve agora, dito com clareza. */
 const MEMORIA: Record<Oficio, string[]> = {
-  faxineiro: ['Você já varreu o chão onde ele está de pé. Ele nunca olhou para baixo.', 'Os corredores ouvem tudo. Você sabe, porque você era o corredor.'],
-  cozinheiro: ['Gente com fome fala devagar e mente rápido. Você aprendeu isso na fila da cozinha.', 'Quem traz o pão sabe quem come primeiro. Sempre os mesmos.'],
-  cavalarico: ['Cavalo assustado não se acalma com grito. Gente também não.', 'Você conhece esse cheiro de estábulo nas botas dele. É de quem viajou a noite inteira.'],
-  copista: ['Toda queixa vira papel, e todo papel um dia é lido por alguém como você.', 'As letras dele inclinam para a esquerda. Escreveu com pressa, ou com medo.'],
-  lavadeiro: ['A camisa dele foi lavada ontem e já tem suor. Ele não dormiu.', 'Você já lavou o sangue de gente mais importante que ele.'],
-  carrasco: ['Você já viu esse olhar no cadafalso. É de quem acha que ainda há saída.', 'Medo tem cheiro. Você aprendeu a não comentar.'],
-  jardineiro: ['Tudo que cresce precisa de tempo. Quem tem fome não tem.', 'Raiz podre não aparece até a planta cair.'],
+  faxineiro: ['Você já varreu o chão onde essa pessoa pisa agora, e ela nunca olhou para você. Gente assim não repara em quem está por baixo.', 'Quando você varria os corredores, ouvia todas as conversas. Os criados ainda ouvem: o que for dito aqui vai correr o castelo.'],
+  cozinheiro: ['Na fila da cozinha você aprendeu: quem tem fome fala devagar, mas mente rápido.', 'Quem serve o pão sabe quem come primeiro. São sempre os mesmos.'],
+  cavalarico: ['Cavalo assustado não se acalma com grito, e gente também não. Fale baixo.', 'Você conhece o cheiro de estábulo nas botas dele: é de quem viajou a noite inteira para chegar aqui.'],
+  copista: ['Você copiou muitas queixas como esta. Toda queixa vira papel, e todo papel um dia é lido por alguém.', 'As letras dessa carta inclinam para a esquerda. Quem escreveu estava com pressa, ou com medo.'],
+  lavadeiro: ['A camisa dele foi lavada ontem e já está suada. Ele não dormiu esta noite.', 'Você já lavou sangue da roupa de gente mais importante que ele. Ninguém aqui é tão limpo quanto parece.'],
+  carrasco: ['Você já viu esse olhar no cadafalso: é de quem ainda acha que tem saída.', 'Você aprendeu a reconhecer o medo nas pessoas, e a não comentar.'],
+  jardineiro: ['Tudo que cresce precisa de tempo. Quem tem fome não tem esse tempo.', 'Raiz podre não aparece até a planta cair. O problema aqui pode ser mais fundo do que parece.'],
 };
 
 /** Testes passivos: quais vozes aparecem nesta audiência. */
@@ -235,8 +237,9 @@ export function attachVoices(w: World, d: Dispatch) {
   for (const v of VOICES[topic] ?? []) {
     if (roll2d6(w, talkRng(w)) + skillOf(w, v.skill) >= v.dc && out.length < 2) out.push({ skill: v.skill, text: v.text(w, d, param) });
   }
-  // a memória de criado cala com o tempo de trono
-  if (rand(talkRng(w)) < clamp(0.6 - w.day / 900, 0.08, 0.6)) {
+  // a memória de criado cala com o tempo de trono; quem nasceu no castelo (herdeiro) não tem ofício antigo
+  const temOficio = !w.sovereign.sucedeu || w.sovereign.sucedeu.como === 'povo';
+  if (temOficio && rand(talkRng(w)) < clamp(0.6 - w.day / 900, 0.08, 0.6)) {
     const lines = MEMORIA[w.sovereign.oficio];
     out.push({ skill: 'memoria', text: lines[Math.floor(rand(talkRng(w)) * lines.length)] });
   }

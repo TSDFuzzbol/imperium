@@ -19,17 +19,17 @@ export const AFINIDADE: Record<string, { tipos: TramaTipo[]; cargo: string }> = 
 export const ARES: string[] = [
   'Passos no corredor depois da meia-noite. Alguém anda se reunindo às escondidas.',
   'As reuniões da meia-noite ganharam gente nova. O castelo cochicha mais do que fala.',
-  'Compram-se coisas que não se compram à toa. Quem trama já sabe o que quer fazer.',
+  'Alguém anda comprando coisas estranhas, que ninguém compra sem motivo. Quem trama já sabe o que quer fazer.',
   'O castelo está quieto demais. Quem trama parou de se esconder, como quem já vai agir.',
 ];
 
 /** O que quem trama quer, contado pelas pistas (é por aí que o risco se anuncia). */
 export const DETALHE: Record<TramaTipo, string[]> = {
-  cofre: ['Falavam das chaves do tesouro e de quem tem a cópia.', 'Alguém pediu emprestado o livro das contas, à noite, e devolveu antes do sol.', 'Ouviram a palavra "cofre" três vezes, e nenhuma delas era em oração.'],
+  cofre: ['Falavam das chaves do tesouro e de quem tem a cópia.', 'Alguém pediu emprestado o livro das contas, à noite, e devolveu antes do sol.', 'Ouviram falar do cofre real três vezes, sempre baixinho, como quem planeja tirar dinheiro dele.'],
   cargo: ['Falavam de quem senta na cadeira de {cargo}, e de como tirar quem senta hoje.', 'Alguém juntava fofoca velha sobre {quem} tem o cargo de {cargo}.', 'Diziam que o cargo de {cargo} "já devia ter mudado de mãos".'],
   rival: ['Um mensageiro de botas estrangeiras saiu pelos fundos antes do amanhecer.', 'Alguém copiava os mapas da sala de guerra à luz de vela.', 'Falavam de {rival} como quem fala de um sócio.'],
   panfleto: ['Compraram papel e tinta demais para quem não escreve cartas.', 'Um impressor da rua dos Curtidores trabalhou de porta fechada três noites seguidas.', 'Ensaiavam versinhos sobre o soberano, e nenhum era elogio.'],
-  ceia: ['Alguém perguntou ao boticário por erva-de-sono, "para um cavalo nervoso".', 'Um copeiro novo, que ninguém contratou, aprendeu onde fica o vinho da mesa real.', 'Falavam da próxima ceia como quem fala de uma caçada.'],
+  ceia: ['Alguém perguntou ao boticário por erva-de-sono, "para um cavalo nervoso".', 'Um copeiro novo, que ninguém contratou, aprendeu onde fica o vinho da mesa real.', 'Falavam da próxima ceia do rei como quem planeja uma caçada. E a caça era o rei.'],
 };
 
 /** O que a pessoa viu, pela precisão: 0 só o grupo, 1 um rosto, 2 quem chama as reuniões. */
@@ -46,7 +46,7 @@ export const COMO_CONTA: Record<PersonId, string> = {
   rosalva: '(Rosalva não fala. Fecha a porta, olha o corredor e escreve devagar, com o dedo, na farinha da mesa.)',
   otaviano: 'Majestade, isto não está em livro nenhum, e eu prefiro que continue assim.',
   lisandro: 'Majestade, eu vivo de saber antes dos outros. Desta vez, saber me deu medo.',
-  ysolene: 'Majestade, uma Vaelmont não faz fofoca. Mas também não deixa o rei dormir no fogo.',
+  ysolene: 'Majestade, uma Vaelmont não faz fofoca. Mas também não deixa o rei dormir sem saber do perigo.',
   clemencia: 'Majestade, o que se ouve em confissão eu levo ao túmulo. Isto eu ouvi no corredor.',
   vhalmar: 'Majestade, eu não gosto de intriga. Prefiro inimigo que use espada. Mas vi o que vi.',
   ulric: 'Majestade, um soldado da guarda me escreveu de Valtheris. Eu confio nele como no meu braço.',
@@ -86,11 +86,11 @@ export const CONFISSAO: string[] = [
 
 /** O que acontece quando a trama estoura, por tipo (sempre um revés que se conserta). */
 export const ESTOURO_TITULO: Record<TramaTipo, string> = {
-  cofre: 'O cofre foi aliviado',
-  cargo: 'Um cargo caiu',
-  rival: 'Segredos atravessaram a fronteira',
+  cofre: 'Roubaram dinheiro do cofre real',
+  cargo: 'Tramaram para tirar alguém do cargo',
+  rival: 'Seus segredos foram vendidos ao inimigo',
   panfleto: 'Panfletos na capital',
-  ceia: 'A ceia do soberano',
+  ceia: 'Puseram erva na ceia do soberano',
 };
 
 /** Criados sem nome no elenco que entram numa trama quando ninguém da corte topa. */

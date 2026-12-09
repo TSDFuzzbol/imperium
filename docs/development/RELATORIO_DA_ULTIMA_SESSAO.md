@@ -1,5 +1,30 @@
 # Relatório da última sessão
 
+**09/12/2026 · Thread "Reescrever os textos do jogo para fácil entendimento"** · branch `claude/project-thread-ob0k2y`
+
+## Pedido do Tales
+Prints de casos que ele não entendeu (Casa Rhovar "quer a parte dela", "Memória de criado", Rosalva e a jarra de vinho, Dama Vaelmont repetindo fofoca) e: "pode reescrever todos, tem q ser de facil entendimento". Depois: "pq eu n faço os dois?" (recompensar Rosalva e prender o copeiro).
+
+## O que entrou
+- Cartão: "Por que isto aconteceu" + "Porque você pagou todo o soldo atrasado, na audiência do Exército, em março de 1427" (antes: parênteses com grupo e mês).
+- Pensamentos do soberano: "Você percebe · Teia" e "Você lembra do tempo de faxineiro", com as 20 vozes e as 14 lembranças reescritas em frases que se explicam. Herdeiro nascido no castelo não tem mais lembrança de criado (era um erro).
+- Cobrança do outro lado (dilemas): título "A Casa Rhovar pede o mesmo que o Exército ganhou", fala que diz quanto, para quê e por quê, botões "Pagar 3.400 coroas à Casa Rhovar" e "Recusar: a coroa não paga um grupo só porque pagou outro"; os motivos dos rivais reescritos.
+- "Fazer as duas": 45 casos (9 ecos e 36 acontecimentos) ganharam a opção que junta duas respostas que não se contradizem (`juntar`, `ambas`, `naOrdem` em `src/data/eventos.ts`).
+- Textos reescritos: ecos (Rosalva, Otaviano, Teseu, Liga, Madre, casas...), audiências principais (soldo, porto, empréstimo da Liga, motins, bênção da Ordem, enviado do rival, casa ausente), acontecimentos (unção, padeiro, mestre, poeta, pintor que supunha faxineiro), crises, pedidos, tramas, a fofoca da Dama Vaelmont (agora entre aspas, como fala da outra casa) e a memória de quem ficou sem resposta.
+- Guia `docs/design/ESCRITA.md`, ADR-0022, regra 9 no CLAUDE.md, linha na Memória Mestra.
+
+## O que foi testado
+`npm run typecheck`, `npm test` (336 passam; 1 teste trocou o título antigo do soldo pelo novo), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros, e a cobrança da Casa Rhovar gerada pelo motor e lida inteira.
+
+## O que ainda não está bom
+- Não li linha por linha as conversas a sós (`conversas.ts`, `conversas-fora.ts`, `assuntos.ts`) nem as 290 petições: as que li já eram claras; fica para quando o Tales apontar um caso.
+- As opções juntas aparecem só em ecos e acontecimentos; petições e pedidos têm escolhas que se excluem de verdade, mas vale revisar quando o Tales achar um caso.
+
+---
+
+# Sessão anterior
+
+
 **08/12/2026 · Thread "Criar tramas da corte com rosto"** · branch `claude/project-thread-ri0jad`
 
 ## Pedido do Tales

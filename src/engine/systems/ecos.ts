@@ -14,7 +14,7 @@ import { PEOPLE } from '../types';
 import type { Dispatch, GroupId, OptionMemory, PersonId, PersonMemory, ProvId, World } from '../types';
 import { AO_RESPONDER, GESTURES, disposition, gone } from './elenco';
 import { aplicar, narrador, papelDe, preencher, tensao } from './eventos';
-import type { Evento } from '../../data/eventos';
+import { naOrdem, type Evento } from '../../data/eventos';
 import type { Cobranca } from './dilemas';
 
 // ---------- calibração (todas PROPOSTA) ----------
@@ -151,7 +151,7 @@ export function ecosDispatches(w: World, add: Add) {
       title: preencher(w, e.title, prov, nome),
       text: preencher(w, e.text, prov, nome),
       eco: { acao: s.acao, titulo: s.titulo, dia: s.feito, bom: s.bom, ...(s.pessoa ? { quem: PEOPLE_DATA[s.pessoa].name } : {}) },
-      options: e.options.map((o, i) => ({
+      options: naOrdem(e.options).map(([o, i]) => ({
         label: preencher(w, o.label, prov, nome),
         decree: { verb: 'gesto' as const, dispatch: '', gesture: `eco:${e.id}:${i}` },
         ...(memPeso(o) ? { mem: { label: preencher(w, o.label, prov, nome), weight: memPeso(o) } } : {}),
@@ -170,11 +170,21 @@ export function ecosDispatches(w: World, add: Add) {
 }
 const memPeso = (o: Eco['options'][number]) => clamp(Math.round((o.povo ?? 0) + (o.grupos ?? []).reduce((a, g) => a + g[2], 0) / 3 + (o.pessoa?.[2] ?? 0) / 2), -6, 6);
 
-/** "Porque você dispensou sem ouvir (Março de 1427)", para o cartão e a Crônica. */
+/** "Porque você pagou todo o soldo atrasado, na audiência do Exército, em março de 1427", para o cartão e a Crônica.
+ *  Uma frase só, em ordem direta: o que você fez, com quem, e quando (pedido do Tales, 09/12/2026: "tem q ser de facil entendimento"). */
 export function porqueTexto(eco: NonNullable<Dispatch['eco']>) {
-  const a = eco.acao.trim();
-  const fez = /^você /i.test(a) ? a.replace(/^você /i, '') : `escolheu "${a.replace(/[.]$/, '')}"${eco.titulo ? ` em "${eco.titulo}"` : ''}`;
-  return `Porque você ${fez.replace(/[.]$/, '')} (${eco.quem ? `${eco.quem}, ` : ''}${quando(eco.dia)})`;
+  const a = eco.acao.trim().replace(/[.]$/, '');
+  const fez = /^você /i.test(a) ? a.replace(/^você /i, '') : `escolheu "${a}"${eco.titulo ? ` no caso "${eco.titulo}"` : ''}`;
+  const quem = eco.quem ? `, na audiência ${deQuem(eco.quem)}` : '';
+  const dia = eco.dia < 0 ? ', antes da coroa' : `, em ${quando(eco.dia).replace(/^./, (c) => c.toLowerCase())}`;
+  return `Porque você ${fez}${quem}${dia}`;
+}
+/** "do Exército", "da Casa Rhovar", "do povo de Veyra", "de Brena". */
+export function deQuem(nome: string) {
+  if (/^Povo /.test(nome)) return 'do p' + nome.slice(1);
+  if (/^(Exército|Conselho|Mestre|Capitão|Duque|Conde|Bispo)\b/.test(nome)) return 'do ' + nome;
+  if (/^(Casa|Liga|Ordem|Guilda|Igreja|Coroa|Duquesa|Condessa)\b/.test(nome)) return 'da ' + nome;
+  return 'de ' + nome;
 }
 
 // cada resposta é um gesto: o efeito vem dos dados (src/data/ecos.ts)
