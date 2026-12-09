@@ -195,6 +195,7 @@ const DA_AGENDA: Partial<Record<string, Visto>> = {
   praca: { d: { lado: 1, animo: 1 }, texto: 'quando você foi falar com o povo na praça, sem guarda na frente' },
   investigar: { d: { palavra: -1 }, texto: 'quando você mandou o Pardal espiar alguém da corte' },
   prender: { d: { mao: 2 }, texto: 'quando você mandou prender quem tramava' },
+  denunciar: { d: { palavra: 2 }, texto: 'quando você disse diante da corte inteira quem tramava' },
   conversa: { d: { palavra: 0.5 }, texto: 'quando você chamou alguém para conversar a sós' },
   estudar: { d: { animo: -0.5 }, texto: 'quando você passou a noite estudando em vez de dormir' },
   visitar: { d: { lado: 1 }, texto: 'quando você foi ver uma província com os próprios olhos' },

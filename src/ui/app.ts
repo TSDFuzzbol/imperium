@@ -504,7 +504,7 @@ function tramaBlock(w: World) {
   if (!t) {
     const r = tramaRecente(w);
     if (!r?.fim || !r.pistas) return '';
-    const como = r.fim.como === 'estourou' ? 'estourou' : r.fim.como === 'presa' ? 'acabou na cela' : 'acabou numa conversa';
+    const como = r.fim.como === 'estourou' ? 'estourou' : r.fim.como === 'presa' ? 'acabou na cela' : r.fim.como === 'exposta' ? 'acabou diante da corte' : 'acabou numa conversa';
     return `<section class="card trama fim"><h2>A trama de ${esc(nomeNaTrama(w, r.lider))} ${como}</h2>
       <p class="tr-ar">${esc(r.fim.como === 'estourou' ? 'O castelo dorme de novo, mas ficou o estrago. Dá para consertar com tempo e com gestos.' : 'As reuniões da meia-noite acabaram. O castelo dorme de novo, por enquanto.')}</p>
       <footer>${thread(w.factIndex[r.fim.como === 'estourou' ? 'trama:fim' : 'trama'], 'ver os fios')}</footer></section>`;
@@ -512,7 +512,7 @@ function tramaBlock(w: World) {
   if (!t.pistas) return ''; // trama de save antigo: a linha da agenda basta
   const sus = suspeitos(w).sort((a, b) => Number(b.id === t.lider && !!t.revelada) - Number(a.id === t.lider && !!t.revelada)); // quem chama as reuniões, quando se sabe, vem primeiro
   const sel = sus.find((x) => x.id === S.suspeito)?.id ?? null;
-  const ultimo = w.lastAgenda && w.lastAgenda.acao === 'prender' && w.day - w.lastAgenda.day <= 7 ? w.lastAgenda.text : '';
+  const ultimo = w.lastAgenda && (w.lastAgenda.acao === 'prender' || w.lastAgenda.acao === 'denunciar') && w.day - w.lastAgenda.day <= 7 ? w.lastAgenda.text : '';
   const cartao = (x: { id: string; pistas: number }) => `<li><button class="tr-s${sel === x.id ? ' on' : ''}${x.id === t.lider && t.revelada ? ' lider' : ''}" data-a="suspeito" data-v="${esc(x.id)}" aria-pressed="${sel === x.id}">
       <span class="tr-sf">${pixelPortrait(rostoTrama(w, x.id), 2, 'cabeca', `Retrato de ${nomeNaTrama(w, x.id)}`)}</span>
       <b>${esc(x.id === 'criado' ? nomeNaTrama(w, x.id).split(',')[0] : curtoDe(w, x.id))}</b><small>${x.id === 'criado' ? `${esc(t.criado!.oficio)} · ` : ''}${x.id === t.lider && t.revelada ? 'chama as reuniões' : x.pistas === 1 ? '1 pista' : `${x.pistas} pistas`}</small></button></li>`;
@@ -522,7 +522,7 @@ function tramaBlock(w: World) {
     const btn = (acao: AcaoId, label: string) => { const err = podeAgir(w, acao, sel); return `<button class="opt" ${err ? 'disabled' : ''} data-a="agir" data-v="${acao}" data-p="${esc(sel)}">${esc(label)}<small>${esc(err ?? `${ACOES[acao].tardes} tarde`)}</small></button>`; };
     const conversa = (naCorteAgenda(w) as string[]).includes(sel) ? btn('conversa', `Chamar ${nomeNaTrama(w, sel).split(' ')[0]} para conversar a sós`) : '';
     const sobre = t.pistas.filter((p) => p.aponta === sel && !p.descartada);
-    acoes = `<div class="tr-sel"><p class="eyebrow">O que se diz ${femNaTrama(w, sel) ? 'dela' : 'dele'}</p><ol class="tr-lista">${sobre.map((p) => pistaItem(w, p)).join('')}</ol><div class="opts">${conversa}${btn('prender', 'Mandar a guarda buscar')}</div></div>`;
+    acoes = `<div class="tr-sel"><p class="eyebrow">O que se diz ${femNaTrama(w, sel) ? 'dela' : 'dele'}</p><ol class="tr-lista">${sobre.map((p) => pistaItem(w, p)).join('')}</ol><div class="opts">${conversa}${btn('denunciar', 'Contar à corte, diante de todos')}${btn('prender', 'Mandar a guarda buscar')}</div></div>`;
   }
   const pardal = investigacoes(w).includes('trama') ? (() => { const a = alvos(w, 'investigar').find((x) => x.id === 'trama')!; const err = podeAgir(w, 'investigar', 'trama'); return `<button class="opt" ${err ? 'disabled' : ''} data-a="agir" data-v="investigar" data-p="trama">Mandar o Pardal seguir quem sai das reuniões<small>${esc(err ?? a.dica)}</small></button>`; })() : '';
   const lista = t.pistas.slice().reverse();
@@ -1184,7 +1184,7 @@ function onClick(e: Event) {
       if (v === 'responder') { save(); render(); if (!err && w.lastCheck && w.lastCheck.id.startsWith('papo:') && w.lastCheck.day === w.day && w.agenda?.papo?.ok !== undefined && cenaPorId(w.agenda.papo.cena)!.cena.respostas[w.agenda.papo.resp!].teste) showCheck(w.lastCheck); return; }
       if (!err && (v === 'praca' || v === 'investigar' || (v === 'cortejar' && !w.familia?.conjuge)) && w.lastCheck) { reacaoDepoisDoTeste = w.reacao ?? null; save(); render(); showCheck(w.lastCheck); return; }
       if (!err && w.reacao && !cenaAberta(w)) { save(); render(); showReacao(w.reacao); return; } // ir à província de uma crise: quem fala por ela reage na hora
-      if (!err && v === 'prender') { S.suspeito = null; save(); break; } // o cartão da trama conta o que houve na cela
+      if (!err && (v === 'prender' || v === 'denunciar')) { S.suspeito = null; save(); break; } // o cartão da trama conta o que houve na cela
       S.toast = err ?? (v === 'viagem' ? (herdeiroQuePodeIr(w) ? `Falta decidir se ${herdeiroQuePodeIr(w)!.nome} vai junto.` : 'Falta escolher o regente.') : v === 'comitiva' ? 'Falta escolher o regente.' : v === 'disfarce' || v === 'regente' ? '' : w.lastAgenda?.text.split('. ')[0] + '.');
       save();
       break;

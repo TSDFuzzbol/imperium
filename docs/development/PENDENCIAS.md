@@ -133,9 +133,9 @@ O Tales aprovou ("pode fazer todas") a escolha do casamento mexer com as casas e
 O Tales aprovou ("pode fazer todas") as conspirações descobertas aos poucos, por cartas, boatos e pela rede de confiança. Entrou (ver `docs/systems/tramas.md`). Inventado por Claude e esperando o ok:
 - Cinco objetivos (cofre, cargo, rival, panfletos, ceia com erva-de-sono) e o que cada um estraga. A ceia deixa o soberano até 14 dias de cama, sem tardes: ninguém morre, mas é o estouro mais sentido.
 - CONFIRMADO (Tales, 09/12/2026, "Sim"): dá para prender qualquer suspeito que uma pista aponte, sem ter certeza; prender um inocente custa caro (ele e o grupo lembram). Antes só dava para prender o líder depois de descobrir quem era. A trama tenta incriminar alguém próximo do soberano com uma carta falsa.
-- Mudança de regra: sem Mestre dos Segredos, o líder só fica conhecido de todos na última etapa (antes era na metade). Descobrir antes depende das pistas, do Pardal e de quem gosta do soberano.
+- Respondida (Tales, 09/12/2026, "eu posso fazer o momento de contar pros outros também"): o líder só fica conhecido de todos na última etapa, e o soberano ganhou a ação "Contar à corte quem trama", na hora que escolher, para qualquer suspeito (acertar ou errar só se vê depois).
 - Tramas por ambição, além da mágoa (a Dama sem o primeiro-ministério, Otaviano sem o tesouro, a Liga ou a Ordem maltratadas, o duque vendo a coroa pagar o rival).
-- Medido em 3 anos: jogando de qualquer jeito, 2 a 4 tramas; dizendo sim a tudo, nenhuma. Pergunta aberta: o Tales quer tramas mesmo para quem agrada a todos (por exemplo, a ambição da Dama quando ela já é primeira-ministra)?
+- Respondida (Tales, 09/12/2026, "pode ser"): até um soberano querido sofre, de vez em quando, uma trama de inveja (4% por mês depois do primeiro ano). Medido em 3 anos: jogando de qualquer jeito, 2 a 4 tramas; dizendo sim a tudo, 0 ou 1.
 
 ## A despedida do soberano (08/12/2026, ideia CONFIRMADA; detalhes PROPOSTA)
 O Tales aprovou ("pode fazer todas") o fim do reinado que conta como o soberano será lembrado. Entrou a cerimônia em cinco páginas e o Livro dos reinados (ver `docs/systems/legado.md`). Inventado por Claude e esperando o ok:

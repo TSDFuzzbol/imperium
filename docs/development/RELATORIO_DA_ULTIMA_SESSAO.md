@@ -15,8 +15,12 @@
 ## O que foi testado
 `npm run typecheck`, `npm test` (315 passam, 13 deles das tramas), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros, e capturas do cartão da trama em 390×844 e 360×640 a partir de um salvamento com trama.
 
+## Depois do merge (09/12/2026, respostas do Tales)
+- "Contar à corte quem trama": ação nova para qualquer suspeito, na hora que o soberano escolher.
+- Tramas de inveja até contra um soberano querido (0 ou 1 em 3 anos dizendo sim a tudo).
+- Prender sem certeza ficou CONFIRMADO.
+
 ## O que ainda não está bom
-- Jogando "sim a tudo", nenhuma trama nasce em 3 anos (pergunta aberta em `PENDENCIAS.md`).
 - O teste do macaco não chega a ver tramas (ele joga só uns meses); a tela da trama foi vista pelas capturas.
 - Quem trama não age diferente nas audiências.
 

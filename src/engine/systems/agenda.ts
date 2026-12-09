@@ -19,7 +19,7 @@ import { WEEK_DAYS } from './triagem';
 import { aoCasar, tardeDeEnsino } from './linhagem';
 import { casarAlvos, corteAlvos, cortejar, escolherNamoro, escolherNome, escolherParteira, filhoAlvos, namoroAlvos, nomeAlvos, partoAlvos, pedirCasamento, tardeComFilho, tardesPerdidas } from './familia';
 import { PRETENDENTES } from '../../data/pretendentes';
-import { deCama, desmontarNaConversa, investigarTrama, nomeNaTrama, prender, suspeitos, tramaAberta } from './tramas';
+import { deCama, denunciar, desmontarNaConversa, investigarTrama, nomeNaTrama, prender, suspeitos, tramaAberta } from './tramas';
 import { abdicar, escolherSucessor, idadeSoberano, MAIORIDADE, menor, sucessores, tardesDaRegencia } from './legado';
 import type { PretId } from '../../data/pretendentes';
 import { fmt } from './economy';
@@ -56,7 +56,7 @@ const VIAGEM_PESO = 8; // humor a mais na província, além do da visita
 const VIAGEM_BLOQUEIO = 3; // a partir do Ultimato, o soberano não sai da capital
 const APRONTA_BASE = 0.35, APRONTA_ESTIMA = 0.03, APRONTA_MIN = 0.05, APRONTA_MAX = 0.6; // chance do regente puxar para o seu lado
 
-export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro' | 'filho' | 'parto' | 'nome' | 'prender' | 'sucessor' | 'abdicar' | 'responder' | 'cena' | 'comitiva';
+export type AcaoId = 'visitar' | 'praca' | 'conversa' | 'investigar' | 'estudar' | 'disfarce' | 'saida' | 'viagem' | 'regente' | 'volta' | 'cortejar' | 'casar' | 'namoro' | 'filho' | 'parto' | 'nome' | 'prender' | 'denunciar' | 'sucessor' | 'abdicar' | 'responder' | 'cena' | 'comitiva';
 /** Onde o soberano vai disfarçado. */
 export type Lugar = 'taverna' | 'quartel' | 'cozinhas';
 /** O que fazer quando o reconhecem. */
@@ -108,6 +108,7 @@ export const ACOES: Record<AcaoId, { nome: string; tardes: number; texto: string
   filho: { nome: 'Uma tarde com um filho', tardes: 1, texto: 'Crianças crescem com quem passa tempo com elas. Você ensina o que sabe.' },
   parto: { nome: 'Quem cuida do parto', tardes: 0, texto: '' },
   nome: { nome: 'O nome do bebê', tardes: 0, texto: '' },
+  denunciar: { nome: 'Contar à corte quem trama', tardes: 1, texto: 'Diante de todos, dizer um nome em voz alta. O resto, só se sabe no salão.' },
   prender: { nome: 'Mandar prender um suspeito', tardes: 1, texto: 'A guarda busca antes do amanhecer. O resto, só se sabe na cela.' },
   sucessor: { nome: 'Escolher quem herda a coroa', tardes: 0, texto: '' },
   abdicar: { nome: 'Passar a coroa', tardes: 0, texto: '' },
@@ -127,9 +128,9 @@ export function textoAcao(w: World, acao: AcaoId) {
   return ACOES[acao].texto;
 }
 /** As ações que aparecem na lista das tardes (a saída só aparece quando reconhecem o soberano). */
-export const ACOES_DA_LISTA: AcaoId[] = ['visitar', 'viagem', 'praca', 'conversa', 'investigar', 'estudar', 'disfarce', 'cortejar', 'casar', 'filho', 'prender'];
+export const ACOES_DA_LISTA: AcaoId[] = ['visitar', 'viagem', 'praca', 'conversa', 'investigar', 'estudar', 'disfarce', 'cortejar', 'casar', 'filho', 'prender', 'denunciar'];
 /** As ações que aparecem agora (a de filhos só depois do primeiro filho). */
-export const acoesDaLista = (w: World) => ACOES_DA_LISTA.filter((a) => (a !== 'filho' || (w.familia?.filhos?.length ?? 0) > 0) && (a !== 'prender' || suspeitos(w).length > 0));
+export const acoesDaLista = (w: World) => ACOES_DA_LISTA.filter((a) => (a !== 'filho' || (w.familia?.filhos?.length ?? 0) > 0) && ((a !== 'prender' && a !== 'denunciar') || suspeitos(w).length > 0));
 /** As escolhas que aparecem só quando há algo pendente, com o título que a tela mostra. */
 export const ESCOLHAS: { acao: AcaoId; titulo: string }[] = [
   { acao: 'saida', titulo: 'Reconheceram você. Como sair?' },
@@ -207,7 +208,7 @@ export function alvos(w: World, acao: AcaoId): { id: string; nome: string; dica:
     case 'nome': return nomeAlvos(w);
     case 'sucessor': return sucessores(w);
     case 'abdicar': return [];
-    case 'prender': return suspeitos(w).map((x) => ({ id: x.id, nome: nomeNaTrama(w, x.id), dica: x.pistas === 1 ? 'uma pista aponta' : `${x.pistas} pistas apontam` }));
+    case 'prender': case 'denunciar': return suspeitos(w).map((x) => ({ id: x.id, nome: nomeNaTrama(w, x.id), dica: x.pistas === 1 ? 'uma pista aponta' : `${x.pistas} pistas apontam` }));
     case 'estudar': return SKILLS.filter((k) => skillOf(w, k) < SKILL_MAX).map((k) => ({ id: k, nome: SKILL_DATA[k].name, dica: `${a.estudo?.[k] ?? 0} de ${estudoPreciso(skillOf(w, k))} noites para o próximo ponto` }));
     default: return [];
   }
@@ -666,6 +667,7 @@ const FAZER: Record<AcaoId, (w: World, a: AgendaState, alvo: string) => Feito> =
   namoro: (w, _a, alvo) => escolherNamoro(w, alvo),
   filho: (w, _a, alvo) => { const r = tardeComFilho(w, alvo); tardeDeEnsino(w, alvo); return r; },
   prender: (w, _a, alvo) => prender(w, alvo),
+  denunciar: (w, _a, alvo) => denunciar(w, alvo),
   sucessor: (w, _a, alvo) => escolherSucessor(w, alvo),
   abdicar: (w) => abdicar(w),
   parto: (w, _a, alvo) => escolherParteira(w, alvo as 'casa' | 'corte'),
