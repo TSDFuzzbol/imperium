@@ -10,6 +10,7 @@
 | Quem lidera | Dama Vaelmont, Duque Vhalmar (com a casa na corte), Lisandro, Otaviano ou Madre Clemência. Todos podem ser chamados a sós: a saída existe sempre. |
 | Por mágoa | Estima −12 ou menos: 30% por mês (começa pelo mais magoado). |
 | Por ambição | Estima +4 ou menos e um motivo no mundo: a Dama vê gente de baixo (ou ninguém) no cargo de primeiro-ministro; Otaviano perdeu o tesouro; a Liga ou a Ordem andam maltratadas (aceitação abaixo de −10; a Madre também, sem unção depois de um ano); o duque viu a coroa pagar ou fazer trégua com o rival. 12% por mês. |
+| Por inveja | Depois do primeiro ano, mesmo com o soberano querido: 4% por mês, qualquer um dos cinco (Tales aceitou em 09/12/2026, "pode ser"). Prefere tomar um cargo. Dizendo sim a tudo, dá 0 ou 1 trama em 3 anos. |
 | Quando não nasce | Nos primeiros 150 dias do reinado, com outra trama aberta e até 120 dias depois da última. |
 | Objetivo | Cofre, cargo, rival, panfletos ou ceia, pela preferência de cada líder. O mesmo líder nunca repete o mesmo objetivo na partida, e um objetivo que ainda não aconteceu vem antes. |
 | Cúmplices | Um ou dois: gente do castelo que anda magoada (estima 0 ou menos), forasteiros ou gente nova com cargo que não gosta do soberano. Se ninguém topar (ou às vezes, junto), entra um criado com nome e ofício sorteados. |
@@ -40,6 +41,7 @@ Prender sem certeza é CONFIRMADO pelo Tales (09/12/2026); o resto da tabela é 
 |---|---|
 | Investigar (Pardal) | Revela o líder. |
 | Conversar a sós com o líder revelado | Desmonta a trama; ele fica devendo (+6). Conversar com um cúmplice do elenco que não odeia o soberano faz ele abrir o jogo. |
+| Contar à corte (qualquer suspeito, na hora que o soberano escolher; pedido do Tales, 09/12/2026) | Líder: a trama morre ali, sem cela; ele (−6) e o grupo (−4) guardam, as outras casas +2. Cúmplice: sai da trama, que atrasa 7 dias e perde força; ele (−6) guarda. Inocente: ele (−8) e o grupo (−4) guardam, e cada casa presente −1 ("acusa sem prova"); a trama continua. |
 | Prender o líder | Acaba na hora; ele (−10) e o grupo dele (−6) guardam. |
 | Prender um cúmplice | Conta quem lidera, a trama atrasa 14 dias e o estouro vale metade; ele (−8) e o grupo (−3) guardam. |
 | Prender um inocente | A trama continua; o inocente (−10) e o grupo dele (−4) guardam. Sai da lista de suspeitos. |
@@ -58,11 +60,10 @@ Prender sem certeza é CONFIRMADO pelo Tales (09/12/2026); o resto da tabela é 
 Em todos: o grupo do líder −6. Tudo com Fio e Crônica.
 
 ## Tela
-Cartão "Algo se trama no castelo" no Salão, logo depois das crises: vela em pixel art, o ar do castelo, os suspeitos com retrato (neutro: a cara não entrega ninguém), um "?" enquanto não se sabe quem chama, as pistas como bilhetes de pergaminho (quem contou, quando, riscadas se o soberano disse que era intriga). Tocar num suspeito mostra o que se diz dele e os botões "Chamar para conversar a sós" e "Mandar a guarda buscar". Carta sem assinatura chega na sala do trono com um envelope no lugar do rosto.
+Cartão "Algo se trama no castelo" no Salão, logo depois das crises: vela em pixel art, o ar do castelo, os suspeitos com retrato (neutro: a cara não entrega ninguém), um "?" enquanto não se sabe quem chama, as pistas como bilhetes de pergaminho (quem contou, quando, riscadas se o soberano disse que era intriga). Tocar num suspeito mostra o que se diz dele e os botões "Chamar para conversar a sós", "Contar à corte, diante de todos" e "Mandar a guarda buscar". Carta sem assinatura chega na sala do trono com um envelope no lugar do rosto.
 
 Save: campos novos opcionais em `World.trama`, `World.tramasFeitas` e `World.rngTrama`. Tramas de saves antigos seguem como cofre, sem pistas. Sem migração.
 
 ## Lacunas
 - Quem trama não age nas audiências de um jeito diferente.
 - O líder só vem dos cinco nobres e poderosos; forasteiros e gente nova só entram como cúmplices.
-- Jogando "sim a tudo", quase nenhuma trama nasce em 3 anos (medido com `npx tsx tools/medir-tramas.ts`).

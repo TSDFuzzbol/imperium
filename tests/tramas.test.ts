@@ -243,3 +243,38 @@ test('depois de uma trama, a corte dá um tempo antes da próxima', () => {
   stepDays(w, 90);
   assert.equal(tramaAberta(w), null);
 });
+
+test('contar à corte: o líder exposto acaba a trama sem cela; um inocente acusado custa caro com todas as casas', () => {
+  const w = comTrama(3);
+  const t = tramaAberta(w)!;
+  t.pistas!.push({ dia: w.day, como: 'rede', de: 'brasia', texto: 'teste', aponta: t.lider, verdade: true });
+  const inocente = (['brasia', 'pardal', 'rosalva', 'otaviano', 'clemencia', 'lisandro', 'ysolene'] as PersonId[]).find((id) => id !== t.lider && !t.cumplices!.includes(id))!;
+  t.pistas!.push({ dia: w.day, como: 'carta', texto: 'teste falso', aponta: inocente, verdade: false });
+  assert.ok(acoesDaLista(w).includes('denunciar'));
+  const lid = clone(w), ino = clone(w);
+  assert.equal(agir(lid, 'denunciar', t.lider), null);
+  assert.equal(lid.trama!.fim?.como, 'exposta');
+  assert.ok(lid.people[t.lider].memory.some((m) => m.id === 'trama-exposta' && m.weight < 0));
+  assert.ok(lid.tramasFeitas!.some((x) => x.como === 'exposta'));
+  stepDays(ino, 7);
+  const antes = disposition(ino, inocente);
+  assert.equal(agir(ino, 'denunciar', inocente), null);
+  assert.ok(tramaAberta(ino), 'acusar um inocente acabou com a trama');
+  assert.ok(disposition(ino, inocente) < antes - 5);
+  assert.ok(Object.values(ino.groups).some((g) => g.memory.some((m) => m.id === 'trama-acusou' && m.weight < 0)));
+  assert.ok(!alvos(ino, 'denunciar').some((x) => x.id === inocente));
+});
+
+test('até um soberano querido sofre, de vez em quando, uma trama de inveja', () => {
+  let n = 0;
+  for (const s of [3, 7, 11]) {
+    const w = fresh(s);
+    for (let i = 0; i < 360 * 3; i++) {
+      for (let k = 0; k < 20; k++) { const d = weekDispatches(w)[0]; if (!d) break; if (issue(w, { decree: d.options[0].decree, publico: true, dispatch: d.id })) issue(w, { decree: { verb: 'dispensar', dispatch: d.id }, publico: true }); }
+      stepDays(w, 1);
+    }
+    n += (w.tramasFeitas ?? []).length + (tramaAberta(w) ? 1 : 0);
+  }
+  assert.ok(n >= 1, 'dizendo sim a tudo, nenhuma trama em 9 anos de jogo');
+  assert.ok(n <= 9, `tramas demais para um soberano querido: ${n}`);
+});

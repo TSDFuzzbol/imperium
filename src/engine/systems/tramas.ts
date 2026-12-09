@@ -36,6 +36,8 @@ const MAGOA = -12; // estima a partir da qual alguém trama por mágoa
 const MORNO = 4; // estima até a qual alguém trama por ambição (se o mundo der motivo)
 const CHANCE_MAGOA = 0.3; // por mês
 const CHANCE_AMBICAO = 0.12; // por mês
+const CHANCE_INVEJA = 0.04; // por mês: até um soberano querido desperta inveja (Tales, 09/12/2026: "pode ser")
+const INVEJA_DESDE = 360; // só depois do primeiro ano
 const CARENCIA = 150; // dias do começo do reinado sem tramas (a corte ainda mede o soberano novo)
 const INTERVALO = 120; // dias entre o fim de uma trama e o começo de outra
 const ETAPA_DIAS = 28; // cada etapa leva umas quatro semanas
@@ -56,6 +58,8 @@ const PRENDER_GRUPO = -6, PRENDER_ESTIMA = -10;
 const INOCENTE_ESTIMA = -10, INOCENTE_GRUPO = -4;
 const CUMPLICE_PRESO = -8, CUMPLICE_GRUPO = -3, CUMPLICE_ATRASA = 14;
 const PERDOADO = 6;
+const EXPOSTO_ESTIMA = -6, EXPOSTO_GRUPO = -4, EXPOSTO_ATRASA = 7; // contar à corte: humilha menos que a cela
+const ACUSOU_CASAS = -1; // cada casa presente, quando o soberano acusa um inocente diante de todos
 
 /** Quem pode liderar: gente da corte com um grupo por trás (todos podem ser chamados a sós: a saída precisa existir). */
 const LIDERES: Record<string, GroupId> = { ysolene: 'casa:vaelmont', vhalmar: 'casa:rhovar', lisandro: 'liga', otaviano: 'liga', clemencia: 'igreja' };
@@ -79,10 +83,10 @@ export interface Trama {
   desde: number;
   proxima: number; // dia em que passa para a próxima etapa (ou estoura, na última)
   revelada?: boolean; // o soberano sabe quem lidera
-  fim?: { dia: number; como: 'estourou' | 'desmontada' | 'presa' };
+  fim?: { dia: number; como: 'estourou' | 'desmontada' | 'presa' | 'exposta' };
   // campos da versão com rosto (opcionais: tramas de saves antigos são de cofre, sem pistas)
   tipo?: TramaTipo;
-  motivo?: 'magoa' | 'ambicao';
+  motivo?: 'magoa' | 'ambicao' | 'inveja';
   cargo?: CargoId; // o cargo que querem (tipo cargo)
   cumplices?: string[];
   criado?: { nome: string; fem: boolean; oficio: string }; // cúmplice sem nome no elenco (id "criado")
@@ -94,7 +98,7 @@ export interface Trama {
   confissao?: boolean; // um cúmplice já tentou confessar
   cartaFalsa?: boolean; // quem trama já mandou a carta que acusa um inocente
   fraca?: boolean; // um cúmplice abandonou a trama: o estouro vale metade
-  presos?: string[]; // quem foi preso nesta trama (inocentes e cúmplices)
+  presos?: string[]; // quem já foi preso ou acusado diante da corte nesta trama (sai da lista de suspeitos)
   cama?: number; // ceia: o soberano de cama até este dia
 }
 
@@ -181,17 +185,18 @@ export function tramaMensal(w: World) {
   const ids = (Object.keys(LIDERES) as PersonId[]).filter((id) => naCorteElenco(w, id) && tiposLivres(w, id).length);
   const magoa = ids.filter((id) => disposition(w, id) <= MAGOA).sort((a, b) => disposition(w, a) - disposition(w, b));
   const amb = ids.filter((id) => disposition(w, id) <= MORNO && ambicao(w, id));
-  let lider: PersonId | undefined, motivo: 'magoa' | 'ambicao' = 'magoa';
+  let lider: PersonId | undefined, motivo: 'magoa' | 'ambicao' | 'inveja' = 'magoa';
   if (magoa.length && sorte(w) < CHANCE_MAGOA) lider = magoa[0];
   else if (amb.length && sorte(w) < CHANCE_AMBICAO) { lider = pick(w, amb); motivo = 'ambicao'; }
+  else if (w.day >= INVEJA_DESDE && ids.length && sorte(w) < CHANCE_INVEJA) { lider = pick(w, ids); motivo = 'inveja'; } // gente poderosa quer mais, mesmo de um soberano de quem gosta
   if (!lider) return;
   abrir(w, lider, motivo);
 }
 
 /** Abre uma trama (exportado para os testes montarem uma de cada tipo). */
-export function abrir(w: World, lider: PersonId, motivo: 'magoa' | 'ambicao' = 'magoa', tipo?: TramaTipo) {
+export function abrir(w: World, lider: PersonId, motivo: 'magoa' | 'ambicao' | 'inveja' = 'magoa', tipo?: TramaTipo) {
   const livres = tiposLivres(w, lider);
-  const t: Trama = { lider, grupo: LIDERES[lider], etapa: 0, desde: w.day, proxima: w.day + ETAPA_DIAS, motivo, tipo: tipo ?? (motivo === 'ambicao' && livres.includes('cargo') ? 'cargo' : livres[0] ?? 'cofre'), pistas: [], pendentes: {}, ultimaPista: w.day };
+  const t: Trama = { lider, grupo: LIDERES[lider], etapa: 0, desde: w.day, proxima: w.day + ETAPA_DIAS, motivo, tipo: tipo ?? (motivo !== 'magoa' && livres.includes('cargo') ? 'cargo' : livres[0] ?? 'cofre'), pistas: [], pendentes: {}, ultimaPista: w.day };
   if (t.tipo === 'cargo') t.cargo = AFINIDADE[lider].cargo as CargoId;
   w.trama = t;
   recrutar(w, t);
@@ -542,6 +547,43 @@ export function prender(w: World, alvo?: string): { text: string } {
   const armou = id === t.falso ? ' Alguém queria muito que isso acontecesse.' : '';
   const text = `A guarda buscou ${nome} antes do amanhecer. Na cela, ${fem ? 'ela' : 'ele'} jurou que não sabia de reunião nenhuma, e dois dias de perguntas mostraram que era verdade. Saiu pelo portão da frente, de cabeça erguida, e não vai esquecer.${armou} Nas noites seguintes, os passos no corredor continuaram.`;
   chron(w, { kind: 'politica', weight: 3, fact: f, title: 'Um inocente na cela', text });
+  return { text };
+}
+
+/** Contar à corte, diante de todos, quem trama (o soberano escolhe a hora; Tales, 09/12/2026). Só se sabe depois se acertou. */
+export function denunciar(w: World, alvo: string): { text: string } {
+  const t = tramaAberta(w)!;
+  const nome = quemNaTrama(w, alvo), fem = femNaTrama(w, alvo), Nome = Cap(nome);
+  (t.presos ??= []).push(alvo);
+  if (alvo === t.lider) {
+    t.fim = { dia: w.day, como: 'exposta' };
+    const f = lembrar(w, t.lider, { id: 'trama-exposta', label: 'Você me expôs diante da corte inteira', weight: EXPOSTO_ESTIMA }, false);
+    groupMem(w, t.grupo, 'trama-exposta', `O soberano expôs ${quem(t.lider)} diante da corte`, EXPOSTO_GRUPO, f);
+    frustrou(w, f);
+    fechar(w, t);
+    const text = `Diante da corte reunida, você disse em voz alta o que sabia: as reuniões da meia-noite, as datas, os nomes. ${Nome} ficou ${fem ? 'branca' : 'branco'} e não negou. Ninguém foi para a cela, mas a trama morreu ali: ninguém mais vai às reuniões de quem foi descoberto. A ${groupName(t.grupo)} saiu calada do salão.`;
+    chron(w, { kind: 'politica', weight: 3, fact: f, title: 'A trama exposta diante da corte', text });
+    return { text };
+  }
+  if (t.cumplices?.includes(alvo)) {
+    t.cumplices = t.cumplices.filter((x) => x !== alvo);
+    t.fraca = true;
+    t.proxima += EXPOSTO_ATRASA;
+    const f = lembrarNaTrama(w, alvo, 'trama-exposta', 'Você me expôs diante da corte inteira', EXPOSTO_ESTIMA);
+    const gr = grupoDaPessoa(alvo);
+    if (gr) groupMem(w, gr, 'trama-exposta', `O soberano expôs ${nome} diante da corte`, EXPOSTO_GRUPO / 2, f);
+    const text = `Diante da corte reunida, você contou que ${nome} anda indo às reuniões da meia-noite. ${Nome} gaguejou, olhou para alguém no fundo do salão e saiu antes do fim. Não volta às reuniões. Quem chama ainda está solto, e agora sabe que você está perto.`;
+    chron(w, { kind: 'politica', weight: 2, fact: f, title: 'Um nome dito em voz alta', text });
+    return { text };
+  }
+  // inocente: a corte viu o soberano acusar sem prova
+  const f = lembrarNaTrama(w, alvo, 'trama-acusado', 'Você me acusou diante da corte sem culpa nenhuma', INOCENTE_ESTIMA + 2) ?? fact(w, 'trama:inocente', `${nomeNaTrama(w, alvo)} acusad${fem ? 'a' : 'o'} sem culpa`, [{ label: 'As pistas apontavam errado' }], { source: 'a corte' });
+  const gr = grupoDaPessoa(alvo);
+  if (gr) groupMem(w, gr, 'trama-acusado', `O soberano acusou ${nome} sem prova`, INOCENTE_GRUPO, f);
+  for (const g of Object.values(w.groups)) if (g.id.startsWith('casa:') && g.present && g.id !== t.grupo) groupMem(w, g.id, 'trama-acusou', 'O soberano acusa sem prova', ACUSOU_CASAS, f);
+  const armou = alvo === t.falso ? ' Alguém no fundo do salão quase sorriu.' : '';
+  const text = `Diante da corte reunida, você acusou ${nome} de tramar. ${Nome} pediu que mostrassem uma prova, uma só. Ninguém mostrou. A corte cochicha agora sobre um soberano que acusa sem prova.${armou} E nas noites seguintes, os passos no corredor continuaram.`;
+  chron(w, { kind: 'politica', weight: 3, fact: f, title: 'Uma acusação sem prova', text });
   return { text };
 }
 
