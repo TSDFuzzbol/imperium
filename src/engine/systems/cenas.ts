@@ -29,7 +29,7 @@ import type { Eixo, Jeito } from './herdeiro';
 import { rivalOf } from './karsk';
 import { lowerHumor, lowerHunger } from './people';
 import { groupName } from './politics';
-import { tramaAberta } from './tramas';
+import { doGrupo, registrarPista, tramaAberta } from './tramas';
 import { BATIDAS_DA_LINHAGEM, linhagemValida, olhoDaLinhagem } from './linhagem';
 
 // ---------- calibração (todas PROPOSTA) ----------
@@ -132,6 +132,7 @@ function maisUmaVerdade(w: World): string {
   const t = tramaAberta(w);
   if (t && !t.revelada) {
     fio(w, 'disfarce:trama', 'Ouvido disfarçado: alguém trama', [{ label: `Gente da ${groupName(t.grupo)} se reúne à noite` }]);
+    registrarPista(w, { dia: w.day, como: 'disfarce', texto: `Disfarçado, você ouviu que gente ${doGrupo(t.grupo)} anda se reunindo à noite, de porta fechada.`, grupo: t.grupo, verdade: true });
     return `E mais: dizem que gente da ${groupName(t.grupo)} anda se reunindo à noite, de porta fechada. Ninguém sabe o nome de quem chama.`;
   }
   const r = rivalOf(w), tropas = Math.round(w.karsk.troops / 100) * 100;
@@ -292,6 +293,7 @@ const INCIDENTES: Batida[] = [
           const t = tramaAberta(w)!;
           if (!ok) { risco(c, 0.08); return 'Ele some no escuro do pátio. Você volta com as mãos vazias e o coração aos pulos.'; }
           t.revelada = true;
+          registrarPista(w, { dia: w.day, como: 'disfarce', texto: `Disfarçado na cozinha, você seguiu um copeiro até a porta de ${quem(t.lider)}.`, aponta: t.lider, verdade: true });
           fio(w, 'trama:revelada', `Quem trama: ${quem(t.lider)}`, [{ label: 'Você seguiu um copeiro disfarçado até a porta certa' }]);
           return `Você o segue pelo pátio até uma porta lateral. Quem abre é gente de ${quem(t.lider)}. Agora você sabe quem trama.`;
         },

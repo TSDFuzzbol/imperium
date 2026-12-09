@@ -129,6 +129,14 @@ O Tales aprovou ("pode fazer todas") a escolha do casamento mexer com as casas e
 - Mudança de comportamento: `tests/herdeiro.test.ts` (pergunta do herdeiro) passou a marcar os marcos da idade como já vividos, porque aos 8 anos o marco "diante da corte" abre antes da pergunta.
 - Pergunta aberta: o herdeiro prometido deveria casar de verdade aos 18 (e o casamento dele mexer com as casas de novo)?
 
+## Tramas da corte com rosto (08/12/2026, ideia CONFIRMADA; detalhes PROPOSTA)
+O Tales aprovou ("pode fazer todas") as conspirações descobertas aos poucos, por cartas, boatos e pela rede de confiança. Entrou (ver `docs/systems/tramas.md`). Inventado por Claude e esperando o ok:
+- Cinco objetivos (cofre, cargo, rival, panfletos, ceia com erva-de-sono) e o que cada um estraga. A ceia deixa o soberano até 14 dias de cama, sem tardes: ninguém morre, mas é o estouro mais sentido.
+- CONFIRMADO (Tales, 09/12/2026, "Sim"): dá para prender qualquer suspeito que uma pista aponte, sem ter certeza; prender um inocente custa caro (ele e o grupo lembram). Antes só dava para prender o líder depois de descobrir quem era. A trama tenta incriminar alguém próximo do soberano com uma carta falsa.
+- Mudança de regra: sem Mestre dos Segredos, o líder só fica conhecido de todos na última etapa (antes era na metade). Descobrir antes depende das pistas, do Pardal e de quem gosta do soberano.
+- Tramas por ambição, além da mágoa (a Dama sem o primeiro-ministério, Otaviano sem o tesouro, a Liga ou a Ordem maltratadas, o duque vendo a coroa pagar o rival).
+- Medido em 3 anos: jogando de qualquer jeito, 2 a 4 tramas; dizendo sim a tudo, nenhuma. Pergunta aberta: o Tales quer tramas mesmo para quem agrada a todos (por exemplo, a ambição da Dama quando ela já é primeira-ministra)?
+
 ## A despedida do soberano (08/12/2026, ideia CONFIRMADA; detalhes PROPOSTA)
 O Tales aprovou ("pode fazer todas") o fim do reinado que conta como o soberano será lembrado. Entrou a cerimônia em cinco páginas e o Livro dos reinados (ver `docs/systems/legado.md`). Inventado por Claude e esperando o ok:
 - As falas de despedida de cada pessoa do elenco (`src/data/despedidas.ts`) e as vozes do povo.

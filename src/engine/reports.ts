@@ -1,4 +1,5 @@
 // Relatórios (o que o soberano sabe, com atraso e erro) e despachos (quem pede audiência).
+import { tramaDispatches } from './systems/tramas';
 import { ocupante } from './systems/cargos';
 import { deLinha } from '../data/rivais';
 import { HOUSES, PROV_DATA } from '../data/eldoria';
@@ -163,6 +164,7 @@ export function makeDispatches(w: World) {
   juramentoDispatch(w, add); // depois de três palavras quebradas, a saída (src/engine/systems/disputas.ts)
   disputasDispatches(w, add); // dois lados querem a mesma coisa; promessas que vencem
   forasteirosDispatches(w, add); // gente nova de cada partida (src/engine/systems/forasteiros.ts)
+  tramaDispatches(w, add); // pistas da trama da corte, com rosto (src/engine/systems/tramas.ts)
 
   const rg = w.provinces.rhovan.garrison;
   if (rg.arrears > 100) add('soldo', {
