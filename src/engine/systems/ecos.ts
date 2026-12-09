@@ -25,7 +25,6 @@ const CHANCE_MAX = 0.6;
 const DIAS: [number, number] = [12, 40]; // quando a semente brota, depois da resposta
 const MAX_SEMENTES = 10; // sementes esperando ao mesmo tempo (as mais fracas saem)
 const POR_SEMANA = 1; // ecos que chegam à sala na mesma semana, no máximo
-const PAUSA_ECO = 150; // dias até o mesmo eco poder voltar
 const PAUSA_ATO = 150; // dias entre dois atos (favor ou troco) da mesma pessoa
 const ATO_ESTIMA = 9; // estima (para cima ou para baixo) a partir da qual a pessoa age sozinha
 const ATO_CHANCE = 0.25; // chance por mês, quando a estima passou do limite
@@ -114,7 +113,7 @@ export function ecosMensal(w: World) {
 // ---------- brotar ----------
 function escolher(w: World, s: Semente): Eco | undefined {
   const E = ecos(w), r = rngEco(w);
-  const livre = (e: Eco) => w.day - (E.vistos[e.id] ?? -999) >= PAUSA_ECO;
+  const livre = (e: Eco) => E.vistos[e.id] === undefined; // a mesma cena não volta na partida (Tales, 08/12/2026)
   if (s.pessoa) {
     const proprio = ECOS.find((e) => e.de === s.pessoa && e.bom === s.bom);
     if (proprio && livre(proprio) && (s.pessoa !== 'otaviano' || ocupante(w, 'tesoureiro') === 'otaviano')) return proprio; // as cenas do Otaviano são do tesouro

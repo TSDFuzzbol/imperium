@@ -34,6 +34,8 @@ Respostas a quem traz a pista: agradecer e pedir segredo; pedir que fique de olh
 Sem nenhuma pista, a corte inteira descobre o líder no começo da última etapa (umas 4 semanas antes do estouro). Com Mestre dos Segredos que leva jeito, na 2ª etapa; que dá conta, na 3ª.
 
 ## Saídas
+Prender sem certeza é CONFIRMADO pelo Tales (09/12/2026); o resto da tabela é PROPOSTA.
+
 | Saída | O que acontece (só se vê depois) |
 |---|---|
 | Investigar (Pardal) | Revela o líder. |

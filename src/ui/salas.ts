@@ -23,6 +23,7 @@ import quartel from '../../assets/cenas/quartel.png';
 import cozinhas from '../../assets/cenas/cozinhas.png';
 import estrada from '../../assets/cenas/estrada.png';
 import salao from '../../assets/cenas/salao.png';
+import leito from '../../assets/cenas/leito.png';
 import { antessala, weekDispatches } from '../engine/systems/triagem';
 import { temBebe as bebeNoMundo } from '../engine/systems/familia';
 /** O berço aparece no quarto enquanto houver filho com menos de dois anos. */
@@ -98,22 +99,29 @@ export function cena(sala: Sala, w: World | null, legenda = ''): string {
 
 // ---------- cenas de fora do palácio (disfarce e viagem; PROPOSTA, 08/12/2026) ----------
 // Mesmo estilo e mesma paleta dos cômodos (tools/arte/cenas-fora.py). A carroça da estrada leva o brasão do soberano.
-export type Fora = 'taverna' | 'quartel' | 'cozinhas' | 'estrada' | 'salao';
-const IMG_FORA: Record<Fora, string> = { taverna, quartel, cozinhas, estrada, salao };
-const FAIXA_FORA: Record<Fora, [number, number]> = { taverna: [64, 239], quartel: [54, 251], cozinhas: [59, 252], estrada: [56, 250], salao: [65, 251] };
-export const NOME_FORA: Record<Fora, string> = { taverna: 'A taverna do porto', quartel: 'A cantina do quartel', cozinhas: 'As cozinhas do palácio', estrada: 'A estrada', salao: 'O salão dos senhores' };
+export type Fora = 'taverna' | 'quartel' | 'cozinhas' | 'estrada' | 'salao' | 'leito';
+const IMG_FORA: Record<Fora, string> = { taverna, quartel, cozinhas, estrada, salao, leito };
+const FAIXA_FORA: Record<Fora, [number, number]> = { taverna: [64, 239], quartel: [54, 251], cozinhas: [59, 252], estrada: [56, 250], salao: [65, 251], leito: [60, 253] };
+export const NOME_FORA: Record<Fora, string> = { taverna: 'A taverna do porto', quartel: 'A cantina do quartel', cozinhas: 'As cozinhas do palácio', estrada: 'A estrada', salao: 'O salão dos senhores', leito: 'O quarto do soberano' };
 const LUZES_FORA: Record<Fora, [number, number, number][]> = {
   taverna: [[97, 121, 13], [56, 104, 8], [148, 173, 8], [108, 161, 7]],
   quartel: [[49, 135, 16], [41, 180, 7], [120, 187, 7]],
   cozinhas: [[42, 137, 16], [124, 119, 9], [86, 177, 9]],
   estrada: [[102, 155, 12]],
   salao: [[49, 156, 16], [162, 140, 8], [91, 172, 8], [104, 199, 7]],
+  leito: [[65, 160, 13], [145, 156, 7], [41, 125, 6]],
 };
 /** Uma cena de fora (ou um cômodo, para a pergunta do herdeiro no quarto). */
 export function cenaDeFora(amb: Fora | Sala, w: World | null, legenda = ''): string {
   if (!(amb in IMG_FORA)) return cena(amb as Sala, w, legenda);
   const f = amb as Fora, [y0, y1] = FAIXA_FORA[f], h = y1 - y0;
   const camadas: string[] = [];
+  // o estandarte ao pé do leito leva o brasão de quem reina (o desenho original tem o trigo de Teodoro)
+  if (f === 'leito' && brasaoId(w) !== 'trigo') {
+    const [bw, bh] = TAM.p;
+    camadas.push(`<i class="cena-l pano" style="left:${pc(150, W)};top:${pc(105, H)};width:${pc(16, W)};height:${pc(42, H)}"></i>`);
+    camadas.push(`<img class="cena-l" alt="" src="${escudo(brasaoId(w), 'p')}" style="left:${pc(151, W)};top:${pc(114, H)};width:${pc(bw, W)};height:${pc(bh, H)}">`);
+  }
   if (f === 'estrada') { const [bw, bh] = TAM.mini; camadas.push(`<img class="cena-l" alt="" src="${escudo(brasaoId(w), 'mini')}" style="left:${pc(46, W)};top:${pc(122, H)};width:${pc(bw, W)};height:${pc(bh, H)}">`); }
   LUZES_FORA[f].forEach(([x, y, r], i) => {
     camadas.push(`<i class="luz" style="left:${pc(x - r, W)};top:${pc(y - r, H)};width:${pc(2 * r, W)};height:${pc(2 * r, H)};animation-delay:-${(i * 0.37) % 1.3}s;animation-duration:${1.1 + (i % 3) * 0.35}s"></i>`);

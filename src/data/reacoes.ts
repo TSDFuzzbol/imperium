@@ -63,27 +63,27 @@ export const REACOES: Record<PersonId, { boa: string[]; ma: string[] }> = {
 /** Falas de quem não tem voz própria (gente sem nome e personagens criados durante a partida). */
 export const REACAO_GERAL: Record<TomReacao, { fala: string[]; gesto: string[] }> = {
   encantado: {
-    fala: ['Que os deuses guardem o senhor, Majestade!', 'Eu não esperava tanto. Não vou esquecer.', 'Vão cantar isso na minha terra, Majestade.'],
-    gesto: ['Faz uma reverência funda e sai quase correndo.', 'Beija a sua mão antes que os guardas impeçam.', 'Sai rindo pelo corredor.'],
+    fala: ['Que os deuses guardem o senhor, Majestade!', 'Eu não esperava tanto. Não vou esquecer.', 'Vão cantar isso na minha terra, Majestade.', 'Vou acender uma vela pelo senhor todo domingo.', 'Minha mãe não vai acreditar quando eu contar.', 'O senhor não sabe o que isso vale lá em casa.', 'Vou dar o seu nome ao próximo bezerro, Majestade. É uma honra, juro.', 'Que o senhor viva cem anos, e mais um pouco.', 'Eu vim com medo e vou embora cantando.', 'Na minha terra, ninguém mais fala mal da coroa. Eu não deixo.', 'Eu sabia! Eu disse a todos que o senhor era dos nossos.', 'Vou contar isso aos meus netos, Majestade, e eles aos deles.'],
+    gesto: ['Faz uma reverência funda e sai quase correndo.', 'Beija a sua mão antes que os guardas impeçam.', 'Sai rindo pelo corredor.', 'Esquece o chapéu na antessala e volta correndo para buscar.', 'Sai abraçado ao guarda da porta.', 'Ajoelha, levanta, ajoelha de novo e sai.'],
   },
   grato: {
-    fala: ['{Obrigado}, Majestade. É mais do que eu tinha.', 'Vou contar lá fora que o rei ouve.', 'É justo, Majestade. Justo.'],
-    gesto: ['Faz uma reverência e sai de cabeça erguida.', 'Aperta o chapéu contra o peito e agradece duas vezes.', 'Sai devagar, com alívio no rosto.'],
+    fala: ['{Obrigado}, Majestade. É mais do que eu tinha.', 'Vou contar lá fora que o rei ouve.', 'É justo, Majestade. Justo.', 'Isso resolve, Majestade. Não tudo, mas resolve.', 'Deus lhe pague, Majestade. Ou a Ordem, que dá no mesmo.', 'Lá fora vão saber que valeu a viagem.', 'Eu sabia que vinha ao lugar certo.', 'Agradeço em nome de todos os que ficaram em casa.', 'Não é muito, Majestade, mas é o que faltava.', 'Vou voltar mais leve do que vim.', 'Fico lhe devendo uma, e eu pago as minhas.', 'Então ainda tem quem ouça a gente.'],
+    gesto: ['Faz uma reverência e sai de cabeça erguida.', 'Aperta o chapéu contra o peito e agradece duas vezes.', 'Sai devagar, com alívio no rosto.', 'Guarda o recibo do escrivão dentro da camisa.', 'Repete a decisão baixinho, para não esquecer no caminho.', 'Faz o sinal da Ordem e sai.'],
   },
   contido: {
-    fala: ['Entendo, Majestade.', 'Se é o que o senhor diz.', 'Vou esperar, então. De novo.'],
-    gesto: ['Faz uma reverência curta, sem sorrir.', 'Sai sem dizer mais nada.', 'Olha para os conselheiros antes de sair.'],
+    fala: ['Entendo, Majestade.', 'Se é o que o senhor diz.', 'Vou esperar, então. De novo.', 'Está bem. Se não pode, não pode.', 'Eu volto para casa com a resposta, então.', 'Era o que eu temia, mas obrigado por ouvir.', 'Vou dizer lá fora o que o senhor disse. Palavra por palavra.', 'Pelo menos o senhor me olhou nos olhos.', 'Não era o que eu queria. Mas era uma resposta.', 'Se a coroa mudar de ideia, sabe onde me achar.', 'Vou rezar para o senhor estar certo, Majestade.', 'Os meus vão perguntar. Eu vou repetir.'],
+    gesto: ['Faz uma reverência curta, sem sorrir.', 'Sai sem dizer mais nada.', 'Olha para os conselheiros antes de sair.', 'Aperta o chapéu nas mãos e sai.', 'Faz que vai dizer alguma coisa, e não diz.', 'Sai devagar, contando os passos até a porta.'],
   },
   magoado: {
-    fala: ['Fiz uma viagem longa para ouvir isso, Majestade.', 'Vou ter que explicar isso para os meus.', 'Achei que o senhor fosse diferente.'],
-    gesto: ['Sai de ombros caídos.', 'Engole o que ia dizer e sai.', 'Sai devagar, olhando para trás uma vez.'],
+    fala: ['Fiz uma viagem longa para ouvir isso, Majestade.', 'Vou ter que explicar isso para os meus.', 'Achei que o senhor fosse diferente.', 'Andei doze dias para isto, Majestade. Doze.', 'Eu pensei que o rei de agora fosse diferente do de antes.', 'Na minha terra, isso vai ser lembrado.', 'Então é assim que a coroa trata quem não tem nome.', 'Lá fora diziam que o senhor era um de nós. Vou ter que corrigir.', 'Tudo bem. A gente se vira, como sempre.', 'Eu não vou chorar aqui, Majestade. Só lá fora.', 'Achei que a porta do castelo era mais larga.', 'Meu pai dizia que rei não escuta pobre. Eu não acreditei.'],
+    gesto: ['Sai de ombros caídos.', 'Engole o que ia dizer e sai.', 'Sai devagar, olhando para trás uma vez.', 'Olha para o chão o caminho inteiro até a porta.', 'Esfrega os olhos com a manga e sai.', 'Para na porta, pensa em voltar, e vai embora.'],
   },
   furioso: {
-    fala: ['Isso não vai ficar assim, Majestade.', 'Lá fora vão saber como o rei trata quem pede.', 'Eu não esqueço uma porta fechada.'],
-    gesto: ['Dá as costas antes de ser dispensado.', 'Bate o pé e sai sem reverência.', 'Os guardas precisam acompanhar até a porta.'],
+    fala: ['Isso não vai ficar assim, Majestade.', 'Lá fora vão saber como o rei trata quem pede.', 'Eu não esqueço uma porta fechada.', 'A coroa vai se lembrar deste dia, Majestade. Eu garanto.', 'Na minha aldeia, vão rasgar o seu edital.', 'Teodoro, pelo menos, fingia que se importava.', 'Hoje o senhor ganhou um inimigo pequeno. Os pequenos são muitos.', 'Guardem bem a porta, que eu volto. E não volto sozinho.', 'Então a coroa escolheu de que lado está.', 'Vou contar em cada taverna do caminho.', 'Um rei que não ouve não dura, Majestade.', 'Que os céus lhe deem o mesmo que o senhor me deu.'],
+    gesto: ['Dá as costas antes de ser dispensado.', 'Bate o pé e sai sem reverência.', 'Os guardas precisam acompanhar até a porta.', 'Cospe no chão antes de sair. O guarda finge que não viu.', 'Joga o chapéu no chão e não volta para pegar.', 'Sai falando alto pelo corredor inteiro.'],
   },
   surpreso: {
-    fala: ['Eu vim para brigar, Majestade. Agora não sei o que dizer.', 'Eu me enganei sobre o senhor. Talvez.', 'Isso eu não esperava.'],
-    gesto: ['Fica um instante sem saber o que fazer com as mãos.', 'Abre a boca, fecha, e faz uma reverência desajeitada.', 'Sai devagar, pensando.'],
+    fala: ['Eu vim para brigar, Majestade. Agora não sei o que dizer.', 'Eu me enganei sobre o senhor. Talvez.', 'Isso eu não esperava.', 'Eu tinha um discurso pronto, Majestade. Joguei fora agora.', 'Então era verdade o que diziam do senhor.', 'Vou ter que pensar no que eu vinha pensando.', 'Ninguém lá em casa vai acreditar.', 'Eu esperava tudo, menos isto.', 'Pode repetir, Majestade? Para eu ter certeza.', 'Hum. Talvez a coroa não seja o que eu pensava.', 'O senhor me desarmou, e eu vim armado. De palavras, só.', 'Eu vou embora sem saber se fico bravo ou contente.'],
+    gesto: ['Fica um instante sem saber o que fazer com as mãos.', 'Abre a boca, fecha, e faz uma reverência desajeitada.', 'Sai devagar, pensando.', 'Coça a cabeça e ri sozinho.', 'Esquece de fazer reverência e volta para fazer.', 'Fica parado no meio da sala até o guarda tocar o ombro.'],
   },
 };

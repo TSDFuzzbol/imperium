@@ -30,53 +30,31 @@
 
 **08/12/2026 · Thread "Dar peso ao casamento e ao herdeiro"** · branch `claude/project-thread-1qf354`
 
-## Pedido do Tales
-"pode fazer todas" para a lista do coordenador; o item desta thread: a escolha do casamento mexe com as casas nobres, e o herdeiro cresce de verdade. Regras dele: imersão (o botão não conta o que vai acontecer), punição dosada, nada se repete igual.
-
-## O que entrou (tudo PROPOSTA; ver `docs/systems/linhagem.md`)
-- **Casamento e casas:** dote pago ao cofre; quem foi cortejado e ficou para trás guarda rancor e, meses depois, casa em outra casa (as duas viram uma família só, e o convite chega); o cônjuge de uma casa traz pedidos da família (9 no total, nunca repete) e o soberano fica entre o cônjuge e as outras casas; o cônjuge que veio do povo é esnobado pela corte (3 desfeitas) e o soberano escolhe se defende.
-- **Herdeiro que cresce:** batizado com padrinho, primeira palavra (contada pela ama, mostra o tempo junto), febre (nunca mata), preceptor (6 opções, ensina todo mês e conta na sucessão), primeira vez diante da corte (o jeito aparece em público), noivado (até 3 casas pedem a mão), os 13 anos (foge à noite ou pede o Conselho, conforme o tempo junto) e a maioridade (uma tarefa). Padrinho, noivado e tarefa pesam na coroação.
-- Quarto: o cônjuge mostra a casa e o dote; cada filho mostra padrinho, preceptor, noivado e tarefa.
-- O botão de fim das cenas dentro do castelo diz "Seguir" (antes dizia "Voltar ao castelo" até na pergunta do herdeiro).
-
-## O que foi testado
-`npm run typecheck`, `npm test` (307 passam; 13 novos em `tests/linhagem.test.ts`), `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros, e capturas das 8 cenas em 390×844 (`tools/linhagem-saves.ts` + `tools/shot-linhagem.cjs`), sem undefined/NaN.
-
-## O que ainda não está bom
-- Só o herdeiro vive os marcos; os irmãos não.
-- O noivado não vira casamento do herdeiro.
-- As uniões entre casas ainda não alimentam as tramas.
-- As cenas usam os cômodos que já existem (o batizado acontece na sala do trono, o noivado no salão); não há arte de capela nem de criança.
-
 ---
 
-_Outra thread terminou no mesmo dia; o relatório dela segue abaixo._
+# Outra sessão do mesmo dia
 
-## Relatório da sessão paralela
-
-**08/12/2026 · Thread "Impedir que o cofre seque num reino parado"** · branch `claude/project-thread-v7gbpg`
+**08/12/2026 · Thread "Testar uma partida inteira de 3 anos"** · branch `claude/project-thread-817b4u`
 
 ## Pedido do Tales
-"pode fazer todas" à lista do coordenador; item 2: o cofre ainda secava num reino parado depois do conserto da fome do 2º ano (PR #59), e a fome não era a única causa. Achar a outra causa medindo várias sementes e corrigir com dosagem leve.
+1. "sim" à ideia de jogar uma partida inteira de 3 anos no celular e listar o que ficou ruim (PR #60, já na main).
+2. Sobre a repetição achada nessa partida: "acho q nao deveria voltar nunca, nao faz sentido ficar voltando". No cartão, escolheu "Nunca repete e escrevo mais casos".
 
-## O que foi achado
-Ferramenta nova `tools/raio-x-cofre.ts`: de onde entra e para onde sai o dinheiro, ano a ano. As despesas ficavam iguais; o **imposto caía de 33 para 19-23 mil por mês**. Duas causas:
-1. **Mágoa sem teto:** cada pedido de um grupo deixado na sala do trono somava -3, sem limite. A Igreja ia ao degrau 5 só por isso; sermões e agitadores derrubavam o humor em todas as províncias, vinham motins, gente indo embora e casas retendo imposto.
-2. **Grão encalhado:** com a colheita 15% maior do PR #59, a sobra se acumulava (Veyra com 17 meses de estoque) e a saca caía para 0,5-0,8 coroa; o imposto é cobrado sobre o valor da colheita.
-
-## O que mudou (tudo PROPOSTA, P21)
-- Uma mágoa só por grupo, -3 por semana, piso de -12 (`systems/triagem.ts`). Pessoas com nome continuam lembrando de cada vez.
-- Grão acima de 8 meses de consumo vira ração e cerveja, 8% do excesso por mês, com Fio no estoque (`systems/economy.ts`).
-- Bug: perda de acontecimento ("Teseu levou a frota") deixava o cofre negativo (`systems/eventos.ts`).
+## O que foi feito nesta parte (regra CONFIRMADA, textos e números PROPOSTA)
+- Caso visto não volta (ADR-0020): petições (nem em outra província), pedidos pessoais, acontecimentos do narrador, ecos e os pedidos da rede do castelo chegam uma vez só. O que o reino pede pelo estado dele (pão caro, casa ofendida...) só volta quando a situação acaba e recomeça. Avisos de estado com números (soldo, fronteira, cofre, crises) ficam de fora.
+- 256 casos novos de petição (288 no total), os 24 tipos comuns com 11 versões cada, com opções, lembranças e linhas da Crônica próprias (`mais` em `src/data/peticoes.ts`). As petições são gastas devagar para durarem cerca de 3 anos.
+- 16 textos novos para os favores de quem gosta do rei (`mais` em `src/data/pedidos.ts`); 54 falas e 18 gestos novos para quem não tem nome (`src/data/reacoes.ts`).
+- Bug achado no caminho: duas petições tinham o id `colheita`, e o granizo usava as opções da festa. A da festa virou `festa-colheita`.
 
 ## Medido
-`medir-cofre.ts parado`, 6 sementes, 5 anos: antes o cofre zerava nas 6 (dias 709 a 1279); agora em 1 (semente 23, dia 1296). Revoltas num reino parado em 3 anos: iguais (3 somando 6 sementes).
+3 sementes × 3 anos, respondendo a tudo: cerca de 3 audiências por semana do começo ao fim, todas novas (antes 5 a 6, com repetição; sem os casos novos, caía para 1 ou 2 no 2º ano). No último trimestre do 3º ano ainda cai para 1,5 a 2,5.
 
 ## Testes
-`npm run typecheck`, `npm test` (306 passam, 1 todo), `npm run build`. Novo `tests/cofre-parado.test.ts`. Três testes mudaram porque esperavam o efeito do problema: o aviso do aperto agora só é exigido quando o cofre zera; o teste de crises num reino parado pede crises em metade de seis sementes (as desordens vinham da mágoa sem teto); a cadeia "seca em Veyra encarece o grão na capital" olha 3 meses em vez de 1 (a diferença era de 0,006 coroa e virava sorte).
+`npm run typecheck`, `npm test`, `npm run build`, `node tools/audit.cjs`, `node tools/playtest.cjs` (3, 7 e 11). Novo teste: nenhum caso volta em 3 anos. Testes mudados com motivo: a sala do trono (agora 3 por semana, não 4), o sovina nos ecos (recusa menos gente, colhe menos troco: 2,5 vezes e não 3) e o rival (a incursão é sorteada; agora vale em uma de quatro partidas, porque com uma semente só o teste quebrava a cada mudança na ordem dos sorteios).
 
 ## O que ainda não está bom
-- Um reino parado agora tem poucas crises com rosto (0 a 3 em três anos). Se o Tales sentir falta de agitação, o caminho é o narrador, não a mágoa sem teto.
-- Quem responde a toda crise gasta e ainda recebe o aviso do tesoureiro em 5 de 6 sementes: as respostas custam, e o aviso é o jogo funcionando.
-- Pedágios e tarifas quase somem depois do 3º ano quando o porto vai em penhor; isso é a medida do aperto, não um bug.
-- Esta branch inclui o PR #59 (fome do 2º ano), que ainda não estava na `main`.
+- Depois de uns 3 anos, as petições acabam (o fim do 3º ano já fica mais vazio); um reinado mais longo precisa de mais casos escritos.
+- As notícias da fronteira ("Quantos homens há do outro lado") ainda vêm a cada 2 meses, por serem aviso de estado.
+- "30 Fevereiro": o calendário de 30 dias por mês aparece na tela (PR #4 segue aberto).
+- O cartão de reação fica 5 a 9 segundos por cima do começo das telas quando se troca de aba.
+- O teste dos ecos do jogador sovina passou a pedir "o dobro de troco que de favor" e "bem menos favor que o generoso" (era 3x): depois da main de 08/12 o sovina tem 20 trocos e 10 favores, e os favores vêm de acontecimentos cuja última opção é generosa, não de deixar gente esperando. Comentário no teste.

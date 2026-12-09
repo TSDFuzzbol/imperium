@@ -15,6 +15,7 @@ import { baseSkills, skillOf, SKILL_MAX } from '../skills';
 import { PROVS, SKILLS } from '../types';
 import type { GroupId, Laco, Oficio, ProvId, SkillId, Sovereign, World } from '../types';
 import { fase, idadeDe, type Filho } from './familia';
+import { corteViraAPagina, lembrancaDoReinado, type Lembranca } from './lembranca';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const ANO = 360;
@@ -39,6 +40,7 @@ export interface Reinado {
   fim: number;
   como: 'abdicou' | 'morreu';
   feitos: string[]; // ambições cumpridas
+  lembranca?: Lembranca; // a cerimônia de despedida: como será lembrado (systems/lembranca.ts; reinados antigos não têm)
 }
 export interface Legado {
   reinados: Reinado[];
@@ -76,17 +78,37 @@ const doTitulo = (w: World) => `${sx(w, 'da rainha', 'do rei')} ${w.sovereign.na
 const feitosDoReinado = (w: World) => (w.ambition?.done ?? []).slice(w.legado?.creditadas ?? 0);
 const NOME_AMB: Record<string, string> = { pao: 'Pão em todas as mesas', divida: 'Um cofre sem dívidas', casas: 'As casas em paz', povo: 'O amor do povo', fronteira: 'Uma fronteira segura' };
 
-/** O título que a Crônica daria se o reinado acabasse hoje (aparece antes de abdicar: o aviso). */
+// Cada nome tem variantes: se um reinado anterior já levou o mesmo, a Crônica escolhe outro (nada se repete igual).
+type Nome = (fem: boolean) => string[];
+const g = (fem: boolean, m: string, f: string) => (fem ? f : m);
+const NOMES: Record<string, Nome> = {
+  grande: (f) => [g(f, 'o Grande', 'a Grande'), g(f, 'o Magnífico', 'a Magnífica'), g(f, 'o Glorioso', 'a Gloriosa')],
+  pao: (f) => [g(f, 'o que Alimentou Eldoria', 'a que Alimentou Eldoria'), g(f, 'o do Pão', 'a do Pão'), g(f, 'o Celeiro', 'a Celeira')],
+  divida: (f) => [g(f, 'o Prudente', 'a Prudente'), g(f, 'o Sensato', 'a Sensata'), g(f, 'o das Contas Limpas', 'a das Contas Limpas')],
+  casas: (f) => [g(f, 'o Conciliador', 'a Conciliadora'), g(f, 'o Pacificador', 'a Pacificadora'), g(f, 'o da Mesa Longa', 'a da Mesa Longa')],
+  povo: (f) => [g(f, 'o Amado', 'a Amada'), g(f, 'o Querido', 'a Querida'), g(f, 'o do Povo', 'a do Povo')],
+  fronteira: (f) => [g(f, 'o Guardião da Fronteira', 'a Guardiã da Fronteira'), g(f, 'o Escudo', 'a Escudeira'), g(f, 'o Vigilante', 'a Vigilante')],
+  breve: (f) => [g(f, 'o Breve', 'a Breve'), g(f, 'o de Passagem', 'a de Passagem'), g(f, 'o Fugaz', 'a Fugaz')],
+  bom: (f) => [g(f, 'o Bom', 'a Boa'), g(f, 'o Justo', 'a Justa'), g(f, 'o Generoso', 'a Generosa')],
+  severo: (f) => [g(f, 'o Severo', 'a Severa'), g(f, 'o Duro', 'a Dura'), g(f, 'o de Ferro', 'a de Ferro')],
+  humilde: (f) => [g(f, 'o Humilde', 'a Humilde'), g(f, 'o Paciente', 'a Paciente'), g(f, 'o Calado', 'a Calada')],
+};
+/** O título que a Crônica dá ao reinado se ele acabar hoje (o Quarto mostra como boato dos corredores). */
 export function epiteto(w: World): string {
-  const fem = w.sovereign.title === 'rainha', a = oa(fem);
+  const fem = w.sovereign.title === 'rainha';
   const feitos = feitosDoReinado(w);
-  const POR_FEITO: Record<string, string> = { pao: `${a} que Alimentou Eldoria`, divida: `${a} Prudente`, casas: `${a} Conciliador${fem ? 'a' : ''}`, povo: `${a} Amad${a}`, fronteira: `${a} Guardi${fem ? 'ã' : 'ão'} da Fronteira` };
-  if (feitos.length >= 3) return `${a} Grande`;
-  if (feitos.length) return POR_FEITO[feitos[feitos.length - 1]] ?? `${a} Bo${a}`;
-  if (anosDeReinado(w) < 3) return `${a} Breve`;
-  const povo = PROVS.map((p) => w.groups[`povo:${p}`]?.acceptance ?? 0);
-  const m = povo.reduce((x, y) => x + y, 0) / povo.length;
-  return m > 20 ? `${a} Bo${a}` : m < -20 ? `${a} Sever${a}` : `${a} Humilde`;
+  let chave: string;
+  if (feitos.length >= 3) chave = 'grande';
+  else if (feitos.length) chave = NOMES[feitos[feitos.length - 1]] ? feitos[feitos.length - 1] : 'bom';
+  else if (anosDeReinado(w) < 3) chave = 'breve';
+  else {
+    const povo = PROVS.map((p) => w.groups[`povo:${p}`]?.acceptance ?? 0);
+    const m = povo.reduce((x, y) => x + y, 0) / povo.length;
+    chave = m > 20 ? 'bom' : m < -20 ? 'severo' : 'humilde';
+  }
+  const usados = new Set((w.legado?.reinados ?? []).map((r) => r.epiteto));
+  const xs = NOMES[chave](fem);
+  return xs.find((x) => !usados.has(x)) ?? xs[(w.legado?.reinados.length ?? 0) % xs.length];
 }
 
 // ---------- quem herda ----------
@@ -172,7 +194,10 @@ export function sucede(w: World, como: Reinado['como']): string {
   const L = legadoDe(w), velho = w.sovereign, fem = velho.title === 'rainha';
   const o = sucessorAtual(w), ep = epiteto(w), feitos = feitosDoReinado(w), anos = anosDeReinado(w);
   const nomeVelho = `${nomeTitulo(w)}, ${ep}`;
-  L.reinados.push({ nome: velho.name, titulo: velho.title, epiteto: ep, inicio: L.inicio ?? 0, fim: w.day, como, feitos: feitos.map((x) => NOME_AMB[x] ?? x) });
+  // a cerimônia de despedida, montada antes de a coroa mudar de mãos (a corte ainda lembra de quem sai)
+  const lembranca = lembrancaDoReinado(w, { como, idade: idadeSoberano(w), anos, epiteto: ep, feitos: feitos.map((x) => NOME_AMB[x] ?? x), herdeiro: o.id === 'povo' ? 'quem o conselho escolher' : o.nome, inicio: L.inicio ?? 0 });
+  const reinado: Reinado = { nome: velho.name, titulo: velho.title, epiteto: ep, inicio: L.inicio ?? 0, fim: w.day, como, feitos: feitos.map((x) => NOME_AMB[x] ?? x), lembranca };
+  L.reinados.push(reinado);
   const fJ = fact(w, 'reinado:fim', `${nomeVelho}`, [
     { label: `${anos} ano${anos === 1 ? '' : 's'} de reinado` },
     { label: como === 'morreu' ? 'Morreu de velhice, depois de anos de aviso' : 'Passou a coroa em vida' },
@@ -184,7 +209,6 @@ export function sucede(w: World, como: Reinado['como']): string {
   const julgamento = feitos.length
     ? `Cumpriu ${feitos.length === 1 ? 'uma ambição' : `${feitos.length} ambições`}: ${feitos.map((x) => (NOME_AMB[x] ?? x).toLowerCase()).join(', ')}. Eldoria vai lembrar disso por muito tempo.`
     : anos < 3 ? 'Foi pouco tempo para deixar marca.' : 'Não cumpriu nenhuma das grandes ambições, mas o reino seguiu de pé.';
-  if (como === 'morreu') w.pauseRequest = `morre ${nomeVelho}`;
   chron(w, { kind: 'reinado', weight: 3, fact: fJ, title: como === 'morreu' ? `Morre ${nomeVelho}` : `${nomeTitulo(w)} passa a coroa`, text: `${como === 'morreu' ? `${nomeTitulo(w)} morreu dormindo, aos ${idadeSoberano(w)} anos, como o médico tinha avisado.` : `${nomeTitulo(w)} tirou a coroa diante da corte e a pôs nas mãos de quem herda.`} Reinou ${anos} ano${anos === 1 ? '' : 's'}. A Crônica ${fem ? 'a' : 'o'} chama de ${nomeVelho}. ${julgamento}` });
 
   // quem herda
@@ -226,6 +250,8 @@ export function sucede(w: World, como: Reinado['como']): string {
   }
   w.sovereign = novo;
   L.inicio = w.day;
+  corteViraAPagina(w, velho.name); // a corte não guarda as contas do soberano anterior contra quem herda
+  if (w.cenaFora && !w.cenaFora.fim) w.cenaFora.fim = true; // a noite disfarçada ou a estrada eram de quem saiu
   delete L.sucessor;
   delete L.sinal;
   L.fora = fora.filter((x, i, xs) => xs.indexOf(x) === i);
@@ -235,6 +261,8 @@ export function sucede(w: World, como: Reinado['como']): string {
   if (w.viagem && !w.viagem.voltou) { w.viagem.voltou = true; w.viagem.pendente = false; w.viagem.ultima = w.day; }
   const fN = fact(w, 'reinado:inicio', `Começa o reinado ${doTitulo(w)}`, [{ label: `Sucede ${velho.name}, ${ep}` }, ...(regente ? [{ label: `Regência de ${regente} até os ${MAIORIDADE}` }] : [])], { source: 'a Crônica' });
   chron(w, { kind: 'reinado', weight: 3, fact: fN, title: `Começa o reinado ${doTitulo(w)}`, text: texto });
+  lembranca.herdeiro = { nome: nomeTitulo(w), texto };
+  w.pauseRequest = `${nomeVelho}: a despedida`; // a cerimônia abre por cima de tudo, com o tempo parado
   return `${como === 'morreu' ? `${velho.name} morreu.` : `${velho.name} passou a coroa.`} A Crônica ${fem ? 'a' : 'o'} chama de ${nomeVelho}. ${texto}`;
 }
 
