@@ -14,7 +14,7 @@ import { PEOPLE } from '../types';
 import type { Dispatch, GroupId, OptionMemory, PersonId, PersonMemory, ProvId, World } from '../types';
 import { AO_RESPONDER, GESTURES, disposition, gone } from './elenco';
 import { aplicar, narrador, papelDe, preencher, tensao } from './eventos';
-import type { Evento } from '../../data/eventos';
+import { naOrdem, type Evento } from '../../data/eventos';
 import type { Cobranca } from './dilemas';
 
 // ---------- calibração (todas PROPOSTA) ----------
@@ -151,7 +151,7 @@ export function ecosDispatches(w: World, add: Add) {
       title: preencher(w, e.title, prov, nome),
       text: preencher(w, e.text, prov, nome),
       eco: { acao: s.acao, titulo: s.titulo, dia: s.feito, bom: s.bom, ...(s.pessoa ? { quem: PEOPLE_DATA[s.pessoa].name } : {}) },
-      options: e.options.map((o, i) => ({
+      options: naOrdem(e.options).map(([o, i]) => ({
         label: preencher(w, o.label, prov, nome),
         decree: { verb: 'gesto' as const, dispatch: '', gesture: `eco:${e.id}:${i}` },
         ...(memPeso(o) ? { mem: { label: preencher(w, o.label, prov, nome), weight: memPeso(o) } } : {}),

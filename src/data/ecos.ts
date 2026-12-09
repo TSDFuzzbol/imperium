@@ -4,7 +4,7 @@
 // Gente do elenco também age sozinha quando gosta muito ou pouco do soberano: faz um favor ou cobra o troco.
 // Só dados: as regras ficam em src/engine/systems/ecos.ts. Todos os números e textos são PROPOSTA.
 // Placeholders: {prov}, {rival}, {povo}, {casa} (casa nobre da província), {nome} (quem pediu da primeira vez).
-import { juntar, type Efeito, type Opcao } from './eventos';
+import { ambas, type Efeito, type Opcao } from './eventos';
 import type { Dispatch, PersonId } from '../engine/types';
 
 /** De que tipo era quem pediu: define que eco pode voltar. */
@@ -455,7 +455,7 @@ export const ECOS: Eco[] = [
 ];
 
 /** Respostas que não se contradizem: o soberano pode fazer as duas (Tales, 09/12/2026, "pq eu n faço os dois?").
- *  [primeira, segunda, texto do botão]. A opção junta entra logo depois das duas. */
+ *  [primeira, segunda, texto do botão]. */
 const AMBAS: Record<string, [number, number, string]> = {
   'sold-desertam': [0, 1, 'Premiar quem ficou e pregar o aviso na porta (2.000)'],
   'sold-saque': [0, 1, 'Indenizar as aldeias e punir o capitão (1.500)'],
@@ -467,9 +467,6 @@ const AMBAS: Record<string, [number, number, string]> = {
   'cler-sinos': [0, 1, 'Ir à missa e mandar cordas novas (100)'],
   'cler-sermao': [0, 1, 'Doar à Ordem e mandar um recado duro ao padre (2.000)'],
 };
-for (const e of ECOS) {
-  const a = AMBAS[e.id];
-  if (a) e.options.splice(Math.max(a[0], a[1]) + 1, 0, juntar(a[2], e.options[a[0]], e.options[a[1]]));
-}
+ambas(ECOS, AMBAS);
 
 export const ECO: Record<string, Eco> = Object.fromEntries(ECOS.map((e) => [e.id, e]));
