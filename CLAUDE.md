@@ -53,6 +53,7 @@ Nunca declare IMPLEMENTADO o que só existe em documento. A documentação refle
 6. **Simulação de verdade.** Nada de número decorativo: cada sistema lê e escreve estado que outros sistemas usam, e isso é testado.
 7. **Não invente regras para um teste passar. Não apague nem pule teste que falha.** Conserte o código ou registre o problema.
 8. **Imersão: as opções não contam antes o que vai acontecer** (CONFIRMADO pelo Tales, 03/12/2026, ADR-0017). Nada de setas de quem ganha e quem perde, prazos ou avisos no botão; a consequência aparece depois, na reação, nos ecos e na fala das pessoas. Preço em coroas pode ficar.
+9. **Textos de fácil entendimento e opções que não se excluem à toa** (CONFIRMADO pelo Tales, 09/12/2026, ADR-0022). Todo caso diz quem pede, o quê e por quê; se duas respostas não se contradizem, o rei pode fazer as duas. Guia: `docs/design/ESCRITA.md`.
 
 ## 6. Comandos
 

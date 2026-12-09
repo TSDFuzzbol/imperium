@@ -26,7 +26,7 @@ import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
 import { femNaTrama, nomeNaTrama, pista, suspeitos, tramaAberta, tramaRecente, type Pista } from '../engine/systems/tramas';
 import { ARES } from '../data/tramas';
 import { anosDeReinado, AVISO, chanceMorte, epiteto, idadeSoberano, MORTE_DESDE, SINAIS_DESDE, sucessorAtual, sucessores } from '../engine/systems/legado';
-import { ACOES, acoesDaLista, ESCOLHAS, investigacoes, naCorte as naCorteAgenda, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, papoAberto, papoDaSemana, podeAgir, TARDES, tardesLivres, type AcaoId } from '../engine/systems/agenda';
+import { ACOES, acoesDaLista, ESCOLHAS, investigacoes, naCorte as naCorteAgenda, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, papoAberto, papoDaSemana, podeAgir, TARDES, tardesLivres, roupa, type AcaoId } from '../engine/systems/agenda';
 import { abertura, AFETO_PESO, cenaPorId, falante, maniaDe, textoDe } from '../engine/systems/conversas';
 import { CONVERSAS } from '../data/conversas';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
@@ -302,12 +302,12 @@ function dispatchCard(w: World, d: Dispatch) {
   const wi = d.options.findIndex((o) => o.decree.verb === 'esperar');
   const wait = wi >= 0 ? opts.splice(wi, 1)[0] : '';
   const allOpts = [...opts, ...checks, wait].join('');
-  const voices = (d.voices ?? []).map((v) => `<p class="voice ${v.skill === 'memoria' ? 'mem' : 'a-' + SKILL_DATA[v.skill].attr}"><b>${v.skill === 'memoria' ? 'Memória de Criado' : SKILL_DATA[v.skill].name}</b> ${esc(v.text)}</p>`).join('');
-  const eco = d.eco ? `<p class="porque ${d.eco.bom ? 'boa' : 'ma'}"><span class="eyebrow">${d.eco.bom ? 'Uma escolha sua voltou' : 'Uma escolha sua cobrou o preço'}</span>${esc(porqueTexto(d.eco))}</p>` : '';
+  const voices = (d.voices ?? []).map((v) => `<p class="voice ${v.skill === 'memoria' ? 'mem' : 'a-' + SKILL_DATA[v.skill].attr}"><b>${v.skill === 'memoria' ? `Você lembra do tempo de ${roupa(w)}` : `Você percebe · ${SKILL_DATA[v.skill].name}`}</b> ${esc(v.text)}</p>`).join('');
+  const eco = d.eco ? `<p class="porque ${d.eco.bom ? 'boa' : 'ma'}"><span class="eyebrow">Por que isto aconteceu</span>${esc(porqueTexto(d.eco))}</p>` : '';
   // acontecimento que nasceu da memória do mundo: de uma escolha, do passado do soberano ou do começo da partida
   const mv = d.motivo;
   const mvCls = mv ? (mv.tipo === 'passado' ? 'passado' : mv.bom ? 'boa' : 'ma') : '';
-  const mvTit = !mv ? '' : mv.tipo === 'passado' ? 'Do seu passado' : mv.tipo === 'inicio' ? 'Vem do começo do reinado' : mv.bom ? 'Nasceu de uma escolha sua' : 'Uma escolha sua cobrou o preço';
+  const mvTit = !mv ? '' : mv.tipo === 'passado' ? 'Do seu passado' : mv.tipo === 'inicio' ? 'Vem do começo do reinado' : 'Por que isto aconteceu';
   const motivo = mv && !d.eco ? `<p class="porque ${mvCls}"><span class="eyebrow">${mvTit}</span>${esc(porqueDoMotivo(mv))}${mv.fact && w.facts[mv.fact] ? ` <button class="why" data-a="fios" data-v="${esc(mv.fact)}">ver os fios</button>` : ''}</p>` : '';
   return `<article class="disp ${d.urgent ? 'urgent' : ''}${d.eco ? ` eco ${d.eco.bom ? 'boa' : 'ma'}` : mv ? ` eco ${mvCls}` : ''}">
     <div class="disp-face">${d.topic?.startsWith('trama:carta') ? `<span class="disp-carta">${icone('carta', 48)}</span>` : pixelPortrait(who.face, 2, 'cabeca', 'Retrato')}</div>

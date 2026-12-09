@@ -75,6 +75,7 @@ export interface AgendaState {
   levaHerdeiro?: boolean; // decidiu se o herdeiro vai junto na comitiva (só quando ele tem idade)
   papo?: Papo; // a conversa a sós aberta (ou a última respondida nesta semana)
   rua?: Partial<Record<Lugar, number>>; // conversas com o freguês de cada lugar, disfarçado (PROPOSTA)
+  ouvidos?: string[]; // chaves dos boatos já ouvidos disfarçado nesta partida (systems/ouvidos.ts): não se repetem
 }
 
 /** Quem pode governar a capital enquanto o soberano viaja. */

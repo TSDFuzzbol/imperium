@@ -90,8 +90,8 @@ export function closeWeek(w: World) {
     if (!d.person) continue;
     const other = received.find((r) => r.person && r.person !== d.person && !r.letter); // carta não ocupa a antessala
     lembrar(w, d.person, other
-      ? { id: `preterido:${(d.topic ?? '').split(':')[0]}`, label: `Você recebeu ${quem(other.person!)} e deixou "${d.title}" de fora`, weight: PASSED_WEIGHT, other: other.person }
-      : { id: `preterido:${(d.topic ?? '').split(':')[0]}`, label: names.length ? `Você recebeu ${names.join(' e ')} e deixou "${d.title}" de fora` : `Você não recebeu ninguém e deixou "${d.title}" de fora`, weight: names.length ? PASSED_WEIGHT : NOBODY_WEIGHT });
+      ? { id: `preterido:${(d.topic ?? '').split(':')[0]}`, label: `Você recebeu ${quem(other.person!)} e deixou o meu pedido ("${d.title}") sem resposta`, weight: PASSED_WEIGHT, other: other.person }
+      : { id: `preterido:${(d.topic ?? '').split(':')[0]}`, label: names.length ? `Você recebeu ${names.join(' e ')} e deixou o meu pedido ("${d.title}") sem resposta` : `Você deixou o meu pedido ("${d.title}") sem resposta`, weight: names.length ? PASSED_WEIGHT : NOBODY_WEIGHT });
   }
 }
 

@@ -30,6 +30,7 @@ import { rivalOf } from './karsk';
 import { lowerHumor, lowerHunger } from './people';
 import { groupName } from './politics';
 import { doGrupo, registrarPista, tramaAberta } from './tramas';
+import { maisUmaVerdade } from './ouvidos';
 import { BATIDAS_DA_LINHAGEM, linhagemValida, olhoDaLinhagem } from './linhagem';
 
 // ---------- calibração (todas PROPOSTA) ----------
@@ -126,22 +127,6 @@ const chegada = (l: Lugar, texto: (w: World) => string, perto: string, longe: st
     { id: 'oficio', nome: () => oficio, quando: ({ w }) => casaDoOficio(w, l), fazer: ({ w, c }) => { risco(c, -0.08); c.ouveMais = true; return `Suas mãos ainda lembram o trabalho de ${roupa(w)}. Em meia hora, falam com você como se fosse da casa.`; } },
   ],
 });
-
-/** Mais uma verdade, para quem ficou onde se ouve tudo: a trama, o rival ou o cofre. */
-function maisUmaVerdade(w: World): string {
-  const t = tramaAberta(w);
-  if (t && !t.revelada) {
-    fio(w, 'disfarce:trama', 'Ouvido disfarçado: alguém trama', [{ label: `Gente da ${groupName(t.grupo)} se reúne à noite` }]);
-    registrarPista(w, { dia: w.day, como: 'disfarce', texto: `Disfarçado, você ouviu que gente ${doGrupo(t.grupo)} anda se reunindo à noite, de porta fechada.`, grupo: t.grupo, verdade: true });
-    return `E mais: dizem que gente da ${groupName(t.grupo)} anda se reunindo à noite, de porta fechada. Ninguém sabe o nome de quem chama.`;
-  }
-  const r = rivalOf(w), tropas = Math.round(w.karsk.troops / 100) * 100;
-  if (tropas > 0) {
-    fio(w, 'disfarce:rival', `Ouvido disfarçado: ${r.name} tem ${tropas} homens`, [{ label: `Tropas de ${r.name}: cerca de ${tropas}` }], { value: tropas });
-    return `E mais: um homem que voltou da fronteira jura que ${r.name} tem uns ${tropas} homens em armas. Disse o número sem medo, como quem conta ovos.`;
-  }
-  return `E mais: dizem que o cofre da coroa tem ${Math.round(w.treasury.coin / 1000)} mil coroas, e que o tesoureiro conta duas vezes antes de pagar qualquer um.`;
-}
 
 const OUVIR: Batida = {
   id: 'ouvir',

@@ -5,7 +5,7 @@
 // - desastres quase sempre mandam um sinal antes, com tempo e saída para preparar;
 // - cada partida embaralha os pesos do baralho pela semente, e quem traz a notícia tem nome sorteado.
 // Usa um fluxo de sorteio próprio (w.rngEv), para não mexer no clima, na colheita nem no rival.
-import { APELIDOS, EVENTO, EVENTOS, PRENOMES_F, PRENOMES_M, type Efeito, type Evento, type Opcao } from '../../data/eventos';
+import { APELIDOS, EVENTO, EVENTOS, naOrdem, PRENOMES_F, PRENOMES_M, type Efeito, type Evento, type Opcao } from '../../data/eventos';
 import { deLinha } from '../../data/rivais';
 import { HOUSES, PROV_DATA } from '../../data/eldoria';
 import { chron, clamp, dateOf, fact, fmtMonth, remember, quando } from '../core';
@@ -221,7 +221,7 @@ export function eventosDispatches(w: World, add: Add) {
       urgent: !!e.urgente && !sinal, petitioner: f.nome, target: f.prov,
       title: titulo,
       text: intro ? text.replace(/"$/, `" ${intro}`) : text,
-      options: ops.map((o, i) => opcao(w, e, o, i, sinal, f.prov, f.nome)),
+      options: naOrdem(ops).map(([o, i]) => opcao(w, e, o, i, sinal, f.prov, f.nome)),
       ...(motivo ? { motivo } : {}),
     });
   }
@@ -244,7 +244,7 @@ function opcao(w: World, e: Evento, o: Opcao, i: number, sinal: boolean, prov: P
 
 /** "Porque você aumentou o imposto em Veyra (Março de 1427)"; do passado e do começo, sem data. */
 export function porqueDoMotivo(m: Motivo) {
-  return m.tipo === 'escolha' ? `${m.texto} (${quando(m.dia)})` : m.texto;
+  return m.tipo === 'escolha' ? `${m.texto.replace(/[.]$/, '')}${m.dia < 0 ? ', antes da coroa' : `, em ${quando(m.dia).replace(/^./, (c) => c.toLowerCase())}`}` : m.texto;
 }
 
 /** O que o desastre faz sozinho ao chegar. Devolve a frase que vai no cartão. */

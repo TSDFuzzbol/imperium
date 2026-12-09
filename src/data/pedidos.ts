@@ -271,13 +271,13 @@ export const PEDIDOS: Pedido[] = [
   {
     id: 'lisandro:retribui', mood: 'good', again: 90, person: 'lisandro', who: 'Banqueiro da Liga Mercantil', prov: 'merovan', group: 'liga',
     title: 'O banqueiro perdoa uns juros',
-    text: '"Entre amigos, Majestade, a Liga pode esquecer uns juros deste mês. Ninguém precisa saber. Amigos também não esquecem."',
+    text: '"Entre amigos, Majestade, a Liga pode perdoar os juros deste mês. Ninguém precisa saber. Só peço que o senhor lembre disso quando a Liga precisar de um favor."',
     options: [
       { label: 'Aceitar o favor (+3.000)', gain: 3000, mem: { label: 'Você aceitou um favor da Liga', weight: 3 }, groups: [['liga', 'O soberano nos deve um favor', 2]] },
       { label: 'Recusar: a coroa paga o que deve', mem: { label: 'Você recusou o favor dele', weight: -1 }, groups: [['casa:merrow', 'O soberano não se vende aos banqueiros', 1]] },
     ],
     mais: [
-      { title: 'O banqueiro rasgou uma letra', text: '"Um sócio da Liga perdeu uma aposta comigo e me pagou com uma letra da coroa. Rasguei a letra, Majestade. Considere um presente. Entre amigos, essas coisas se lembram."' },
+      { title: 'O banqueiro rasgou uma letra', text: '"Um sócio da Liga perdeu uma aposta comigo e me pagou com uma letra da coroa. Rasguei a letra, Majestade, e a coroa não deve mais esse dinheiro. Considere um presente. Um dia a Liga vai lembrar o senhor dele."' },
       { title: 'Juros cobrados duas vezes', text: '"Revendo as contas da coroa, a Liga achou juros cobrados duas vezes. Um erro, claro. Posso devolver sem barulho, se o senhor também não fizer barulho."' },
     ],
     wait: { label: 'Você deixou o favor sem resposta', weight: -1 },

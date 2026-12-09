@@ -358,7 +358,7 @@ export const EVENTOS_MEMORIA: Evento[] = [
     id: 'p-padeiro', tom: 'misto', peso: 1, cadeia: true, nomeFixo: 'Mestre Gil',
     face: 'campones', papel: 'Padeiro de Valtheris', genero: 'm',
     title: 'Mestre Gil traz uma conta de pão',
-    text: '"Majestade, Gil, o padeiro do pé do castelo. Eu sempre soube quem roubava o pão de cima da pilha. Fiz a conta: três anos, dois pães por semana. Trouxe a conta. E trouxe pão fresco, que esse ninguém precisa roubar."',
+    text: '"Majestade, Gil, o padeiro do pé do castelo. Eu sempre soube quem roubava o pão de cima da pilha: era o senhor, quando era criado no castelo. Fiz a conta: três anos, dois pães por semana. Trouxe a conta. E trouxe pão fresco, que esse ninguém precisa roubar."',
     options: [
       { ...cap2('p-padeiro-2-receita'), label: 'Pagar a conta com juros e rir (200)', cost: 200, povo: 4, povoLabel: 'O rei pagou o pão que roubava', chron: 'O soberano pagou a Mestre Gil o pão que roubou na infância. Com juros. A padaria pendurou a moeda na parede.' },
       { ...cap2('p-padeiro-2-receita'), label: 'Nomear Gil padeiro da casa real', povo: 3, povoLabel: 'O padeiro do pé do castelo virou padeiro real', grupos: [['casa:vaelmont', 'O padeiro dos plebeus serve a corte', -1]] },
@@ -369,7 +369,7 @@ export const EVENTOS_MEMORIA: Evento[] = [
     id: 'p-mestre', tom: 'misto', peso: 1, cadeia: true,
     face: 'campones', papel: 'Velho mestre de ofício', genero: 'm',
     title: 'O seu velho mestre pede um favor',
-    text: '"Lembra da vara? Eu lembro de cada vez que precisei usar. Sou {nome}, e ensinei a você tudo o que sabia. Agora as mãos tremem e me mandaram embora do serviço. Não tenho para onde ir. Tem um canto no castelo para um velho?"',
+    text: '"Lembra da vara com que eu batia quando você errava? Eu lembro de cada vez que precisei usar. Sou {nome}, e ensinei a você tudo o que sabia. Agora as mãos tremem e me mandaram embora do serviço. Não tenho para onde ir. Tem um canto no castelo para um velho?"',
     options: [
       { ...cap2('p-mestre-2-aprendizes'), label: 'Dar um quarto e um posto honrado (300)', cost: 300, povo: 3, povoLabel: 'O rei não esqueceu quem ensinou', chron: 'O velho mestre do soberano ganhou um quarto com janela e o título de mestre dos ofícios do castelo. Ainda anda com a vara, por costume.' },
       { ...cap2('p-mestre-2-aprendizes'), label: 'Uma pensão longe da corte (500)', cost: 500, povo: 1, povoLabel: 'O rei pagou pensão ao velho mestre' },
