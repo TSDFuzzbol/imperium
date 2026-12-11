@@ -127,7 +127,18 @@ O Tales disse "na corte ou fora dela". A mesma folha de conversa (fala, três re
 - **Assuntos do momento:** cada um dos 8 da corte tem uma cena para **fome** (os relatórios do castelo mostram 10% ou mais numa província), **rival** (em exigência ou acima) e **filho** (há filho no castelo). Entram depois dos capítulos e antes das cenas soltas, e a mesma pessoa só volta ao mesmo assunto depois de 42 dias (`ASSUNTO_PAUSA`), enquanto o mundo continuar assim. A lista da agenda avisa: "quer falar da fome em Veyra". Marcas novas: `{prov}`, `{rival}`, `{filho}`, `{o filho}`.
 - Enquanto uma conversa espera resposta, também não dá para cortejar nem sair disfarçado.
 
-**Lacunas:** a viagem pelas províncias ainda não tem gente com voz. Os assuntos do momento são 3; faltam outros (o que você decidiu na semana, uma revolta, a dívida).
+**Lacunas:** a viagem pelas províncias ainda não tem gente com voz. Os assuntos do momento ganharam a companhia das prosas (§15.1).
+
+### 15.1 Prosas: muitos assuntos, sorteados por partida (11/12/2026, PROPOSTA) · `src/data/prosas.ts`, `src/data/prosas/*.ts`, `src/engine/systems/conversas.ts`, `tests/prosas.test.ts`
+O Tales pediu "papo de MUITA coisa pra acontecer no jogo, pra nunca ficar repetitivo", com "alguma parte randômica" de um save para outro.
+
+- **110 prosas** novas para os 8 da corte (12 a 14 cada), na voz e na mania de cada um. Cada prosa tem um **gatilho**, o estado do mundo em que ela faz sentido: `sempre` (dia a dia), as quatro estações, `fome`, `fartura` (sem fome e celeiro real ≥ 8.000), `rival` (exigência a ultimato), `guerra`, `cofre-baixo` (menos de 2 meses de gasto), `cofre-cheio` (mais de 8), `trama` (aberta, não descoberta, e quem fala não é o líder), `crise`, `solteiro`, `casado`, `filho`, `cargo` (quem fala ocupa um), `grato`/`magoado` (a lembrança mais forte que a pessoa guarda do soberano pesa 3 ou mais, para um lado ou outro), `forasteiro` (há um na corte), `viagem` (voltou há 40 dias ou menos), `comeco` (primeiros 120 dias) e `veterano` (depois de um ano).
+- **Ordem da conversa:** mágoa, capítulo da historinha, assunto do momento (fome/rival/filho), prosa ligada ao mundo (qualquer gatilho que não seja `sempre`), cena solta, prosa do dia a dia. Sem nada disso, a conversa sem cena de sempre (o bordão).
+- **Prosa vista não volta na partida** (ADR-0020); fica em `papo.soltas`, junto das cenas soltas. Os assuntos do momento também deixaram de voltar a cada 42 dias: agora são uma vez só.
+- **O que muda de uma partida para outra**, sorteado pela semente com um hash (`sorteioFixo`), sem gastar nenhum RNG do mundo e sem campo novo no save: 20% das prosas do dia a dia de cada pessoa ficam de fora (`PROSA_FORA`), a ordem das prosas, e as **variantes** escritas como `{isto|aquilo|outro}` em qualquer texto de conversa (o sobrinho do Otaviano se chama Cássio numa partida e Lúcio em outra; a galinha da Brásia é a "Dama" ou a "Duquesa"). A mesma partida sorteia sempre igual.
+- Marcas novas, só na fala e nas reações das prosas: `{lembra}` (a lembrança mais forte, entre aspas: "Você mandou fechar a cozinha dos pobres"), `{cargo}`, `{forasteiro}`, `{viagem}`.
+
+**Lacunas:** Ulric, Isaura, Teseu e Bento continuam sem conversa a sós. Num reinado longo, quem conversa toda semana com a mesma pessoa ainda esgota as prosas dela em alguns meses; o jeito é escrever mais.
 
 ## 16. Reação na hora (02/12/2026, PROPOSTA) · `src/data/reacoes.ts`, `src/engine/systems/reacao.ts`, `src/ui/reacao.ts`, `tests/reacao.test.ts`
 

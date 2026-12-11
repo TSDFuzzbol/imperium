@@ -1,5 +1,28 @@
 # Relatório da última sessão
 
+**11/12/2026 · Thread "Encher a corte de conversas que não se repetem"** · branch `claude/project-thread-uf3rws`
+
+## Pedido do Tales
+"teria como vc criar papo de MUITA coisa pra acontecer no jogo? pra nunca ficar repetitivo, e claro mesmo dentro das coisas de um save pro outro ter alguma parte randomica no meio disso". Hoje cada um dos 8 da corte tinha 3 capítulos, 4 cenas soltas e 3 assuntos do momento (fome, rival, filho), e os assuntos voltavam a cada 6 semanas. O coordenador pediu também mais frases para o "Também na sala" (PR #72), que tinha só 4 por humor.
+
+## O que entrou (PROPOSTA)
+- **110 prosas** novas de conversa a sós (`src/data/prosas/`, uma pasta por pessoa), cada uma com um gatilho no mundo: estações, fome, fartura, rival, guerra, cofre vazio ou cheio, trama escondida, crise, solteiro/casado/filho, cargo que a pessoa ocupa, a lembrança mais forte que ela guarda de você (boa ou ruim, citada entre aspas), forasteiro na corte, volta de viagem, começo do reinado e depois de um ano.
+- **Sorteio por partida**, pela semente e sem gastar RNG do mundo nem mudar o save: 20% das prosas do dia a dia de cada um ficam de fora, a ordem muda e as variantes `{isto|aquilo}` mudam nomes, números e detalhes (vale para qualquer texto de conversa).
+- **Prosa vista não volta.** Os assuntos do momento (fome, rival, filho) também passaram a valer uma vez por partida, em vez de voltar a cada 42 dias (regra do caso visto, ADR-0020).
+- **Também na sala:** 192 frases novas (`src/data/apartes-mais.ts`), de 4 para 12 por humor para cada um dos 12.
+
+## Testado
+`npm run typecheck`, `npm test` (357 passam; `tests/prosas.test.ts` novo: estrutura e marcas, sorteio diferente entre sementes e igual na mesma, gatilhos do mundo, nada repete em 40 conversas em 3 sementes). Dois testes antigos de `tests/conversas.test.ts` foram ajustados porque agora as prosas vêm antes das cenas soltas (eles marcam as prosas como já ouvidas para testar o que testavam). Em `tests/apartes.test.ts`, o teste de "esgotar as frases" agora marca as 12 como ditas. `npm run build`, `node tools/audit.cjs` sem alertas, `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros, captura da conversa em 390×844 com `tools/prosa-save.ts` + `tools/shot-prosa.cjs`.
+
+## O que ainda não está bom
+- Quem conversa toda semana com a mesma pessoa ainda esgota as prosas dela em alguns meses (12 a 14 cada, e parte só aparece quando o mundo está de um jeito). Depois disso a conversa vira a fala curta com o bordão. Precisa de mais escrita, de tempos em tempos.
+- Ulric, Isaura, Teseu e Bento seguem sem conversa a sós (P37).
+- As prosas não mudam o mundo além da estima de quem fala (como as cenas soltas). Ligar algumas a efeitos (a Brásia mandando pão, o Duque deixando prata) seria um próximo passo.
+
+---
+
+# Sessão anterior
+
 **11/12/2026 · Thread "Fazer os eventos usarem a memória da corte"** · branch `claude/project-thread-overds`
 
 ## Pedido do Tales
@@ -47,7 +70,7 @@ O tempo só parava quando um sistema marcava `pauseRequest` à mão: audiência 
 
 ---
 
-# Sessão anterior
+# Sessão mais antiga
 **09/12/2026 · Thread "Mostrar as tropas de cada lugar"** · branch `claude/project-thread-vqkw3d`
 
 ## Pedido do Tales

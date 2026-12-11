@@ -7,6 +7,7 @@
 // Assim as escolhas antigas pesam nos acontecimentos novos, e os acontecimentos novos viram memória de novo.
 // Não sorteia nada (escolha por pontuação e hash), para não mexer no RNG do narrador.
 import { APARTES } from '../../data/apartes';
+import { APARTES_MAIS } from '../../data/apartes-mais';
 import { PEOPLE_DATA } from '../../data/elenco';
 import { PROV_DATA } from '../../data/eldoria';
 import type { Efeito, Evento, Opcao } from '../../data/eventos';
@@ -86,7 +87,7 @@ export function aparteDe(w: World, e: Evento, prov: ProvId, dia: number): Aparte
     const t = toque(id, e, prov);
     if (t < TOQUE_MIN) continue;
     const bom = est > 0;
-    const frases = APARTES[id]?.[bom ? 'boa' : 'ma'] ?? [];
+    const frases = [...(APARTES[id]?.[bom ? 'boa' : 'ma'] ?? []), ...(APARTES_MAIS[id]?.[bom ? 'boa' : 'ma'] ?? [])]; // 12 por humor (PROPOSTA, 11/12/2026)
     // cada frase aparece uma vez na partida; começa num ponto diferente para cada acontecimento
     const k = hash(`${e.id}:${id}:${w.seed}`) % Math.max(1, frases.length);
     const frase = [...frases.slice(k), ...frases.slice(0, k)].find((f) => !ditos.includes(`${id}:${f.fala}`));

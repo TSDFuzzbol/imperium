@@ -8,6 +8,8 @@ import { agendar, calarNarrador, narrador } from '../src/engine/systems/eventos'
 import { disposition, lembrar } from '../src/engine/systems/elenco';
 import { aparteDe, toque } from '../src/engine/systems/apartes';
 import { APARTES } from '../src/data/apartes';
+import { APARTES_MAIS } from '../src/data/apartes-mais';
+const frasesDe = (id: PersonId, h: 'boa' | 'ma') => [...APARTES[id][h], ...APARTES_MAIS[id][h]];
 import { EVENTO, EVENTOS } from '../src/data/eventos';
 import { PEOPLE, PROVS } from '../src/engine/types';
 import type { Dispatch, PersonId, ProvId, World } from '../src/engine/types';
@@ -33,7 +35,7 @@ test('quem guarda mágoa e tem a ver com o assunto aparece no acontecimento, com
   assert.equal(d.aparte!.quem, 'ulric');
   assert.equal(d.aparte!.bom, false);
   assert.match(d.aparte!.memo!.label, /soldo atrasado/);
-  assert.ok(APARTES.ulric.ma.some((f) => f.fala === d.aparte!.fala), 'a frase não é da voz de mágoa do Ulric');
+  assert.ok(frasesDe('ulric', 'ma').some((f) => f.fala === d.aparte!.fala), 'a frase não é da voz de mágoa do Ulric');
 });
 
 test('a resposta mexe na estima de quem assistia, deixa Fio e aparece na reação', () => {
@@ -81,15 +83,20 @@ test('nenhuma frase de quem assiste se repete na partida, e quem esgotou as fras
     const d = cartao(w, e.id, 'valtheris');
     if (d.aparte?.quem === 'brasia') ditas.push(d.aparte.fala);
   }
-  assert.equal(ditas.length, APARTES.brasia.ma.length);
+  assert.ok(ditas.length > APARTES.brasia.ma.length, `só ${ditas.length} frases: antes eram 4 e ela se calava`);
   assert.equal(new Set(ditas).size, ditas.length);
+  // quem já disse tudo o que tinha neste humor fica calado
+  narrador(w).apartesDitos = frasesDe('brasia', 'ma').map((f) => `brasia:${f.fala}`);
+  narrador(w).apartes!.brasia = -999;
+  assert.notEqual(cartao(w, valtheris[0].id, 'valtheris').aparte?.quem, 'brasia');
 });
 
-test('todas as pessoas da corte têm quatro frases para cada humor, e algum acontecimento as toca', () => {
+test('todas as pessoas da corte têm doze frases para cada humor, e algum acontecimento as toca', () => {
   for (const id of PEOPLE) {
     for (const h of ['boa', 'ma'] as const) {
-      assert.ok(APARTES[id][h].length >= 4, `${id} ${h}`);
-      for (const f of APARTES[id][h]) assert.ok(f.gesto.length > 10 && f.fala.length > 10 && !/[▲▼%]/.test(f.fala + f.gesto), `${id}: ${f.fala}`);
+      assert.ok(frasesDe(id, h).length >= 12, `${id} ${h}`);
+      assert.equal(new Set(frasesDe(id, h).map((f) => f.fala)).size, frasesDe(id, h).length, `${id} ${h}: frase repetida`);
+      for (const f of frasesDe(id, h)) assert.ok(f.gesto.length > 10 && f.fala.length > 10 && !/[▲▼%{}]/.test(f.fala + f.gesto), `${id}: ${f.fala}`);
     }
     const tocados = EVENTOS.filter((e) => !e.cadeia && !e.motivo && PROVS.some((p) => (e.onde?.(createWorld(1, undefined, { inicio: false }), p) ?? true) && toque(id as PersonId, e, p) >= 2));
     assert.ok(tocados.length >= 5, `${id}: só ${tocados.length} acontecimentos tocam`);
