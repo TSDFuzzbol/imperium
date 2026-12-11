@@ -626,6 +626,18 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 .crises .crise-linha small { color: var(--dim); font-size: .85rem; }
 
 /* o Conselho discute: compacto, o porquê abre ao tocar */
+.disp .aparte { grid-column: 1 / -1; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .03); border-left: 3px solid var(--dim); }
+.disp .aparte.boa { border-left-color: var(--gold-d); }
+.disp .aparte.ma { border-left-color: var(--wine); }
+.disp .aparte .eyebrow { display: block; margin: 0 0 4px; }
+.disp .aparte .ap-l { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+.disp .aparte .ap-f svg { border-radius: 4px; display: block; width: 22px; height: auto; margin-top: 2px; }
+.disp .aparte p { margin: 0; font-size: .9rem; line-height: 1.35; }
+.disp .aparte .ap-q b { color: var(--gold); font-weight: 600; }
+.disp .aparte .ap-q small { color: var(--dim); font-size: .82rem; }
+.disp .aparte .ap-q .quem { padding: 0; min-height: 24px; background: none; border: 0; font: inherit; }
+.disp .aparte .ap-g { color: var(--dim); }
+.disp .aparte .lembra { margin-top: 3px; padding: 0; background: none; border: 0; font-size: .86rem; }
 .disp .conselho { grid-column: 1 / -1; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .03); border-left: 3px solid var(--gold-d); }
 .disp .conselho summary { list-style: none; cursor: pointer; display: block; }
 .disp .conselho summary::-webkit-details-marker { display: none; }

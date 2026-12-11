@@ -217,6 +217,17 @@ export interface Dispatch {
   conselho?: Conselho[]; // o que o Conselho defende, nos pedidos grandes (campo opcional)
   eco?: { acao: string; titulo: string; dia: number; bom: boolean; quem?: string }; // volta de uma escolha antiga: "Porque você…" (src/engine/systems/ecos.ts)
   motivo?: Motivo; // acontecimento que nasceu de uma escolha, do passado do soberano ou do começo da partida (campo opcional)
+  aparte?: AparteNaSala; // alguém da corte assiste ao acontecimento e fala pelo que lembra do soberano (src/engine/systems/apartes.ts)
+}
+
+/** Quem da corte assiste a um acontecimento e o que diz, pelo que lembra do soberano (campo opcional). */
+export interface AparteNaSala {
+  quem: PersonId;
+  gesto: string;
+  fala: string;
+  bom: boolean; // gosta (true) ou guarda mágoa (false)
+  memo?: { label: string; day: number; weight: number }; // a lembrança que pesa: "Lembra: você pagou o soldo atrasado"
+  viu?: number; // depois da resposta: quanto a pessoa gostou (+) ou não (-) do que viu
 }
 
 /** Por que um acontecimento chegou: o que o mundo lembrou (src/engine/systems/eventos.ts). */

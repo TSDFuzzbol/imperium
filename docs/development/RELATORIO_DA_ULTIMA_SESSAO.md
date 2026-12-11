@@ -1,5 +1,28 @@
 # Relatório da última sessão
 
+**11/12/2026 · Thread "Fazer os eventos usarem a memória da corte"** · branch `claude/project-thread-overds`
+
+## Pedido do Tales
+"pode ja fazer os eventos usarem a memoria da corte". Os 86 acontecimentos do baralho chegavam sempre com gente de fora, de nome sorteado; o que a corte lembrava do rei não aparecia neles.
+
+## O que entrou (PROPOSTA)
+- **Também na sala** (`src/engine/systems/apartes.ts`, `src/data/apartes.ts`): quando um acontecimento comum chega, a pessoa do elenco que tem a ver com o assunto (província, grupo ou ofício dela) e sente algo forte pelo rei (estima 4 ou mais, para cima ou para baixo) está na sala. O cartão mostra o rosto, a estima em palavras, um gesto, uma frase da voz dela (gratidão ou mágoa) e "Lembra:" com a lembrança que pesa.
+- **A resposta vira memória:** se a resposta ajuda ou atrapalha o que essa pessoa quer, a estima dela muda (−3 a +3), com Fio, e a reação na hora diz "Ulric Daskar, que assistia, gostou do que viu".
+- Frases nunca repetem na partida; a mesma pessoa descansa 45 dias entre um acontecimento e outro. Sem sorteio (não muda o RNG do narrador). Rainha ouve "a senhora".
+- Ferramentas: `tools/aparte-save.ts` + `tools/shot-aparte.cjs` (capturas); `tools/medir-memoria.ts` agora conta quantos acontecimentos tiveram alguém assistindo.
+
+## Testado
+`npm run typecheck`, `npm test` (8 testes novos em `tests/apartes.test.ts`), `npm run build`, `node tools/audit.cjs`, `node tools/playtest.cjs` nas sementes 3, 7 e 11, capturas em 390×844 e 360×640 (cartão com mágoa, com gratidão e a reação). Medido em 3 anos: alguém da corte assiste a 31–34 de 67–75 acontecimentos, e as 12 pessoas aparecem.
+
+## O que ainda não está bom
+- Só os 12 do elenco assistem; forasteiros na corte e gente nova nos cargos ainda não (P33).
+- São 4 frases por humor por pessoa: num reinado longo, quem aparece muito esgota e fica calado. Escrever mais é o próximo passo, se o Tales gostar.
+- Os acontecimentos do baralho ainda não mudam de peso pela memória da corte (quem guarda mágoa não "puxa" assuntos); só quem aparece e como fala.
+
+---
+
+# Sessão paralela no mesmo dia
+
 **11/12/2026 · Thread "Pausar o tempo quando o rei precisa responder"** · branch `claude/project-thread-vibzr2`
 
 ## Pedido do Tales

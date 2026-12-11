@@ -152,3 +152,9 @@ O Tales aprovou ("pode fazer todas") o fim do reinado que conta como o soberano 
 |---|---|---|
 | P30 | Textos de fácil entendimento (quem pede, o quê, por quê) | **CONFIRMADO** pelo Tales. ADR-0022, `docs/design/ESCRITA.md`. |
 | P31 | Opções não falsamente excludentes: se duas ações não se contradizem, o rei pode fazer as duas | **CONFIRMADO** pelo Tales. Quais casos ganharam a opção junta é PROPOSTA. |
+
+## Também na sala (11/12/2026, pedido CONFIRMADO; detalhes PROPOSTA)
+| # | Decisão | Estado |
+|---|---|---|
+| P32 | Os acontecimentos usam a memória da corte: quem do elenco assiste (por toque no assunto × estima), a frase pelo humor, "Lembra:" e a estima que muda com a resposta | Pedido do Tales ("pode ja fazer os eventos usarem a memoria da corte"). Limites (estima 4, toque 2, pausa 45 dias, ±3 de estima), as 96 frases e o que cada um acompanha são PROPOSTA. Ver `docs/systems/acontecimentos.md`. |
+| P33 | Forasteiros na corte e gente nova nos cargos ainda não assistem aos acontecimentos, só os 12 do elenco | PROPOSTA de próximo passo |

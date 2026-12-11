@@ -17,6 +17,7 @@ import { rivalOf } from './karsk';
 import { crisesAbertas } from './crises';
 import { skillOf } from '../skills';
 import { forasteiro, lembrarForasteiro, naCortePor } from './forasteiros';
+import { aparteDe, viuAResposta } from './apartes';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const PRIMEIRO_DIA = 21; // as três primeiras semanas são da coroação e do elenco
@@ -53,6 +54,8 @@ export interface Narrador {
   ultimoGolpe: number; // dia do último golpe
   vistos: Record<string, number>; // acontecimento -> último dia
   fila: Fila[];
+  apartes?: Record<string, number>; // quem da corte já assistiu a um acontecimento -> último dia (src/engine/systems/apartes.ts)
+  apartesDitos?: string[]; // frases de quem assiste já ditas nesta partida (não voltam)
   historia: { id: string; dia: number; prov: ProvId; titulo?: string; porque?: string; bom?: boolean; escolha?: true }[]; // o que já aconteceu nesta partida (com o porquê, quando nasceu da memória)
 }
 
@@ -216,6 +219,8 @@ export function eventosDispatches(w: World, add: Add) {
     if (!sinal) n.historia.push({ id: e.id, dia: w.day, prov: f.prov, ...(motivo ? { titulo, porque: porqueDoMotivo(motivo), bom: motivo.bom, ...(motivo.tipo === 'escolha' ? { escolha: true as const } : {}) } : {}) });
     const ops = sinal ? e.sinal!.options : e.options;
     const text = preencher(w, sinal ? e.sinal!.text : e.text, f.prov, f.nome);
+    // a corte assiste: quem tem algo a ver com o assunto e sentimento forte pelo soberano (não nos que já nasceram da memória)
+    const aparte = f.motivo ? undefined : aparteDe(w, e, f.prov, w.day);
     add(`evento:${e.id}:${sinal ? 's' : 'e'}:${w.seq}`, {
       who: quemFala(w, e, f), female: !!f.fem, face: f.motivo?.quem?.face ?? e.face, prov: f.prov, group: `povo:${f.prov}` as GroupId,
       urgent: !!e.urgente && !sinal, petitioner: f.nome, target: f.prov,
@@ -223,6 +228,7 @@ export function eventosDispatches(w: World, add: Add) {
       text: intro ? text.replace(/"$/, `" ${intro}`) : text,
       options: naOrdem(ops).map(([o, i]) => opcao(w, e, o, i, sinal, f.prov, f.nome)),
       ...(motivo ? { motivo } : {}),
+      ...(aparte ? { aparte } : {}),
     });
   }
 }
@@ -330,7 +336,8 @@ function responder(w: World, d: Dispatch, e: Evento, o: Opcao) {
     if (res.prep) prepara(w, e, prov);
     const sk = SKILL_RISCO[e.id] ?? 'mao';
     w.lastCheck = { id: `evento:${e.id}:${w.day}`, day: w.day, skill: sk, chance, success: ok, title: preencher(w, o.label, prov, nome), text: txt };
-  }
+    viuAResposta(w, d, { ...o, label: preencher(w, o.label, prov, nome) }, res);
+  } else viuAResposta(w, d, { ...o, label: preencher(w, o.label, prov, nome) });
 }
 function prepara(w: World, e: Evento, prov: ProvId) {
   const g = narrador(w).fila.find((f) => f.id === e.id && f.prov === prov && f.etapa === 'golpe');
