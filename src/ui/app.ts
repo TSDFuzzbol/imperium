@@ -26,6 +26,7 @@ import { afetoTexto, fase, idadeDe } from '../engine/systems/familia';
 import { femNaTrama, nomeNaTrama, pista, suspeitos, tramaAberta, tramaRecente, type Pista } from '../engine/systems/tramas';
 import { ARES } from '../data/tramas';
 import { anosDeReinado, AVISO, chanceMorte, epiteto, idadeSoberano, MORTE_DESDE, SINAIS_DESDE, sucessorAtual, sucessores } from '../engine/systems/legado';
+import { avisoDePausa, novasPendencias, pendencias } from '../engine/systems/pendencias';
 import { ACOES, acoesDaLista, ESCOLHAS, investigacoes, naCorte as naCorteAgenda, nomeAcao, textoAcao, viajando, alvos, bloqueio, chancePraca, papoAberto, papoDaSemana, podeAgir, TARDES, tardesLivres, roupa, type AcaoId } from '../engine/systems/agenda';
 import { abertura, AFETO_PESO, cenaPorId, falante, maniaDe, textoDe } from '../engine/systems/conversas';
 import { CONVERSAS } from '../data/conversas';
@@ -138,11 +139,14 @@ function tick() {
   const w = S.w;
   if (!w) return;
   w.pauseRequest = null;
+  const antes = new Set(pendencias(w).map((p) => p.chave)); // o que já esperava o soberano antes deste dia
   const cycled = stepDay(w);
   if (cycled && cartaAberta(w)) w.pauseRequest = w.pauseRequest ?? 'Carta do escrivão'; // a carta do mês sempre para o tempo
-  if (w.pauseRequest && (S.autoPause || cartaAberta(w) || !!cenaAberta(w) || !!despAberta(w))) {
+  // tudo que chegou pedindo resposta para o tempo (Tales, 11/12/2026: "pra não perder nada")
+  const novas = novasPendencias(antes, pendencias(w));
+  if ((w.pauseRequest || novas.length) && (S.autoPause || cartaAberta(w) || !!cenaAberta(w) || !!despAberta(w))) {
     // a carta, as cenas e a despedida abrem por cima e já dizem o que são: o aviso de pausa só cobriria o texto
-    if (!cartaAberta(w) && !cenaAberta(w) && !despAberta(w)) S.toast = `Pausado: ${w.pauseRequest}`;
+    if (!cartaAberta(w) && !cenaAberta(w) && !despAberta(w)) { S.toast = `Pausado: ${avisoDePausa(novas, w.pauseRequest)}`; closeReacao(); } // a reação antiga sai: o aviso novo fica no mesmo lugar
     setSpeed(0);
   }
   if (cycled) save();
