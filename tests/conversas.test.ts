@@ -7,6 +7,7 @@ import { issue } from '../src/engine/decrees';
 import { alvos, chanceInvestigar, papoAberto, podeAgir } from '../src/engine/systems/agenda';
 import { capitulos, cenaPorId, nomeErrado, textoDe, abertura, maniaDe } from '../src/engine/systems/conversas';
 import { CONVERSAS, VOZES } from '../src/data/conversas';
+import { PROSAS } from '../src/data/prosas';
 import { disposition, knows, lembrar, SECRET_OTAVIANO } from '../src/engine/systems/elenco';
 import { WEEK_DAYS } from '../src/engine/systems/triagem';
 import type { AcaoId } from '../src/engine/systems/agenda';
@@ -154,7 +155,8 @@ test('para uma rainha, as falas mudam de gênero', () => {
 
 test('as conversas falam da vida do soberano: solteiro ouve de casamento, casado ouve do cônjuge pelo nome', () => {
   const w = fresh(12);
-  w.people.lisandro.papo = { cap: 3, soltas: [] }; // a historinha já acabou: sobram as cenas soltas
+  // a historinha já acabou e as prosas (tests/prosas.test.ts) já foram ouvidas: sobram as cenas soltas
+  w.people.lisandro.papo = { cap: 3, soltas: PROSAS.filter((p) => p.quem === 'lisandro').map((p) => p.id) };
   agir(w, 'conversa', 'lisandro');
   assert.equal(papoAberto(w)!.cena, 'lisandro:solteiro');
   agir(w, 'responder', '0');
@@ -170,7 +172,7 @@ test('sem cena nova, a conversa ainda tem a voz da pessoa (o bordão)', () => {
   // sem o começo sorteado: nesta semente o Pardal lembra de uma mágoa de antes, e o teste quer ouvir o bordão dele
   const w = createWorld(12, undefined, { inicio: false }); bootstrap(w);
   const C = CONVERSAS.pardal!;
-  w.people.pardal.papo = { cap: 3, soltas: C.soltas.map((s) => s.id) };
+  w.people.pardal.papo = { cap: 3, soltas: [...C.soltas.map((s) => s.id), ...PROSAS.filter((p) => p.quem === 'pardal').map((p) => p.id)] };
   agir(w, 'conversa', 'pardal'); // a primeira conversa conta o que ele quer e teme
   tardesDeNovo(w);
   agir(w, 'conversa', 'pardal');
