@@ -15,6 +15,7 @@ Desde 29/11/2026 existe um **elenco mínimo de 12 pessoas com nome e memória** 
 | Módulo | Onde | Regras | Código | Testes |
 |---|---|---|---|---|
 | Relógio (dias corridos, ciclo mensal) | `src/engine/sim.ts`, `core.ts` | CONFIRMADO (D4); calendário 12×30 e início em 12/03/1427 são PROPOSTA | IMPLEMENTADO | TESTADO |
+| Pausa sozinha quando algo novo pede resposta (audiência, crise, trama, pergunta da agenda, conversa, cena), com aviso do mais grave | `src/engine/systems/pendencias.ts`, `tick` em `src/ui/app.ts` | CONFIRMADO (Tales, 11/12/2026); detalhes PROPOSTA | IMPLEMENTADO | TESTADO (`tests/pendencias.test.ts`, `tools/shot-pausa.cjs`) |
 | RNG determinístico e sementes | `src/engine/rng.ts` | CONFIRMADO (princípio 11) | IMPLEMENTADO | TESTADO (2 e 10 anos) |
 | Estado do mundo serializável | `src/engine/types.ts`, `world.ts` | CONFIRMADO (motor separado da UI) | IMPLEMENTADO, `version: 4` com migrações v1→v2→v3→v4 (`src/engine/save.ts`) | TESTADO (salvar e carregar no meio; save v1 real migra e segue determinístico) |
 | Os Fios (log de causalidade) | `src/engine/core.ts` (`fact`, `pruneFacts`) | PROPOSTA (12.3) | IMPLEMENTADO | TESTADO (cadeias; integridade em 10 anos) |
