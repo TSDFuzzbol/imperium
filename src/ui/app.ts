@@ -315,6 +315,7 @@ function dispatchCard(w: World, d: Dispatch) {
       <header>${who.head}<h3>${esc(d.title)}</h3></header>
       ${eco || motivo || who.memo}
       <p class="quote">${esc(quoteText(d)).replace(/\n/g, '<br>')}</p>
+      ${aparteBlock(w, d)}
       ${voices ? `<div class="voices">${voices}</div>` : ''}
       ${conselhoBlock(w, d)}
       ${busy ? `<p class="lotado">${esc(busy)}</p>` : ''}
@@ -331,6 +332,21 @@ function dispatchCard(w: World, d: Dispatch) {
 function rostoGente(w: World, id: string, mood = estimaDe(w, id) * 4): Face {
   const fem = femDe(w, id), idade = idadeGente(w, id);
   return { ...roleFace(nomeDe(w, id), faceDe(w, id), clamp(mood, -100, 100)), female: fem, ...(fem ? { beard: 0 } : {}), ...(idade !== undefined ? { age: idade } : {}) };
+}
+
+/** "Também na sala": alguém da corte assiste ao acontecimento e diz o que sente, pelo que lembra de você. */
+function aparteBlock(w: World, d: Dispatch) {
+  const a = d.aparte;
+  if (!a || !PEOPLE_DATA[a.quem]) return '';
+  const P = PEOPLE_DATA[a.quem];
+  const est = estimaDe(w, a.quem);
+  const fio = w.factIndex[`pessoa:${a.quem}`];
+  const nome = fio ? `<button class="quem" data-a="fios" data-v="${esc(fio)}"><b>${esc(P.name)}</b></button>` : `<b>${esc(P.name)}</b>`;
+  const memo = a.memo ? `<p class="lembra ${a.memo.weight >= 0 ? 'boa' : 'ma'}"><b>Lembra:</b> ${esc(lowerFirst(a.memo.label))} <small>(${esc(quando(a.memo.day))})</small></p>` : '';
+  return `<div class="aparte ${a.bom ? 'boa' : 'ma'}"><span class="eyebrow">Também na sala</span>
+    <div class="ap-l"><div class="ap-f">${pixelPortrait(rostoGente(w, a.quem), 1, 'cabeca', `Retrato de ${P.name}`)}</div>
+    <div><p class="ap-q">${nome} <small>${esc(rotuloEstima(est, P.female))}</small></p>
+    <p class="ap-g">${esc(a.gesto)}</p><p class="ap-fala"><i>"${esc(a.fala)}"</i></p>${memo}</div></div></div>`;
 }
 
 /** O Conselho discute: uma linha por conselheiro (quem, o que defende, placar); o porquê abre ao tocar. */

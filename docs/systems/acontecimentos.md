@@ -49,5 +49,14 @@ Um baralho de acontecimentos (86 depois do PR 3: 68 escolhidos pelo narrador e 1
 - As continuações do passado carregam a faixa "Do seu passado" com `porque`, que diz o que mudou ("Você acertou as contas do pão com Mestre Gil").
 - `nomeFixo`: Rui e Mestre Gil aparecem com o próprio nome no cartão (antes Rui aparecia com um nome sorteado). `outraPessoa`: o capítulo é trazido por outra pessoa (o coveiro, o aprendiz, o bispo novo).
 
+## Também na sala: a corte assiste (11/12/2026, PROPOSTA)
+Pedido do Tales: "pode ja fazer os eventos usarem a memoria da corte". Os acontecimentos comuns do baralho chegam com gente de fora (nome sorteado); agora alguém da corte pode estar na sala vendo. Código em `src/engine/systems/apartes.ts`, frases em `src/data/apartes.ts`.
+- **Quem aparece:** a pessoa do elenco que tem a ver com o assunto e sente algo forte pelo soberano. "Ter a ver" (`toque`): a província é a dela (+2), alguma resposta mexe com o grupo dela (+3), ou o assunto é do ofício dela (+2: soldados e moral para Ulric, grão para Isaura e Bento, dinheiro grosso para Otaviano, casas nobres para a Dama Vaelmont, o povo para a rede dos de baixo…). Precisa de toque 2 ou mais e estima 4 ou mais, para cima ou para baixo. Vence a maior nota toque × |estima|, sem sorteio. Quem é o próprio assunto do acontecimento, foi embora ou está preso numa trama não assiste. Não entra nos acontecimentos que já nasceram da memória (já têm o porquê).
+- **Como fala:** um gesto e uma frase da voz dela, de gratidão ou de mágoa (4 de cada por pessoa). A frase mostra o que ela sente pelo que você já fez, nunca o que cada resposta vai causar (ADR-0017). O cartão mostra a estima em palavras e "Lembra:" com a lembrança que mais pesa nesse sentimento.
+- **O que lembra depois:** a resposta mexe na estima dela conforme ajude ou atrapalhe o que ela quer (grupo dela, povo da terra dela, soldados, grão, cofre), de −3 a +3, com Fio ("Viu a sua resposta a …"). A reação na hora diz "Ulric Daskar, que assistia, gostou do que viu". Resposta que não toca o que ela quer não mexe em nada.
+- **Sem repetir:** cada frase aparece uma vez na partida (`narrador.apartesDitos`); quem esgotou as frases de um humor fica calado. A mesma pessoa descansa 45 dias entre um acontecimento e outro (`narrador.apartes`).
+- Medido (`npx tsx tools/medir-memoria.ts 1080 3 7 11`): alguém da corte assiste a 31–34 de 67–75 acontecimentos em três anos, com as 12 pessoas aparecendo.
+- Capturas: `npx tsx tools/aparte-save.ts 4 ma > /tmp/aparte.json && node tools/shot-aparte.cjs /tmp/aparte.json`.
+
 ## Ainda falta
 - O narrador não tem "personalidade" escolhível (no RimWorld há três). Ideia para depois.

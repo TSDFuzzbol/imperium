@@ -15,6 +15,7 @@ import { groupName } from './politics';
 import { cargoDe, nomeCargo, papelDe } from './cargos';
 import { estima as estimaForasteiro, forasteiro, oficioNome, texto } from './forasteiros';
 import { REACAO_FORASTEIRO } from '../../data/forasteiros';
+import { linhaDoAparte } from './apartes';
 
 export type { TomReacao };
 
@@ -200,6 +201,9 @@ export function fecharReacao(w: World, antesAlvo?: number) {
   } else if (d.prov && Math.abs(peso) >= 2) {
     extra.grupo = peso > 0 ? `Em ${PROV_DATA[d.prov].name}, vão contar que você ouviu.` : `Em ${PROV_DATA[d.prov].name}, vão contar que você não quis ouvir.`;
   }
+  // quem da corte assistia ao acontecimento e o que achou (src/engine/systems/apartes.ts)
+  const viu = linhaDoAparte(d);
+  if (viu) extra.outros = [...(extra.outros ?? []), viu];
   // quando a resposta foi um decreto com caminho a fazer: quando chega
   const ordem = quandoChega(w, (dec) => d.options.some((op) => JSON.stringify(op.decree) === JSON.stringify(dec)));
   if (ordem) extra.ordem = ordem;

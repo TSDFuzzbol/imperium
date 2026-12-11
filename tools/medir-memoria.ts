@@ -1,5 +1,6 @@
 // Mede quantos acontecimentos nascem da memória (PROPOSTA de 03/12/2026).
 // Uso: npx tsx tools/medir-memoria.ts [dias] [sementes...]
+// Também conta quantos acontecimentos tiveram alguém da corte assistindo ("Também na sala", 11/12/2026).
 // Joga respondendo cada cartão com uma opção sorteada e, a cada 2 meses, aumenta ou baixa o imposto de uma província.
 import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDay } from '../src/engine/sim';
@@ -15,6 +16,7 @@ for (const seed of sementes.length ? sementes : [3, 7, 11]) {
   const r = seedRng(seed * 31 + 1);
   const cont = { total: 0, escolha: 0, passado: 0, inicio: 0 };
   const ids: string[] = [];
+  const sala: string[] = [];
   const vistos = new Set<string>();
   for (let i = 0; i < dias; i++) {
     if (i % 60 === 30) {
@@ -26,6 +28,7 @@ for (const seed of sementes.length ? sementes : [3, 7, 11]) {
       if (d.topic?.startsWith('evento:') && !d.topic.includes(':s:') && !vistos.has(d.id)) {
         vistos.add(d.id);
         cont.total++;
+        if (d.aparte) sala.push(`${d.aparte.quem}${d.aparte.bom ? '+' : '-'}`);
         if (d.motivo) { cont[d.motivo.tipo]++; ids.push(`${d.topic.split(':')[1]}(${d.motivo.tipo[0]})`); }
       }
       const o = d.options[Math.floor(rand(r) * d.options.length)];
@@ -37,4 +40,5 @@ for (const seed of sementes.length ? sementes : [3, 7, 11]) {
   console.log(`semente ${seed}: ${cont.total} acontecimentos em ${dias} dias; da memória ${cont.escolha}, do passado ${cont.passado}, do começo ${cont.inicio}`);
   console.log(`  começo: ${ini.situacoes.map((s) => `${s.id}@${s.prov}`).join(', ')} · laços ${ini.lacos.map((l) => `${l.pessoa}${l.bom ? '+' : '-'}`).join(' ')} · ${ini.rival.nome} · passado ${ini.passado.id}`);
   console.log(`  ${ids.join(', ')}`);
+  console.log(`  também na sala: ${sala.length} de ${cont.total} · ${sala.join(' ')}`);
 }
