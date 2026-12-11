@@ -158,3 +158,11 @@ O Tales aprovou ("pode fazer todas") o fim do reinado que conta como o soberano 
 |---|---|---|
 | P32 | Os acontecimentos usam a memória da corte: quem do elenco assiste (por toque no assunto × estima), a frase pelo humor, "Lembra:" e a estima que muda com a resposta | Pedido do Tales ("pode ja fazer os eventos usarem a memoria da corte"). Limites (estima 4, toque 2, pausa 45 dias, ±3 de estima), as 96 frases e o que cada um acompanha são PROPOSTA. Ver `docs/systems/acontecimentos.md`. |
 | P33 | Forasteiros na corte e gente nova nos cargos ainda não assistem aos acontecimentos, só os 12 do elenco | PROPOSTA de próximo passo |
+| P34 | "Também na sala" com 12 frases por humor para cada um dos 12 (eram 4; 192 novas em `src/data/apartes-mais.ts`) | PROPOSTA (11/12/2026, pedido do Tales de nunca repetir) |
+
+## Prosas da corte (11/12/2026, pedido CONFIRMADO; detalhes PROPOSTA)
+| # | Decisão | Estado |
+|---|---|---|
+| P35 | 110 prosas com gatilho no estado do mundo; 20% das do dia a dia ficam de fora por partida; ordem e variantes `{a\|b}` sorteadas pela semente; prosa vista não volta | Pedido do Tales ("papo de MUITA coisa... de um save pro outro ter alguma parte randômica"). Textos, gatilhos e limites são PROPOSTA. Ver `docs/systems/personagens.md` §15.1. |
+| P36 | Assuntos do momento (fome, rival, filho) não voltam mais a cada 42 dias: uma vez por partida, como os casos (ADR-0020) | PROPOSTA (consequência da regra CONFIRMADA de caso visto não voltar) |
+| P37 | Ulric, Isaura, Teseu e Bento sem conversa a sós (não ficam na corte) | PENDENTE de design |

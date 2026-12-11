@@ -23,6 +23,12 @@ import { rivalOf, stageOf } from './karsk';
 import { PROVS } from '../types';
 import type { ProvId } from '../types';
 import { PROV_DATA } from '../../data/eldoria';
+import { PROSAS } from '../../data/prosas';
+import type { Gatilho, Prosa } from '../../data/prosas';
+import { dateOf } from '../core';
+import { crisesAbertas } from './crises';
+import { tramaAberta } from './tramas';
+import { CARGOS, CARGO_DATA } from '../../data/cargos';
 
 // ---------- calibração (todas PROPOSTA) ----------
 const FRIO = -6; // estima abaixo da qual a pessoa chega magoada (cena fria)
@@ -30,8 +36,10 @@ const CAP_MIN = [0, 6, 10]; // estima para abrir cada capítulo da historinha
 const CHECK_STEP = 6; // cada tantos pontos de estima valem +1 no teste da conversa, até ±2
 export const PARDAL_LE = 1; // o Pardal que aprendeu a ler: +1 nos testes de Teia das investigações
 export const AFETO_PESO = 2; // com pretendentes, cada ponto da resposta vale 2 de afeto (o afeto vai de 0 a 100)
-const ASSUNTO_PAUSA = 42; // dias até a mesma pessoa voltar ao mesmo assunto do momento (6 semanas)
+// assunto do momento visto não volta na partida (ADR-0020); antes voltava a cada 6 semanas
 const ASSUNTO_FOME = 0.1; // fome que os relatórios do castelo mostram numa província para virar assunto
+const PROSA_FORA = 0.2; // fração das prosas do dia a dia ('sempre') de cada pessoa que a partida deixa de fora, por sorteio
+const MARCA_FORTE = 3; // lembrança com esse peso (ou -3) vira assunto: "grato" ou "magoado"
 const RUA_PESO = 0.5; // gente da rua: metade do peso vira o que o lugar fala da coroa
 
 /** Uma conversa aberta: quem, qual cena, e (depois de responder) o que aconteceu. */
@@ -65,6 +73,8 @@ export function cenaPorId(id: string): { cena: Cena; pessoa: string; cap?: numbe
     const s = g.cenas.find((x) => x.id === id);
     if (s) return { cena: s, pessoa: l };
   }
+  const pr = PROSA_POR_ID.get(id);
+  if (pr) return { cena: pr, pessoa: pr.quem };
   for (const [p, A] of Object.entries(ASSUNTOS)) {
     const k = (Object.keys(A!) as Assunto[]).find((x) => A![x].id === id);
     if (k) return { cena: A![k], pessoa: p, assunto: k };
@@ -93,8 +103,87 @@ export function proximaCena(w: World, id: PersonId): { cena: Cena; cap?: number 
   if (m.cap < 3 && disposition(w, id) >= CAP_MIN[m.cap]) return { cena: C.caps[m.cap], cap: m.cap + 1 };
   const k = assuntoDe(w, id);
   if (k) return { cena: ASSUNTOS[id]![k] };
+  const agora = prosasAgora(w, id);
+  const viva = agora.find((p) => p.gatilho !== 'sempre');
+  if (viva) return { cena: viva };
   const solta = C.soltas.find((s) => !m.soltas.includes(s.id) && cabe(w, s));
-  return solta ? { cena: solta } : null;
+  if (solta) return { cena: solta };
+  return agora[0] ? { cena: agora[0] } : null;
+}
+
+// ---------- prosas: muitos assuntos, sorteados por partida e ligados ao mundo (PROPOSTA, 11/12/2026) ----------
+const PROSA_POR_ID = new Map<string, Prosa>(PROSAS.map((p) => [p.id, p]));
+/** Número em [0,1) que só depende da semente e do texto: a mesma partida sorteia sempre igual, outra partida sorteia diferente. Não gasta o RNG do mundo. */
+export function sorteioFixo(seed: number, s: string): number {
+  let h = (0x811c9dc5 ^ seed) >>> 0;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12; h = Math.imul(h, 0x297a2d39) >>> 0; h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+/** As prosas desta pessoa nesta partida, na ordem desta partida (parte das do dia a dia fica de fora). */
+export function prosasDaPartida(w: World, id: PersonId): Prosa[] {
+  const sorte = (p: Prosa, k: string) => sorteioFixo(w.seed, k + p.id);
+  const todas = PROSAS.filter((p) => p.quem === id);
+  const dia = todas.filter((p) => p.gatilho === 'sempre').sort((a, b) => sorte(a, 'fora:') - sorte(b, 'fora:'));
+  const fora = new Set(dia.slice(0, Math.round(dia.length * PROSA_FORA)));
+  return todas.filter((p) => !fora.has(p)).sort((a, b) => sorte(a, 'ordem:') - sorte(b, 'ordem:'));
+}
+/** A lembrança mais forte que a pessoa guarda do soberano (sem contar as próprias conversas). */
+export function marcaForte(w: World, id: PersonId) {
+  return w.people[id].memory.filter((m) => m.id !== 'a-sos' && m.id !== 'papo' && !m.id.startsWith('soube:') && m.label.length <= 90)
+    .sort((x, y) => Math.abs(y.weight) - Math.abs(x.weight))[0];
+}
+const estacao = (w: World) => { const m = dateOf(w.day).month; return m === 12 || m <= 2 ? 'inverno' : m <= 5 ? 'primavera' : m <= 8 ? 'verao' : 'outono'; };
+const forasteiroNaCorte = (w: World) => (w.forasteiros ?? []).find((f) => f.estado === 'corte');
+const cargoDaPessoa = (w: World, id: PersonId) => CARGOS.find((c) => w.cargos?.ocup[c] === id);
+const voltouDeViagem = (w: World) => !!w.viagem && w.day >= w.viagem.ate && w.day - w.viagem.ate <= 40;
+/** O mundo está assim agora, para essa pessoa? */
+export function gatilhoVale(w: World, id: PersonId, g: Gatilho): boolean {
+  const gasto = Math.max(1, w.treasury.lastExpense);
+  switch (g) {
+    case 'sempre': return true;
+    case 'inverno': case 'primavera': case 'verao': case 'outono': return estacao(w) === g;
+    case 'fome': return !!provComFome(w);
+    case 'fartura': return !provComFome(w) && w.granary >= 8000;
+    case 'rival': return stageOf(w) >= 1 && stageOf(w) < 4;
+    case 'guerra': return stageOf(w) >= 4;
+    case 'cofre-baixo': return w.day > 30 && w.treasury.coin < gasto * 2;
+    case 'cofre-cheio': return w.day > 30 && w.treasury.coin > gasto * 8;
+    case 'trama': { const t = tramaAberta(w); return !!t && !t.revelada && t.lider !== id; }
+    case 'crise': return crisesAbertas(w).length > 0;
+    case 'solteiro': return !w.familia?.conjuge && !menor(w);
+    case 'casado': return !!w.familia?.conjuge;
+    case 'filho': return !!w.familia?.filhos?.length;
+    case 'cargo': return !!cargoDaPessoa(w, id);
+    case 'grato': { const m = marcaForte(w, id); return !!m && m.weight >= MARCA_FORTE; }
+    case 'magoado': { const m = marcaForte(w, id); return !!m && m.weight <= -MARCA_FORTE; }
+    case 'forasteiro': return !!forasteiroNaCorte(w);
+    case 'viagem': return voltouDeViagem(w);
+    case 'comeco': return w.day < 120;
+    case 'veterano': return w.day >= 360;
+  }
+}
+/** As prosas que cabem agora e que a pessoa ainda não teve com o soberano (prosa vista não volta). */
+export function prosasAgora(w: World, id: PersonId): Prosa[] {
+  const vistas = w.people[id].papo?.soltas ?? [];
+  return prosasDaPartida(w, id).filter((p) => !vistas.includes(p.id) && gatilhoVale(w, id, p.gatilho));
+}
+/** Troca as marcas que dependem de quem fala: {lembra}, {cargo}, {forasteiro}, {viagem}. */
+function marcasDaPessoa(w: World, id: PersonId, s: string) {
+  if (!/\{(lembra|cargo|forasteiro|viagem)\}/.test(s)) return s;
+  const m = marcaForte(w, id), c = cargoDaPessoa(w, id), f = forasteiroNaCorte(w);
+  return s.replace(/\{lembra\}/g, m ? `“${m.label.replace(/"([^"]*)"/g, '‘$1’')}”` : '“aquilo”')
+    .replace(/\{cargo\}/g, c ? (PEOPLE_DATA[id].female ? CARGO_DATA[c].f : CARGO_DATA[c].m).toLowerCase() : 'cargo')
+    .replace(/\{forasteiro\}/g, f ? f.nome : 'o estrangeiro')
+    .replace(/\{viagem\}/g, w.viagem ? PROV_DATA[w.viagem.prov].name : 'o interior');
+}
+/** Escolhe, uma vez por partida, entre as variantes escritas como {isto|aquilo|outro}. */
+function variantes(w: World, s: string) {
+  let n = 0;
+  return s.replace(/\{([^{}|]*\|[^{}]*)\}/g, (_m, corpo: string) => {
+    const ops = corpo.split('|');
+    return ops[Math.floor(sorteioFixo(w.seed, `${n++}:${s}`) * ops.length)];
+  });
 }
 /** A província com mais fome segundo os relatórios do castelo (o que a corte sabe, não a verdade). */
 export function provComFome(w: World): ProvId | null {
@@ -113,7 +202,7 @@ export function assuntosAgora(w: World): Assunto[] {
 function assuntoDe(w: World, id: PersonId): Assunto | null {
   const A = ASSUNTOS[id], visto = w.people[id].papo?.assuntos ?? {};
   if (!A) return null;
-  return assuntosAgora(w).find((k) => visto[k] === undefined || w.day - visto[k]! >= ASSUNTO_PAUSA) ?? null;
+  return assuntosAgora(w).find((k) => visto[k] === undefined) ?? null;
 }
 /** Dica para a lista da agenda: o que espera por você nessa conversa. */
 export function dicaConversa(w: World, id: PersonId): string | null {
@@ -136,6 +225,7 @@ export function nomeErrado(nome: string) {
 }
 /** Troca as marcas do texto ({nome}, {errado}, {menino}) e ajusta "o senhor" para uma rainha. */
 export function textoDe(w: World, s: string) {
+  s = variantes(w, s);
   const r = w.sovereign.title === 'rainha';
   const c = w.familia?.conjuge ? PRETENDENTES[w.familia.conjuge.id].name.split(' ')[0] : 'quem você ama';
   const f = w.familia?.filhos?.[0], fome = /\{prov\}/.test(s) ? provComFome(w) : null;
@@ -152,7 +242,8 @@ export function textoDe(w: World, s: string) {
 }
 /** A fala de abertura (com a variante de quem já sabe do segredo). */
 export function abertura(w: World, c: Cena) {
-  return textoDe(w, c.seSabe && knows(w, SECRET_OTAVIANO) ? c.seSabe : c.abre);
+  const s = c.seSabe && knows(w, SECRET_OTAVIANO) ? c.seSabe : c.abre, p = PROSA_POR_ID.get(c.id);
+  return textoDe(w, p ? marcasDaPessoa(w, p.quem, s) : s);
 }
 export const maniaDe = (w: World, id: PersonId) => textoDe(w, VOZES[id].mania);
 export const bordaoDe = (w: World, id: PersonId) => textoDe(w, VOZES[id].bordao);
@@ -193,7 +284,7 @@ export function responder(w: World, papo: Papo, idx: number): { text: string; ch
     if (!ok) { peso = r.teste.pesoFalha; reage = r.teste.falha; }
     check = { id: `papo:${papo.cena}:${w.day}`, day: w.day, skill: r.teste.skill, chance, success: ok, title: textoDe(w, r.texto), text: textoDe(w, reage) };
   }
-  papo.resp = idx; papo.ok = ok; papo.peso = peso; papo.reage = textoDe(w, reage);
+  papo.resp = idx; papo.ok = ok; papo.peso = peso; papo.reage = textoDe(w, PROSA_POR_ID.has(papo.cena) ? marcasDaPessoa(w, papo.id as PersonId, reage) : reage);
   if (papo.de === 'pret') return { text: papo.reage + respostaPret(w, papo, peso), ...(check ? { check } : {}) };
   if (papo.de === 'rua') return { text: papo.reage + respostaRua(w, papo, peso), ...(check ? { check } : {}) };
   const label = LABEL[r.tom][peso >= 0 ? 0 : 1];
