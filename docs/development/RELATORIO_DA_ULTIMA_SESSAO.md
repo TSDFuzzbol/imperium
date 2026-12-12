@@ -1,5 +1,29 @@
 # Relatório da última sessão
 
+**12/12/2026 (noite) · Thread "Deixar o jogo dinâmico e gostoso de jogar"** · branch `claude/project-thread-jhsjyw`
+
+## Pedido do Tales
+Fazer do castelo o coração do jogo, escolhendo como diretor. Ele viu três prévias (planta de cima, corredor, maquete) e escolheu "a junção das 3, a base é a 3, mas os elementos das 1 e 2". Sobre o tempo: andar é livre, agir numa sala gasta uma das 3 tardes, e às vezes aparece uma tarde a mais.
+
+## O que entrou (direção CONFIRMADA; números e textos PROPOSTA) · ADR-0024
+- Aba **Castelo**, a primeira: as 6 salas e a cozinha montadas como maquete, de arrastar e aproximar. Cada sala tem uma placa com o nome e os rostos de quem está lá; a sala do trono mostra quantos esperam.
+- Tocar numa sala abre embaixo: quem está, **Ouvir da porta** (de graça; a pessoa fala de você sem saber que você ouve, no tom da estima dela), **Entrar** (leva à aba da sala), **Receber quem espera** (trono), **Conversar com** cada um (1 tarde) e o que a sala oferece (biblioteca: estudar; cozinha: mandar o Pardal descobrir algo).
+- A corte circula: cada dia a pessoa passa a tarde numa das salas de costume (`src/engine/systems/castelo.ts`, sem sorteio do mundo).
+- Mais ou menos uma semana em cinco sobra **uma tarde a mais**, com o motivo escrito ("A chuva cancelou a missa...").
+- Conserto: sair do palco da audiência durante o selo dava erro (achado pelo teste do macaco).
+
+## Testado
+`npm run typecheck`, `npm test` (361; `tests/castelo.test.ts` novo), `npm run build`, `node tools/audit.cjs` sem alertas (o mapa que rola fica fora da checagem de transbordo), `node tools/playtest.cjs` sementes 3, 7 e 11 sem erros, robô que respondeu 100 audiências.
+
+## O que ainda não está bom
+- Lavanderia, estábulo, capela e masmorra não existem (faltam arte e decisão). A passagem do faxineiro e as cartas de Teodoro escondidas também esperam a escolha do Tales.
+- As pessoas ficam paradas na placa; elas ainda não andam pela maquete.
+- Com 7 abas, os nomes embaixo ficam apertados no celular.
+
+---
+
+# Sessão anterior (mesmo dia)
+
 **12/12/2026 · Thread "Deixar o jogo dinâmico e gostoso de jogar"** · branch `claude/project-thread-jhsjyw`
 
 ## Pedido do Tales

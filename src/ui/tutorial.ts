@@ -2,7 +2,7 @@
 const CATS: { id: string; title: string; body: string }[] = [
   { id: 'inicio', title: 'Primeiros passos', body: `
     <p>Você é o novo soberano de Eldoria. Não há missão nem fim marcado: o reino vive sozinho, e você decide onde mexer.</p>
-    <ol><li>Abra o <b>Salão</b> e responda quem pede audiência.</li>
+    <ol><li>O <b>Castelo</b> é a sua casa: arraste para andar, toque numa sala para ver quem está lá e ouvir da porta. Andar é livre; fazer algo numa sala gasta uma tarde.</li><li>Abra o <b>Salão</b> e receba quem pede audiência, um por vez.</li>
     <li>Embaixo do Salão, use <b>suas tardes</b>: visitar, conversar, investigar, estudar.</li>
     <li>Toque <b>▶</b> no alto para o tempo correr. O jogo pausa sozinho quando algo exige você.</li>
     <li>No <b>Reino</b>, olhe o mapa e toque numa província para ver como ela está.</li>
