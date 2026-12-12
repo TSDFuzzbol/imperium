@@ -52,6 +52,11 @@ import { despedidaHtml, livroDosReinados, PAGINAS } from './despedida';
 import { reacaoHtml, ROSTO_DO_TOM, rostosAntesDepois } from './reacao';
 import type { Reacao } from '../engine/systems/reacao';
 import { icone } from './icones';
+import { acordar, ligarSom, somLigado, tocar, vibrar } from './som';
+import { falaDoToque, TOQUES } from './toques';
+import type { Sala } from './salas';
+import { brasaoId } from './salas';
+import { escudo } from './escudos';
 import { ATTR_NAMES, dispatchChecks, SKILL_DATA, SKILL_MAX, skillOf } from '../engine/skills';
 import { SKILLS } from '../engine/types';
 import type { Face } from './portrait';
@@ -84,6 +89,7 @@ const S = {
   cargo: null as CargoId | null, // a folha de um cargo aberta (quem ocupa, quem pode ocupar)
   escolhido: null as string | null, // candidato tocado, esperando confirmar
   suspeito: null as string | null, // suspeito aberto no cartão da trama
+  aud: null as string | null, // audiência aberta cara a cara, no palco da sala do trono
 };
 
 // ---------------- salvamento ----------------
@@ -140,10 +146,15 @@ function tick() {
   if (!w) return;
   w.pauseRequest = null;
   const antes = new Set(pendencias(w).map((p) => p.chave)); // o que já esperava o soberano antes deste dia
+  const semana0 = w.week.index;
   const cycled = stepDay(w);
   if (cycled && cartaAberta(w)) w.pauseRequest = w.pauseRequest ?? 'Carta do escrivão'; // a carta do mês sempre para o tempo
   // tudo que chegou pedindo resposta para o tempo (Tales, 11/12/2026: "pra não perder nada")
   const novas = novasPendencias(antes, pendencias(w));
+  // o palácio soa: tambor quando chega uma crise, sino quando a semana abre as portas da sala do trono
+  if (novas.some((n) => n.chave.startsWith('crise:'))) tocar('tambor');
+  else if (w.week.index !== semana0 && weekDispatches(w).length) tocar('sino');
+  else if (cycled) tocar('pagina');
   if ((w.pauseRequest || novas.length) && (S.autoPause || cartaAberta(w) || !!cenaAberta(w) || !!despAberta(w))) {
     // a carta, as cenas e a despedida abrem por cima e já dizem o que são: o aviso de pausa só cobriria o texto
     if (!cartaAberta(w) && !cenaAberta(w) && !despAberta(w)) { S.toast = `Pausado: ${avisoDePausa(novas, w.pauseRequest)}`; closeReacao(); } // a reação antiga sai: o aviso novo fica no mesmo lugar
@@ -167,20 +178,41 @@ function thread(id: string | undefined, label = 'por quê?') {
 const RUNG_CLASS = ['r0', 'r1', 'r2', 'r3', 'r4', 'r5'];
 
 // ---------------- cabeçalho ----------------
+// O número das coroas rola até o valor novo quando o soberano paga ou recebe (PROPOSTA, 12/12/2026).
+let moedaVista: number | null = null;
+let rolo: { de: number; para: number; t0: number } | null = null;
+let diaVisto = -1;
+function girarMoedas() {
+  if (!rolo) return;
+  const k = Math.min(1, (performance.now() - rolo.t0) / 750);
+  const v = rolo.de + (rolo.para - rolo.de) * (1 - Math.pow(1 - k, 3));
+  const el = document.querySelector('#hdr .moeda-n');
+  if (el) el.textContent = n0(Math.round(v));
+  if (k < 1) requestAnimationFrame(girarMoedas);
+  else { rolo = null; document.querySelector('#hdr .cai, #hdr .sobe')?.classList.remove('cai', 'sobe'); }
+}
 function renderHeader() {
   const w = S.w;
   const h = $('hdr');
   if (!w) { h.innerHTML = ''; return; }
+  const coin = w.treasury.coin;
+  if (moedaVista !== null && Math.abs(coin - moedaVista) >= 1) {
+    if (S.speed === 0 && !rolo) { rolo = { de: moedaVista, para: coin, t0: performance.now() }; tocar('moedas'); requestAnimationFrame(girarMoedas); }
+    else if (rolo) rolo.para = coin;
+  }
+  moedaVista = coin;
+  const virou = diaVisto >= 0 && diaVisto !== w.day;
+  diaVisto = w.day;
   const d = dateOf(w.day);
   const reign = w.day - (w.legado?.inicio ?? 0) + 1; // o dia do reinado atual, não da partida
   h.innerHTML = `
     <button class="hdr-who" data-a="view" data-v="quarto">${pixelPortrait(sovFace(w), 1.5, 'cabeca', esc(title(w)))}<span><b>${esc(title(w))}</b><small>dia ${reign} do reinado</small></span></button>
-    <div class="hdr-date"><span class="dd">${d.dom}</span><span class="mm">${fmtMonth(w.day).replace(/ de (\d+)$/, '<small>$1</small>')}</span><button class="help-b" data-a="help" aria-label="Como jogar">?</button></div>
+    <div class="hdr-date"><span class="dd${virou ? ' vira' : ''}">${d.dom}</span><span class="mm">${fmtMonth(w.day).replace(/ de (\d+)$/, '<small>$1</small>')}</span><button class="help-b" data-a="help" aria-label="Como jogar">?</button></div>
     <div class="speed" role="group" aria-label="Velocidade">
       ${['❚❚', '▶', '▶▶', '▶▶▶'].map((t, i) => `<button class="${S.speed === i ? 'on' : ''}" data-a="speed" data-v="${i}" aria-label="${['Pausar', 'Normal', 'Rápido', 'Muito rápido'][i]}">${t}</button>`).join('')}
     </div>
     <div class="hdr-res">
-      <button data-a="fios" data-v="${w.factIndex.tesouro}"><i class="ico coin"></i>${n0(w.treasury.coin)}<small>coroas</small></button>
+      <button data-a="fios" data-v="${w.factIndex.tesouro}"${rolo ? ` class="${rolo.para < rolo.de ? 'cai' : 'sobe'}"` : ''}><i class="ico coin"></i><span class="moeda-n">${n0(rolo ? rolo.de : w.treasury.coin)}</span><small>coroas</small></button>
       <button data-a="fios" data-v="${w.factIndex.divida}"><i class="ico debt"></i>${n0(w.treasury.debt)}<small>dívida</small></button>
       <span><i class="ico grain"></i>${n0(w.granary)}<small>celeiro</small></span>
     </div>`;
@@ -285,7 +317,7 @@ function renderRecap(w: World) {
     <div class="acts fora-ok"><button data-a="closerecap">Voltar ao trono</button></div>`;
 }
 
-function dispatchCard(w: World, d: Dispatch) {
+function dispatchCard(w: World, d: Dispatch, palco = false) {
   const mood = d.group ? w.groups[d.group]?.acceptance ?? 0 : -10;
   const who = speaker(w, d, mood);
   const busy = canReceive(w, d); // a semana já não tem lugar para receber esta pessoa
@@ -313,8 +345,8 @@ function dispatchCard(w: World, d: Dispatch) {
   const mvCls = mv ? (mv.tipo === 'passado' ? 'passado' : mv.bom ? 'boa' : 'ma') : '';
   const mvTit = !mv ? '' : mv.tipo === 'passado' ? 'Do seu passado' : mv.tipo === 'inicio' ? 'Vem do começo do reinado' : 'Por que isto aconteceu';
   const motivo = mv && !d.eco ? `<p class="porque ${mvCls}"><span class="eyebrow">${mvTit}</span>${esc(porqueDoMotivo(mv))}${mv.fact && w.facts[mv.fact] ? ` <button class="why" data-a="fios" data-v="${esc(mv.fact)}">ver os fios</button>` : ''}</p>` : '';
-  return `<article class="disp ${d.urgent ? 'urgent' : ''}${d.eco ? ` eco ${d.eco.bom ? 'boa' : 'ma'}` : mv ? ` eco ${mvCls}` : ''}">
-    <div class="disp-face">${d.topic?.startsWith('trama:carta') ? `<span class="disp-carta">${icone('carta', 48)}</span>` : pixelPortrait(who.face, 2, 'cabeca', 'Retrato')}</div>
+  return `<article class="disp ${palco ? 'pl-disp digitando ' : ''}${d.urgent ? 'urgent' : ''}${d.eco ? ` eco ${d.eco.bom ? 'boa' : 'ma'}` : mv ? ` eco ${mvCls}` : ''}">
+    <div class="disp-face">${d.topic?.startsWith('trama:carta') ? `<span class="disp-carta">${icone('carta', 48)}</span>` : pixelPortrait(who.face, palco ? 4 : 2, 'cabeca', 'Retrato')}</div>
     <div class="disp-body">
       <header>${who.head}<h3>${esc(d.title)}</h3></header>
       ${eco || motivo || who.memo}
@@ -486,9 +518,24 @@ function rivalLine(w: World) {
   return `<p class="ambicao rival${st >= 2 ? ' perigo' : ''}"><b>${esc(rv.name)}:</b> ${esc(AMEACA[st].toLowerCase())} · degrau ${st + 1} de 5<br><small>${esc(what)} Cerca de ${n0(Math.round(w.karsk.estimate / 100) * 100)} homens do outro lado ${esc(deLinha(rv))}.</small></p>`;
 }
 
+/** A ordem da fila: urgentes na frente, depois quem tem menos tempo. */
+function filaOrdenada(w: World) {
+  return visibleDispatches(w).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
+}
+/** Uma pessoa na fila do tapete: rosto, nome e o assunto. Tocar chama para a frente do trono. */
+function filaItem(w: World, d: Dispatch, i: number) {
+  const mood = d.group ? w.groups[d.group]?.acceptance ?? 0 : -10;
+  const who = speaker(w, d, mood);
+  const nome = d.person && PEOPLE_DATA[d.person] ? PEOPLE_DATA[d.person].name : d.who;
+  const rosto = d.topic?.startsWith('trama:carta') ? `<span class="disp-carta fl-carta">${icone('carta', 28)}</span>` : pixelPortrait(who.face, 1.5, 'cabeca', `Retrato de ${nome}`);
+  return `<li><button class="fila-p${d.urgent ? ' urgent' : ''}" data-a="aud" data-v="${esc(d.id)}" style="--i:${i}">
+    <span class="fl-face">${rosto}</span>
+    <span class="fl-txt"><small>${d.letter ? 'Por carta · ' : ''}${esc(nome)}</small><b>${esc(d.title)}</b></span>
+    <span class="fl-ir" aria-hidden="true">›</span></button></li>`;
+}
 function renderSalao(w: World) {
   const later = w.dispatches.filter((d) => !d.answered && (d.hiddenUntil ?? 0) > w.day);
-  const open = visibleDispatches(w).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
+  const open = filaOrdenada(w);
   return `${cena('trono', w, `Sala do trono · ${esc(title(w))}`)}
     ${crisesBlock(w)}
     ${tramaBlock(w)}
@@ -496,7 +543,8 @@ function renderSalao(w: World) {
       ${weekLine(w)}
       ${ambicaoLine(w)}
       ${rivalLine(w)}
-      ${open.length ? open.map((d) => dispatchCard(w, d)).join('') : '<p class="empty">Ninguém espera por você agora. Deixe o tempo correr.</p>'}
+      ${open.length ? `<button class="pri chamar" data-a="audnext">${open.length === 1 ? 'Mandar entrar' : 'Chamar o primeiro da fila'}</button>
+      <ol class="fila">${open.map((d, i) => filaItem(w, d, i)).join('')}</ol>` : '<p class="empty">Ninguém espera por você agora. Deixe o tempo correr.</p>'}
       ${later.length ? `<p class="later">${later.length === 1 ? `Uma audiência adiada volta em ${fmtDate(later[0].hiddenUntil!, false)}` : `${later.length} audiências adiadas. A primeira volta em ${fmtDate(Math.min(...later.map((d) => d.hiddenUntil!)), false)}`}.</p>` : ''}
     </section>
     ${agendaBlock(w)}
@@ -884,6 +932,7 @@ function renderQuarto(w: World) {
     </section>
     <section class="card"><h2>O jogo</h2>
       <label class="tog"><input type="checkbox" id="autopause" data-in="autopause" ${S.autoPause ? 'checked' : ''}> Pausar quando algo exigir o soberano</label>
+      <label class="tog"><input type="checkbox" id="som" data-in="som" ${somLigado() ? 'checked' : ''}> Sons do palácio</label>
       <p class="note">Semente desta partida: <b>${w.seed}</b>. Mesma semente e mesmas ordens contam a mesma história.</p>
       <div class="acts"><button data-a="help">Como jogar</button><button data-a="save">Salvar agora</button><button data-a="export">Copiar salvamento</button><button data-a="import">Colar salvamento</button><button data-a="newgame">Nova partida</button><button data-a="wipeask" class="danger">Apagar salvamento</button></div>
       ${S.apagando ? `<div class="apagar" role="alertdialog" aria-label="Apagar salvamento"><p><b>Apagar esta partida de vez?</b> ${esc(title(w))} e tudo o que aconteceu no reinado somem deste aparelho. Não tem como desfazer. Se quiser guardar, use antes "Copiar salvamento".</p>
@@ -1070,6 +1119,7 @@ function showCheck(r: CheckResult) {
     <button class="pri" data-a="closecheck" hidden>Continuar</button></div>`;
   const card = el.querySelector('.ck-card')!;
   const reveal = () => {
+    tocar(r.success ? 'conseguiu' : 'falhou');
     card.classList.add(r.success ? 'ok' : 'fail');
     card.querySelectorAll('[hidden]').forEach((x) => ((x as HTMLElement).hidden = false));
   };
@@ -1103,6 +1153,114 @@ function closeReacao() {
   window.setTimeout(() => { if (el.className === 'sai') { el.innerHTML = ''; el.className = ''; } }, 200);
 }
 
+// ---------------- audiência cara a cara (PROPOSTA, 12/12/2026) ----------------
+// Pedido do Tales: o jogo tem que ser gostoso de jogar, e não só apertar botões. A audiência deixa de ser um cartão
+// numa lista: a pessoa atravessa o tapete, fala (a fala aparece aos poucos; um toque mostra tudo), o soberano decide,
+// o selo bate na cera, a pessoa reage ali mesmo e sai. Depois, chama o próximo da fila.
+// Camada própria (#palco), fora do redesenho de cada dia, para as animações não recomeçarem.
+const reduzMov = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+let digitar: number | undefined;
+function palcoEl() {
+  let el = document.getElementById('palco');
+  if (!el) { el = document.createElement('div'); el.id = 'palco'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Audiência'); $('app').appendChild(el); }
+  return el;
+}
+function abrirPalco(id: string) {
+  const w = S.w;
+  const d = w && visibleDispatches(w).find((x) => x.id === id);
+  if (!w || !d) return;
+  if (S.speed) setSpeed(0);
+  closeReacao();
+  S.aud = id;
+  const el = palcoEl();
+  const resto = filaOrdenada(w).length - 1;
+  el.innerHTML = `<div class="pl-fundo" aria-hidden="true">${cena('trono', w, '', false)}</div>
+    <div class="pl-rola">
+      <p class="pl-topo"><span>Sala do trono</span><span>${resto > 0 ? `${resto === 1 ? 'mais uma pessoa' : `mais ${resto}`} na fila` : 'a última da fila'}</span></p>
+      ${dispatchCard(w, d, true)}
+    </div>
+    <button class="pl-x" data-a="audsair" aria-label="Voltar ao salão">✕</button>`;
+  el.className = 'on';
+  el.querySelector('.pl-rola')!.scrollTop = 0;
+  tocar('passos');
+  const card = el.querySelector('.pl-disp') as HTMLElement;
+  const q = card.querySelector('.quote') as HTMLElement | null;
+  clearInterval(digitar);
+  if (!q || reduzMov()) { revelar(card); return; }
+  const cheio = q.innerHTML, txt = q.textContent ?? '';
+  q.textContent = '';
+  q.classList.add('pl-digita');
+  // a fala aparece aos poucos, sem demorar mais que uns 2 segundos mesmo quando é longa
+  const passo = Math.max(1, Math.ceil(txt.length / 90));
+  let i = 0;
+  window.setTimeout(() => {
+    if (S.aud !== id) return;
+    digitar = window.setInterval(() => {
+      i += passo;
+      if (i >= txt.length) { clearInterval(digitar); q.innerHTML = cheio; q.classList.remove('pl-digita'); revelar(card); return; }
+      q.textContent = txt.slice(0, i);
+    }, 22);
+    (card as HTMLElement & { _fim?: () => void })._fim = () => { clearInterval(digitar); q.innerHTML = cheio; q.classList.remove('pl-digita'); revelar(card); };
+  }, 520);
+}
+/** O resto do cartão (o que você percebe, o conselho, as opções) entra depois que a pessoa termina de falar. */
+function revelar(card: HTMLElement) {
+  if (!card.classList.contains('digitando')) return;
+  card.classList.remove('digitando');
+  card.classList.add('revela');
+}
+/** O selo bate: a decisão está tomada. Depois a pessoa reage e sai. */
+function selar(depois: () => void) {
+  const el = document.getElementById('palco');
+  if (!el || !S.w) { depois(); return; }
+  const selo = document.createElement('div');
+  selo.className = 'pl-selo';
+  selo.innerHTML = `<span class="pl-cera"><img alt="" src="${escudo(brasaoId(S.w), 'm')}"></span>`;
+  el.appendChild(selo);
+  el.classList.add('selando');
+  window.setTimeout(() => { tocar('selo'); vibrar(18); el.classList.add('bateu'); }, reduzMov() ? 0 : 170);
+  window.setTimeout(() => { el.classList.remove('selando', 'bateu'); selo.remove(); depois(); }, reduzMov() ? 120 : 720);
+}
+/** Depois da resposta: a reação no palco e a porta para o próximo. */
+function palcoDepois(r: Reacao | null | undefined, aviso = '') {
+  const el = document.getElementById('palco');
+  const w = S.w;
+  if (!el || !w) return;
+  const prox = filaOrdenada(w);
+  el.querySelector('.pl-rola')!.innerHTML = `<p class="pl-topo"><span>Sala do trono</span><span>${prox.length ? `${prox.length} na fila` : 'fila vazia'}</span></p>
+    ${r ? `<div class="pl-reage">${reacaoHtml(r)}</div>` : `<p class="pl-aviso">${esc(aviso)}</p>`}
+    <div class="pl-acts">${prox.length ? `<button class="pri" data-a="audnext">Chamar o próximo</button>` : '<p class="pl-vazio">Ninguém mais espera no tapete.</p>'}
+      <button data-a="audsair">Voltar ao salão</button></div>`;
+  el.querySelector('.pl-rola')!.scrollTop = 0;
+  el.classList.add('depois');
+  requestAnimationFrame(() => requestAnimationFrame(() => el.querySelector('.rc-estima')?.classList.add('foi')));
+  window.setTimeout(() => tocar('saida'), 700);
+}
+function fecharPalco() {
+  clearInterval(digitar);
+  S.aud = null;
+  const el = document.getElementById('palco');
+  if (el) { el.innerHTML = ''; el.className = ''; }
+}
+/** Balãozinho de ambiente quando o soberano toca um canto do cômodo. */
+const vezDoToque: Record<string, number> = {};
+function balao(alvo: HTMLElement, texto: string) {
+  const box = alvo.closest('.cena-box');
+  if (!box || !texto) return;
+  box.querySelector('.balao')?.remove();
+  const b = document.createElement('p');
+  b.className = 'balao';
+  b.setAttribute('role', 'status');
+  b.textContent = texto;
+  const r = alvo.getBoundingClientRect(), br = box.getBoundingClientRect();
+  const cx = ((r.left + r.width / 2 - br.left) / br.width) * 100;
+  b.style.left = `${Math.min(58, Math.max(42, cx))}%`; // perto de onde tocou, sem sair da cena
+  b.style.top = `${Math.max(4, ((r.top - br.top) / br.height) * 100 - 4)}%`;
+  box.appendChild(b);
+  window.setTimeout(() => b.classList.add('sai'), 3600);
+  window.setTimeout(() => b.remove(), 4000);
+}
+
 // ---------------- tutorial ----------------
 // Fica numa camada própria, fora do redesenho de cada dia, para as categorias não fecharem sozinhas.
 function openHelp(cats: string[] = []) {
@@ -1127,6 +1285,8 @@ function startGame(s: Sovereign, seed = (Date.now() % 1000000)) {
 }
 
 function onClick(e: Event) {
+  const fala = (e.target as HTMLElement).closest('.pl-disp.digitando') as (HTMLElement & { _fim?: () => void }) | null;
+  if (fala) { fala._fim?.(); if (!fala._fim) revelar(fala); return; } // um toque enquanto a pessoa fala mostra a fala inteira
   const el = (e.target as HTMLElement).closest('[data-a]') as HTMLElement | null;
   if (!el) return;
   const a = el.dataset.a!, v = el.dataset.v ?? '';
@@ -1137,8 +1297,29 @@ function onClick(e: Event) {
     if (r === 'start') { startGame(S.creating.s); openHelp(['inicio']); return; }
     if (r) { render(); if (a === 'cxnext' || a === 'cxok' || a === 'cxback') $('main').scrollTop = 0; return; }
   }
+  if (S.aud && ['view', 'tocargos', 'prov', 'draft', 'help', 'newgame'].includes(a)) fecharPalco(); // saiu do salão: a audiência fica para depois
   switch (a) {
-    case 'view': S.view = v as View; S.fios = []; if (v !== 'reino') S.prov = null; $('main').scrollTop = 0; break;
+    case 'aud': if (w) abrirPalco(v); return;
+    case 'audnext': { if (!w) return; const f = filaOrdenada(w); if (f.length) abrirPalco(f[0].id); else fecharPalco(); return; }
+    case 'audsair': fecharPalco(); render(); return;
+    case 'toque': {
+      if (!w) return;
+      const [sala, id] = v.split(':') as [Sala, string];
+      const t = TOQUES[sala]?.find((x) => x.id === id);
+      if (!t) return;
+      if (t.som) tocar(t.som);
+      el.classList.remove('tocou'); void el.offsetWidth; el.classList.add('tocou');
+      if (t.ir === 'audiencia' && filaOrdenada(w).length) { abrirPalco(filaOrdenada(w)[0].id); return; }
+      const k = `${sala}:${id}`;
+      const vez = vezDoToque[k] = (vezDoToque[k] ?? -1) + 1;
+      const ir = t.ir;
+      const alvoDe: Record<string, string> = { mapa: '#map', livro: '.livro-mes, #livro', cronica: '.chron, .cronica', agenda: '#agenda', familia: '.familia, #familia' };
+      if (ir === 'decreto') { S.draft = S.draft ?? newDraft('taxar'); render(); document.querySelector('.decree')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (ir && alvoDe[ir]) { const alvo = document.querySelector(alvoDe[ir]); if (alvo) { alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } }
+      balao(el, falaDoToque(w, sala, id, vez));
+      return;
+    }
+    case 'view': if (S.view !== v) tocar(v === 'cronica' ? 'pagina' : 'toque'); S.view = v as View; S.fios = []; if (v !== 'reino') S.prov = null; $('main').scrollTop = 0; break;
     case 'speed': setSpeed(Number(v)); break;
     case 'layer': S.layer = v as Layer; break;
     case 'prov': S.prov = v as ProvId; if (S.view !== 'reino') { S.view = 'reino'; } break;
@@ -1176,7 +1357,11 @@ function onClick(e: Event) {
     }
     case 'help': openHelp(); return;
     case 'sktoggle': e.preventDefault(); S.skOpen = !S.skOpen; break;
-    case 'closecheck': { const el2 = document.getElementById('check'); if (el2) { el2.innerHTML = ''; el2.className = ''; } if (reacaoDepoisDoTeste) { showReacao(reacaoDepoisDoTeste); reacaoDepoisDoTeste = null; } return; }
+    case 'closecheck': {
+      const el2 = document.getElementById('check'); if (el2) { el2.innerHTML = ''; el2.className = ''; }
+      if (S.aud && document.getElementById('palco')?.classList.contains('on')) { palcoDepois(reacaoDepoisDoTeste, 'A audiência acabou.'); reacaoDepoisDoTeste = null; return; }
+      if (reacaoDepoisDoTeste) { showReacao(reacaoDepoisDoTeste); reacaoDepoisDoTeste = null; } return;
+    }
     case 'closereacao': closeReacao(); return;
     case 'closehelp': closeHelp(); return;
     case 'decree': {
@@ -1184,6 +1369,15 @@ function onClick(e: Event) {
       const d = JSON.parse(v) as Decree;
       const ck0 = w.lastCheck;
       const err = issue(w, { decree: d, publico: true, ...(el.dataset.d ? { dispatch: el.dataset.d } : {}) });
+      if (S.aud && el.closest('#palco')) { // audiência cara a cara
+        if (err) { S.toast = err; syncToast(); return; }
+        const teste = (d.verb === 'persuadir' || (d.verb === 'gesto' && d.gesture.startsWith('evento:') && w.lastCheck !== ck0)) && w.lastCheck ? w.lastCheck : null;
+        const r = w.reacao ?? null;
+        const aviso = d.verb === 'adiar' ? `Você mandou voltar em ${POSTPONE_DAYS} dias.` : d.verb === 'dispensar' ? 'Você dispensou a audiência.' : d.verb === 'esperar' ? 'Você pediu paciência.' : `Assinado: ${describe(d)}.`;
+        save(); render();
+        selar(() => { if (teste) { reacaoDepoisDoTeste = r; showCheck(teste); } else palcoDepois(r, aviso); });
+        return;
+      }
       if (d.verb === 'persuadir' && !err && w.lastCheck) { reacaoDepoisDoTeste = w.reacao ?? null; save(); render(); showCheck(w.lastCheck); return; }
       if (d.verb === 'gesto' && d.gesture.startsWith('evento:') && !err && w.lastCheck && w.lastCheck !== ck0) { reacaoDepoisDoTeste = w.reacao ?? null; save(); render(); showCheck(w.lastCheck); return; } // risco de um acontecimento
       if (!err && w.reacao) { save(); render(); showReacao(w.reacao); return; } // a pessoa reage na hora, no lugar do aviso curto
@@ -1280,6 +1474,7 @@ function onInput(e: Event) {
   if (!k) return;
   if (S.creating && creationInput(S.creating, el)) return;
   if (k === 'autopause') { S.autoPause = el.checked; return; }
+  if (k === 'som') { ligarSom(el.checked); tocar('toque'); return; }
   const d = S.draft;
   if (!d) return;
   switch (k) {
@@ -1329,6 +1524,7 @@ function lockZoom() {
 export async function boot() {
   lockZoom();
   document.addEventListener('click', onClick);
+  document.addEventListener('pointerdown', acordar, { passive: true });
   document.addEventListener('input', onInput);
   document.addEventListener('change', onInput);
   document.addEventListener('keydown', (e) => {

@@ -31,8 +31,9 @@ fs.mkdirSync(out, { recursive: true });
     paradas.push({ de: d0, ate: await dia(), parou, toast });
     await p.screenshot({ path: `${out}/${k + 1}-parada.png` });
     // responde a primeira audiência para a sala andar
-    await tap('.disp [data-a=decree]');
-    await tap('[data-a=reacaook],.reacao [data-a]');
+    await tap('[data-a=audnext]'); await tap('.pl-disp');
+    await tap('#palco .disp [data-a=decree]'); await p.waitForTimeout(900);
+    await tap('[data-a=closecheck]'); await tap('[data-a=audsair]');
   }
   console.log(JSON.stringify(paradas, null, 1));
   console.log(errs.length ? `ERROS: ${errs.join(' | ')}` : 'sem erros');

@@ -1,5 +1,31 @@
 # Relatório da última sessão
 
+**12/12/2026 · Thread "Deixar o jogo dinâmico e gostoso de jogar"** · branch `claude/project-thread-jhsjyw`
+
+## Pedido do Tales
+Focar no design para o jogo ficar "dinâmico e gostoso de jogar, e não só apertar botões". Joguei o build no celular (390×844): o Salão era uma rolagem de 6 ou 7 cartões longos de texto, cada um com 4 a 7 botões; os cômodos em pixel art eram só figura; não havia som; nada no corpo do jogo respondia ao toque.
+
+## O que entrou (tudo PROPOSTA, só interface; o motor não mudou)
+- **Audiência cara a cara** (`src/ui/app.ts`, camada `#palco`): o Salão mostra a **fila** (rosto, nome e assunto de quem espera) e o botão "Chamar o primeiro da fila". Ao chamar, a sala do trono fica ao fundo, a pessoa atravessa o tapete, a fala aparece aos poucos (um toque mostra tudo), e só depois entram as vozes, o conselho e as opções. As opções são as mesmas de antes, sem nenhuma previsão nova (ADR-0017).
+- **O selo bate:** ao decidir, o sinete com o brasão do soberano bate na cera, a tela treme de leve e soa o baque. Depois a pessoa reage ali mesmo (rosto antes e depois, fala, estima), vai embora, e o botão chama o próximo. O teste de habilidade continua como era, por cima.
+- **Sons do palácio** (`src/ui/som.ts`): todos sintetizados (sem arquivos): passos, selo, moedas, sino da semana, página, tambor de crise, resultado do teste, lenha, o cão. Liga e desliga no Quarto ("Sons do palácio").
+- **Cômodos tocáveis** (`src/ui/toques.ts`): a fila do tapete chama a audiência, a mesa do mapa leva ao mapa, a mesa do gabinete abre um decreto, o livro da biblioteca leva à crônica, os baús soam e contam o cofre, o cão de Teodoro resmunga, a janela diz o tempo lá fora. As falas são só de ambiente: não mudam o mundo.
+- **O tempo lá fora:** neve sobre o cômodo no inverno, chuva fina no outono.
+- **Cabeçalho vivo:** o número das coroas rola até o valor novo (vermelho quando cai, verde quando sobe) e o dia vira.
+
+## Testado
+`npm run typecheck`, `npm test` (357 passam), `npm run build`, `node tools/audit.cjs` em 390×844 e 360×640 sem alertas (capturas novas 10a a 10i da audiência), `node tools/playtest.cjs` nas sementes 3, 7 e 11 sem erros, e um robô focado que responde audiências no palco por meses com o tempo correndo. `tools/shot-pausa.cjs` e `tools/shot-aparte.cjs` foram ajustados para o novo caminho.
+
+## O que ainda não está bom
+- Crises, tramas e conversas a sós ainda são cartões e folhas; poderiam entrar no palco do mesmo jeito.
+- Os sons são simples (sintetizados). Não testei o som num iPhone de verdade (o navegador da nuvem não toca áudio).
+- O teste do macaco quase nunca entra no palco; o robô focado cobre isso, mas não está no repositório.
+- Direção nova aprovada pelo Tales no fim do dia: o castelo vira o coração do jogo (planta com salas, tempo do rei como recurso, rede dos de baixo, cartas de Teodoro escondidas). Ele quer escolher as partes como diretor; a primeira pergunta (como é a tela da planta) foi feita.
+
+---
+
+# Sessão anterior
+
 **11/12/2026 · Thread "Encher a corte de conversas que não se repetem"** · branch `claude/project-thread-uf3rws`
 
 ## Pedido do Tales

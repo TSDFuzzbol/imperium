@@ -166,3 +166,10 @@ O Tales aprovou ("pode fazer todas") o fim do reinado que conta como o soberano 
 | P35 | 110 prosas com gatilho no estado do mundo; 20% das do dia a dia ficam de fora por partida; ordem e variantes `{a\|b}` sorteadas pela semente; prosa vista não volta | Pedido do Tales ("papo de MUITA coisa... de um save pro outro ter alguma parte randômica"). Textos, gatilhos e limites são PROPOSTA. Ver `docs/systems/personagens.md` §15.1. |
 | P36 | Assuntos do momento (fome, rival, filho) não voltam mais a cada 42 dias: uma vez por partida, como os casos (ADR-0020) | PROPOSTA (consequência da regra CONFIRMADA de caso visto não voltar) |
 | P37 | Ulric, Isaura, Teseu e Bento sem conversa a sós (não ficam na corte) | PENDENTE de design |
+
+## Sensação de jogo (12/12/2026, pedido CONFIRMADO; detalhes PROPOSTA)
+| # | Decisão | Estado |
+|---|---|---|
+| P38 | Audiência cara a cara: fila no Salão, uma pessoa por vez no palco da sala do trono, fala que aparece aos poucos, selo que bate, reação ali mesmo, "Chamar o próximo" | PROPOSTA (Tales pediu o jogo "dinâmico e gostoso de jogar", 12/12/2026) |
+| P39 | Sons sintetizados do palácio, com chave no Quarto; cômodos tocáveis com falas de ambiente; neve e chuva; coroas que rolam no cabeçalho | PROPOSTA |
+| P40 | O castelo como coração do jogo (planta com salas, tempo do rei, rede dos de baixo, cartas de Teodoro, ofício que abre passagens) | Direção CONFIRMADA pelo Tales (12/12/2026); cada parte espera a escolha dele, como diretor |
