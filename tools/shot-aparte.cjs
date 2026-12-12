@@ -25,13 +25,21 @@ fs.mkdirSync(out, { recursive: true });
   await tap('[data-a=doimport]');
   for (let i = 0; i < 4; i++) await tap('.sheet [data-a=closecarta], .sheet [data-a=closerecap], .sheet .x');
   await tap('[data-a=view][data-v=salao]');
-  const el = await p.$('.disp .aparte');
-  if (!el) { console.log('sem "Também na sala" no Salão'); await p.screenshot({ path: `${out}/${nome}-sem.png` }); await b.close(); return; }
-  await p.evaluate(() => document.querySelector('.disp .aparte').closest('.disp').scrollIntoView({ block: 'start' }));
+  // a audiência agora abre cara a cara: chama cada um da fila até achar quem tem alguém da corte assistindo
+  const ids = await p.evaluate(() => [...document.querySelectorAll('.fila-p')].map((b) => b.dataset.v));
+  let achou = false;
+  for (const id of ids) {
+    await p.evaluate((v) => document.querySelector(`.fila-p[data-v="${v}"]`)?.click(), id); await p.waitForTimeout(300);
+    await tap('.pl-disp');
+    if (await p.$('#palco .aparte')) { achou = true; break; }
+    await tap('[data-a=audsair]');
+  }
+  if (!achou) { console.log('sem "Também na sala" no Salão'); await p.screenshot({ path: `${out}/${nome}-sem.png` }); await b.close(); return; }
+  await p.evaluate(() => document.querySelector('#palco .aparte').scrollIntoView({ block: 'start' }));
   await p.waitForTimeout(200);
   await p.screenshot({ path: `${out}/${nome}-1-cartao.png` });
-  await p.evaluate(() => document.querySelector('.disp .aparte').closest('.disp').querySelector('.opt').click());
-  await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('#palco .opt').click());
+  await p.waitForTimeout(1500);
   await p.screenshot({ path: `${out}/${nome}-2-reacao.png` });
   const sw = await p.evaluate(() => document.documentElement.scrollWidth);
   console.log(errs.length ? errs.join('\n') : 'sem erros', 'largura', sw);

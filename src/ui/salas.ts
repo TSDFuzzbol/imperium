@@ -29,6 +29,7 @@ import { temBebe as bebeNoMundo } from '../engine/systems/familia';
 /** O berço aparece no quarto enquanto houver filho com menos de dois anos. */
 const temBebe = (w: World | null) => !!w && bebeNoMundo(w);
 import { escudo } from './escudos';
+import { estacao, TOQUES } from './toques';
 
 export type Sala = 'trono' | 'gabinete' | 'guerra' | 'tesouraria' | 'biblioteca' | 'quarto';
 const IMG: Record<Sala, string> = { trono, gabinete, guerra, tesouraria, biblioteca, quarto };
@@ -66,7 +67,7 @@ export function filaDoTrono(w: World): number {
   const semana = weekDispatches(w).filter((d) => !d.answered && !w.week.received.includes(d.id)).length;
   return semana + antessala(w).length;
 }
-export function cena(sala: Sala, w: World | null, legenda = ''): string {
+export function cena(sala: Sala, w: World | null, legenda = '', vivo = true): string {
   const [y0, y1] = FAIXA[sala];
   const h = y1 - y0;
   const id = brasaoId(w);
@@ -92,8 +93,13 @@ export function cena(sala: Sala, w: World | null, legenda = ''): string {
     [fila1, fila2, fila3, fila4].slice(0, n).forEach((img) => camadas.push(`<img class="cena-l cena-full" alt="" src="${img}">`));
   }
   if (sala === 'quarto' && temBebe(w)) camadas.push(`<img class="cena-l" alt="" src="${berco}" style="left:${pc(100, W)};top:${pc(188, H)};width:${pc(60, W)};height:${pc(48, H)}">`);
+  // o tempo lá fora: neve no inverno, chuva fina no outono (PROPOSTA, 12/12/2026)
+  const est = w ? estacao(w) : 'primavera';
+  const tempo = vivo && (est === 'inverno' || est === 'outono') ? `<i class="clima ${est === 'inverno' ? 'neve' : 'chuva'}" aria-hidden="true"></i>` : '';
+  // cantos que respondem ao toque (src/ui/toques.ts)
+  const toques = vivo && w ? TOQUES[sala].map((t) => `<button class="toque" data-a="toque" data-v="${sala}:${t.id}" aria-label="${t.nome}" style="left:${pc(t.x, W)};top:${pc(t.y, H)};width:${pc(t.w, W)};height:${pc(t.h, H)}"></button>`).join('') : '';
   return `<figure class="cena" aria-label="${NOME_SALA[sala]}"><div class="cena-box" style="aspect-ratio:${W}/${h}">
-    <div class="cena-in" style="top:${pc(-y0, h)};height:${pc(H, h)}"><img class="cena-base" alt="" src="${IMG[sala]}">${camadas.join('')}</div></div>
+    <div class="cena-in" style="top:${pc(-y0, h)};height:${pc(H, h)}"><img class="cena-base" alt="" src="${IMG[sala]}">${camadas.join('')}${toques}</div>${tempo}</div>
     ${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 }
 
@@ -113,7 +119,7 @@ const LUZES_FORA: Record<Fora, [number, number, number][]> = {
 };
 /** Uma cena de fora (ou um cômodo, para a pergunta do herdeiro no quarto). */
 export function cenaDeFora(amb: Fora | Sala, w: World | null, legenda = ''): string {
-  if (!(amb in IMG_FORA)) return cena(amb as Sala, w, legenda);
+  if (!(amb in IMG_FORA)) return cena(amb as Sala, w, legenda, false);
   const f = amb as Fora, [y0, y1] = FAIXA_FORA[f], h = y1 - y0;
   const camadas: string[] = [];
   // o estandarte ao pé do leito leva o brasão de quem reina (o desenho original tem o trigo de Teodoro)

@@ -97,16 +97,19 @@ const CHECK = (W) => {
   await shot('08-salao', 0);
   await shot('09-salao-meio', 700);
   await shot('10-salao-fim', 5000);
-  await click('.opt.check'); await p.waitForTimeout(300); await shot('10c-teste-rolando');
+  // audiência cara a cara: a pessoa entra, fala, o soberano decide, o selo bate e ela reage ali mesmo
+  await click('[data-a=audnext]'); await p.waitForTimeout(300); await shot('10a-audiencia-entrando');
+  await p.waitForTimeout(3200); await shot('10b-audiencia-falou');
+  await click('#palco .opt.check'); await p.waitForTimeout(1000); await shot('10c-teste-rolando');
   await p.waitForTimeout(1200); await shot('10d-teste-resultado');
   await click('[data-a=closecheck]'); await p.waitForTimeout(1200); await shot('10e-reacao-ao-teste');
-  await click('[data-a=closereacao]');
-  // reação na hora: responder uma audiência e ver a pessoa reagir (rosto, fala, estima)
-  await p.evaluate(() => { const m = document.querySelector('#main'); if (m) m.scrollTop = 0; });
-  await click('.disp:not(.crise) .opt:not(.check):not(.wait):not([disabled])'); await p.waitForTimeout(250); await shot('10f-reacao-entrando');
+  await click('[data-a=audnext]'); await p.waitForTimeout(200); await click('.pl-disp');
+  await click('#palco .opt:not(.check):not(.wait):not([disabled])'); await p.waitForTimeout(250); await shot('10f-selo');
   await p.waitForTimeout(1300); await shot('10g-reacao');
-  await click('.disp:not(.crise) [data-a=decree][data-v*=dispensar]'); await p.waitForTimeout(1500); await shot('10h-reacao-dispensar');
-  await click('[data-a=closereacao]');
+  await click('[data-a=audnext]'); await p.waitForTimeout(200); await click('.pl-disp');
+  await click('#palco [data-a=decree][data-v*=dispensar]'); await p.waitForTimeout(1500); await shot('10h-reacao-dispensar');
+  await click('[data-a=audsair]'); await p.waitForTimeout(300);
+  await click('.toque[data-v="trono:janela"]'); await p.waitForTimeout(300); await shot('10i-toque-janela', 0);
   await click('[data-a=view][data-v=reino]'); await shot('11-reino', 0);
   await shot('12-reino-tabela', 2000);
   await click('[data-a=prov][data-v=dornhelm]'); await shot('13-provincia');

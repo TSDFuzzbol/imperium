@@ -863,3 +863,91 @@ h1, h2, h3 { font-family: var(--f-disp); font-weight: 600; letter-spacing: .01em
 @media (prefers-reduced-motion: reduce) { .desp-voz, .desp-nome-grande h3 em { animation: none; } }
 .cena-in .cena-l.pano { position: absolute; display: block; background: #0d1729; }
 .desp .cena-box { height: min(44vh, 400px); }
+
+/* ---------- Sensação de jogo (PROPOSTA, 12/12/2026) ---------- */
+/* A fila do tapete: quem espera, um por linha. Tocar chama para a frente do trono. */
+.chamar, .pl-acts .pri { width: 100%; min-height: 48px; margin: 4px 0 2px; font-size: 1.05rem; font-weight: 700; text-align: center; background: var(--gold); color: #1b1008; border: 2px solid var(--gold); box-shadow: 0 4px 0 var(--gold-d); }
+.chamar:active, .pl-acts .pri:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold-d); }
+.fila { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fila-p { width: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; min-height: 56px; padding: 8px 10px; background: var(--panel2); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--sombra, rgba(0,0,0,.4)); text-align: left; animation: fl-entra .3s steps(3, jump-none) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.fila-p:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sombra, rgba(0,0,0,.4)); }
+.fila-p.urgent { border-color: var(--wine); }
+.fl-face svg { display: block; width: 40px; height: auto; border: 2px solid var(--gold-d); background: var(--bg2); }
+.fl-carta { width: 40px; height: 40px; }
+.fl-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.fl-txt small { color: var(--gold); }
+.fl-txt b { font-family: var(--f-disp); font-weight: 600; font-size: 1.02rem; line-height: 1.2; }
+.fl-ir { color: var(--gold); font-size: 1.4rem; padding-right: 2px; }
+@keyframes fl-entra { from { opacity: 0; transform: translateX(-10px); } }
+
+/* O palco: a audiência cara a cara, por cima de tudo, com a sala do trono ao fundo. */
+#palco { position: absolute; inset: 0; z-index: 15; display: none; background: #0b0806; overflow: hidden; }
+#palco.on { display: block; }
+.pl-fundo { position: absolute; inset: 0; opacity: .38; filter: saturate(.7); pointer-events: none; }
+.pl-fundo .cena { margin: 0; border: 0; box-shadow: none; animation: none; }
+.pl-rola { position: absolute; inset: 0; overflow-y: auto; padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); background: linear-gradient(to bottom, rgba(11,8,6,.15) 0, rgba(11,8,6,.55) 34%, rgba(11,8,6,.92) 60%); }
+.pl-topo, .fl-txt b, .pl-acts { font-variant-ligatures: none; }
+.pl-topo { display: flex; justify-content: space-between; gap: 8px; padding-right: 52px; margin: 2px 0 10px; font-family: var(--f-disp); color: var(--gold); font-size: .95rem; }
+.pl-topo span:last-child { color: var(--dim); }
+.pl-x { position: absolute; top: max(8px, env(safe-area-inset-top, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: 44px; height: 44px; display: grid; place-items: center; background: var(--panel); border: 2px solid var(--gold-d); color: var(--ink); font-size: 1.1rem; z-index: 2; }
+.pl-disp { grid-template-columns: 1fr; margin-top: 18vh; background: rgba(33, 26, 20, .96); }
+.pl-disp .disp-face { justify-self: center; margin-top: -64px; animation: pl-anda .55s steps(5, jump-none) both; }
+.pl-disp .disp-face svg { width: 112px; height: auto; }
+.pl-disp header { grid-column: 1; text-align: center; align-items: center; }
+.pl-disp .quem { text-align: center; }
+.pl-disp .quote { font-size: 1.12rem; min-height: 3em; }
+.pl-digita::after { content: '▌'; color: var(--gold); animation: pisca .6s steps(1) infinite; }
+@keyframes pisca { 50% { opacity: 0; } }
+@keyframes pl-anda { 0% { opacity: 0; transform: translateY(40px) scale(.7); } 40% { transform: translateY(18px) scale(.82) rotate(-2deg); } 70% { transform: translateY(6px) scale(.94) rotate(2deg); } 100% { opacity: 1; transform: none; } }
+/* enquanto a pessoa fala, o resto espera; um toque na fala mostra tudo */
+.pl-disp.digitando > :not(.disp-face):not(.disp-body), .pl-disp.digitando .disp-body > :not(header):not(.quote) { opacity: 0; pointer-events: none; }
+.pl-disp.revela .disp-body > :not(header):not(.quote) { animation: cf-entra .3s steps(3, jump-none) both; }
+.pl-disp.revela .disp-body > .opts { animation-delay: .12s; }
+.pl-disp.revela .disp-body > .disp-act, .pl-disp.revela .disp-body > footer { animation-delay: .2s; }
+.pl-disp .opt { min-height: 48px; }
+.pl-disp .opt:active, .pl-acts button:active { transform: translateY(2px); }
+/* o selo bate na cera */
+.pl-selo { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.pl-cera { width: 120px; height: 120px; display: grid; place-items: center; background: #8e2a2f; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); box-shadow: inset 0 0 0 8px #6d1d22; transform: scale(2.4); opacity: 0; transition: transform .17s steps(3, jump-none), opacity .1s; }
+.pl-cera img { width: 46px; image-rendering: pixelated; filter: sepia(1) saturate(.4) brightness(.55); }
+#palco.selando .pl-cera { transform: scale(1); opacity: 1; }
+#palco.bateu .pl-rola { animation: pl-treme .22s steps(4) both; }
+#palco.selando .pl-rola { pointer-events: none; }
+@keyframes pl-treme { 25% { transform: translate(-3px, 2px); } 50% { transform: translate(3px, -1px); } 75% { transform: translate(-2px, 1px); } }
+/* depois: a reação ali mesmo, e a porta para o próximo */
+.pl-reage { margin-top: 16vh; }
+.pl-reage .rc-card { position: static; width: 100%; max-width: none; animation: rc-entra .26s cubic-bezier(.2, .9, .3, 1.15) both; }
+.pl-reage .rc-dica { display: none; }
+.pl-reage .rc-antes { animation: rc-some .16s steps(2, end) .55s both; }
+.pl-reage .rc-depois { animation: rc-aparece .32s cubic-bezier(.2, .9, .3, 1.4) .55s both; }
+.pl-reage .rc-face { animation: pl-sai .6s steps(5, jump-none) 2.6s both; }
+@keyframes pl-sai { to { opacity: .25; transform: translateX(60px); } }
+.pl-aviso { margin-top: 24vh; padding: 16px; background: var(--panel); border: 2px solid var(--line); font-size: 1.05rem; text-align: center; }
+.pl-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.pl-acts button { text-align: center; min-height: 48px; font-size: 1.02rem; border: 2px solid var(--line); background: var(--panel); }
+.pl-vazio { text-align: center; color: var(--dim); }
+
+/* Cômodos tocáveis: cantos que respondem e um balãozinho de ambiente */
+.toque { position: absolute; display: block; background: transparent; border: 0; padding: 0; min-height: 0; cursor: pointer; }
+.toque.tocou { animation: tq-luz .45s steps(3) both; }
+@keyframes tq-luz { 0% { background: rgba(255, 220, 140, .0); } 30% { background: rgba(255, 220, 140, .22); } 100% { background: rgba(255, 220, 140, 0); } }
+.toque:focus-visible { outline: 2px solid var(--gold); }
+.balao { position: absolute; z-index: 3; translate: -50% -100%; width: max-content; max-width: 84%; padding: 8px 10px; background: var(--parch); color: var(--parch-ink); font-size: .92rem; line-height: 1.3; border: 2px solid var(--parch-ink); box-shadow: 0 3px 0 rgba(0,0,0,.45); pointer-events: none; animation: cf-entra .2s steps(2, jump-none) both; }
+.balao.sai { opacity: 0; transition: opacity .35s; }
+/* o tempo lá fora */
+.clima { position: absolute; inset: 0; pointer-events: none; opacity: .55; }
+.clima.neve { background-image: radial-gradient(#e9eef7 1px, transparent 1.4px), radial-gradient(#cfd8e8 1px, transparent 1.4px); background-size: 37px 41px, 23px 29px; background-position: 0 0, 11px 7px; animation: neve 9s linear infinite; }
+.clima.chuva { background-image: linear-gradient(170deg, transparent 46%, rgba(170, 190, 220, .55) 48%, transparent 50%); background-size: 14px 26px; opacity: .25; animation: chuva .7s linear infinite; }
+@keyframes neve { to { background-position: 0 410px, 11px 297px; } }
+@keyframes chuva { to { background-position: -5px 26px; } }
+
+/* Cabeçalho: o dia vira, as coroas rolam */
+.hdr-date .dd.vira { display: inline-block; animation: vira .28s steps(3, jump-none); }
+@keyframes vira { from { transform: rotateX(80deg); opacity: .3; } }
+.hdr-res .cai .moeda-n { color: var(--wine-t, #e8828a); }
+.hdr-res .sobe .moeda-n { color: #8fd0a0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fila-p, .pl-disp .disp-face, .pl-disp.revela .disp-body > *, .pl-reage .rc-card, .pl-reage .rc-face, .pl-reage .rc-antes, .pl-reage .rc-depois, .toque.tocou, .clima, .hdr-date .dd.vira, #palco.bateu .pl-rola, .pl-digita::after { animation: none !important; }
+  .pl-reage .rc-antes { opacity: 0; }
+}
