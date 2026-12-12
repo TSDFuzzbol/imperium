@@ -33,7 +33,7 @@ import { CONVERSAS } from '../data/conversas';
 import { AMEACA, rivalOf, stageOf } from '../engine/systems/karsk';
 import { PEOPLE_DATA } from '../data/elenco';
 import { PROVS } from '../engine/types';
-import type { CheckResult, ChronEntry, Decree, Dispatch, HouseId, ProvId, Sovereign, World } from '../engine/types';
+import type { CheckResult, ChronEntry, Decree, Dispatch, HouseId, PersonId, ProvId, Sovereign, World } from '../engine/types';
 import { esc, fmtAmount, fmtValue, humorWord, hungerWord, n0, n2, pct, UNREST_WORD } from './fmt';
 import { LAYERS, mapSvg, paintMap } from './map';
 import { linhaFronteira, tropasCard } from './tropas';
@@ -52,8 +52,9 @@ import { despedidaHtml, livroDosReinados, PAGINAS } from './despedida';
 import { reacaoHtml, ROSTO_DO_TOM, rostosAntesDepois } from './reacao';
 import type { Reacao } from '../engine/systems/reacao';
 import { icone } from './icones';
-import { tardeExtra, type SalaCastelo } from '../engine/systems/castelo';
-import { castelo } from './castelo';
+import { deOndeVem, ondeEsta, tardeExtra, type SalaCastelo } from '../engine/systems/castelo';
+import { MAQUETE } from './castelo-mapa';
+import { castelo, salaNoPonto } from './castelo';
 import { acordar, ligarSom, somLigado, tocar, vibrar } from './som';
 import { falaDoToque, TOQUES } from './toques';
 import type { Sala } from './salas';
@@ -94,7 +95,6 @@ const S = {
   aud: null as string | null, // audiência aberta cara a cara, no palco da sala do trono
   sala: null as SalaCastelo | null, // sala tocada na maquete do castelo
   ouviu: null as SalaCastelo | null, // sala de cuja porta o soberano já ouviu hoje
-  zoom: 0.8,
   ouviuDia: -1,
 };
 
@@ -527,7 +527,11 @@ function rivalLine(w: World) {
 /** A maquete do castelo, o menu do jogo (src/ui/castelo.ts). */
 function renderCastelo(w: World) {
   if (S.ouviu && S.ouviuDia !== w.day) S.ouviu = null; // o que se ouviu vale para o dia
-  return castelo(w, { sala: S.sala, ouviu: S.ouviu, zoom: S.zoom, fila: filaOrdenada(w).length }, (id) => pixelPortrait(rostoGente(w, id), 1, 'cabeca', nomeDe(w, id)));
+  const andando = (naCorteAgenda(w) as PersonId[]).flatMap((id) => {
+    const para = ondeEsta(w, id), de = deOndeVem(w, id) ?? para;
+    return para && de ? [{ id, de, para }] : [];
+  });
+  return castelo(w, { sala: S.sala, ouviu: S.ouviu, fila: filaOrdenada(w).length }, (id) => pixelPortrait(rostoGente(w, id), 1, 'cabeca', nomeDe(w, id)), (id) => rostoGente(w, id), andando);
 }
 /** A ordem da fila: urgentes na frente, depois quem tem menos tempo. */
 function filaOrdenada(w: World) {
@@ -1060,6 +1064,20 @@ function syncToast() {
   toastTimer = window.setTimeout(() => { S.toast = ''; toastShown = ''; el!.classList.remove('on'); }, 3800);
 }
 
+/** A corte anda pela maquete: cada um sai da porta da sala de ontem, passa pelo pátio e chega à de hoje, e volta. */
+function animarAndantes() {
+  const P = MAQUETE.portas as unknown as Record<SalaCastelo, [number, number]>, pat = MAQUETE.patio;
+  const p = (x: number, y: number) => ({ left: `${(x / MAQUETE.w) * 100}%`, top: `${(y / MAQUETE.h) * 100}%` });
+  document.querySelectorAll<HTMLElement & { _andou?: boolean }>('.ct-andante').forEach((el) => {
+    if (el._andou) return;
+    el._andou = true;
+    const de = P[el.dataset.de as SalaCastelo], para = P[el.dataset.para as SalaCastelo], i = Number(el.dataset.i);
+    if (reduzMov()) { Object.assign(el.style, p(...para)); return; }
+    const meio = pat[i % pat.length];
+    el.animate([p(...de), p(...de), p(meio[0], meio[1]), p(...para), p(...para)], { duration: 16000 + (i % 4) * 2300, delay: -((i * 3100) % 9000), iterations: Infinity, direction: 'alternate', easing: 'linear' });
+  });
+}
+
 function render() {
   const main = $('main');
   const nav = $('nav');
@@ -1087,14 +1105,9 @@ function render() {
     paintMap(w, S.layer, S.prov);
   } else {
     const V: Record<Exclude<View, 'reino'>, (w: World) => string> = { castelo: renderCastelo, salao: renderSalao, cronica: renderCronica, mesa: renderMesa, tesouro: renderTesouro, quarto: renderQuarto };
-    const mapa0 = document.getElementById('ct-mapa');
-    const sc = mapa0 ? [mapa0.scrollLeft, mapa0.scrollTop] : null;
     patch(main, V[S.view](w), S.view);
     main.scrollTop = scroll;
-    const mapa = document.getElementById('ct-mapa');
-    if (mapa && mapa !== mapa0) { // a maquete foi redesenhada: volta para onde o soberano estava, ou começa na sala do trono
-      if (sc) { mapa.scrollLeft = sc[0]; mapa.scrollTop = sc[1]; } else { mapa.scrollLeft = 40 * S.zoom; mapa.scrollTop = 150 * S.zoom; }
-    }
+    if (S.view === 'castelo') animarAndantes();
   }
   const desp = despAberta(w);
   if (desp && !S.fios.length) { // a despedida passa por cima de tudo o mais: é o fim de um reinado
@@ -1319,9 +1332,14 @@ function onClick(e: Event) {
   if (S.aud && ['view', 'tocargos', 'prov', 'draft', 'help', 'newgame'].includes(a)) fecharPalco(); // saiu do salão: a audiência fica para depois
   switch (a) {
     case 'aud': if (w) abrirPalco(v); return;
-    case 'sala': S.sala = (v || null) as SalaCastelo | null; if (v) tocar('passos'); render(); if (v) document.querySelector('.ct-folha')?.scrollIntoView({ behavior: reduzMov() ? 'auto' : 'smooth', block: 'nearest' }); return;
+    case 'sala': S.sala = (v || null) as SalaCastelo | null; if (v) tocar('passos'); render(); return;
     case 'ouvir': if (!w) return; S.ouviu = v as SalaCastelo; S.ouviuDia = w.day; tocar('toque'); break;
-    case 'ctzoom': { const z = [0.6, 0.8, 1, 1.3, 1.6]; const i = z.indexOf(S.zoom); S.zoom = z[Math.max(0, Math.min(z.length - 1, (i < 0 ? 1 : i) + Number(v)))]; break; }
+    case 'ctpix': { // toque na maquete: a sala que está naquele ponto (fora delas, fecha a sala aberta)
+      const r = el.getBoundingClientRect(), ev = e as MouseEvent;
+      const sala = salaNoPonto((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
+      if (sala === S.sala) return;
+      S.sala = sala; if (sala) tocar('passos'); render(); return;
+    }
     case 'audnext': { if (!w) return; const f = filaOrdenada(w); if (f.length) abrirPalco(f[0].id); else fecharPalco(); return; }
     case 'audsair': fecharPalco(); render(); return;
     case 'toque': {

@@ -1,5 +1,28 @@
 # Relatório da última sessão
 
+**13/12/2026 · Thread "Deixar o jogo dinâmico e gostoso de jogar"** · branch `claude/project-thread-jhsjyw`
+
+## Pedido do Tales
+Ele escolheu "corte andando na maquete" e pediu: tudo cabendo na tela, bem centralizado e sem arrastar, além de um castelo mais crível, "tipo uma maquete".
+
+## O que entrou (PROPOSTA) · ADR-0025
+- Castelo novo, de um prédio só, em blocos isométricos (`tools/arte/maquete.py`): tabuleiro, fosso, muralha, portão, torre de menagem, salão, torres, casa forte e cozinha com fumaça.
+- A maquete cabe inteira na tela e fica centralizada, sem zoom e sem arrastar. Tocar em qualquer prédio abre a sala dele, que ganha um brilho dourado.
+- A corte anda pelo pátio, da sala de ontem até a de hoje.
+- A folha da sala ficou mais compacta, com os botões em duas colunas.
+
+## Testado
+typecheck, `npm test` (362), build, audit em 390x844 e 360x640 sem alertas (com capturas novas do castelo, 07b a 07e), playtest com as sementes 3, 7 e 11 sem erros, e `tools/shot-castelo.cjs` (o toque na imagem abre a sala certa e a corte anda).
+
+## O que ainda não está bom
+- Em telas pequenas (360x640), a folha de uma sala cheia rola por dentro.
+- Os bonequinhos são pequenos e não têm rosto.
+- Ainda não existem a lavanderia, o estábulo, a capela e a masmorra, nem a passagem do faxineiro e as cartas de Teodoro.
+
+---
+
+# Sessão anterior (12/12/2026)
+
 **12/12/2026 (noite) · Thread "Deixar o jogo dinâmico e gostoso de jogar"** · branch `claude/project-thread-jhsjyw`
 
 ## Pedido do Tales

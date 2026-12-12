@@ -34,10 +34,15 @@ function hash(s: string) {
 }
 
 /** A sala onde a pessoa está nesta tarde, ou nenhuma (fora da corte). */
-export function ondeEsta(w: World, id: PersonId): SalaCastelo | null {
+export function ondeEsta(w: World, id: PersonId, dia = w.day): SalaCastelo | null {
   if (!naCorte(w).includes(id)) return null;
   const xs = COSTUME[id] ?? ['trono'];
-  return xs[hash(`${w.seed}:${w.day}:${id}`) % xs.length];
+  return xs[hash(`${w.seed}:${dia}:${id}`) % xs.length];
+}
+
+/** De onde a pessoa vem andando hoje: a sala de ontem (a mesma, se ela não mudou). Só para a maquete; não muda o mundo. */
+export function deOndeVem(w: World, id: PersonId): SalaCastelo | null {
+  return w.day > 0 ? ondeEsta(w, id, w.day - 1) : ondeEsta(w, id);
 }
 
 /** Quem está numa sala agora. */

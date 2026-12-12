@@ -175,3 +175,4 @@ O Tales aprovou ("pode fazer todas") o fim do reinado que conta como o soberano 
 | P40 | O castelo como coração do jogo (planta com salas, tempo do rei, rede dos de baixo, cartas de Teodoro, ofício que abre passagens) | Direção CONFIRMADA pelo Tales (12/12/2026); cada parte espera a escolha dele, como diretor |
 | P41 | Tela do castelo: maquete isométrica com rostos e "ouvir da porta"; andar livre, agir gasta tarde, tarde a mais ~1 semana em 5 | Escolhas CONFIRMADAS pelo Tales (12/12/2026); posições, costumes da corte, falas e a frequência da tarde a mais são PROPOSTA (ADR-0024) |
 | P42 | Lavanderia, estábulo, capela, masmorra; passagem do faxineiro; cartas de Teodoro escondidas | PENDENTE (escolha do Tales) |
+| P43 | Castelo como maquete de voxels, inteiro na tela, com a corte andando | Pedido CONFIRMADO (Tales, 12/12/2026); desenho e ritmo PROPOSTA (ADR-0025) |
