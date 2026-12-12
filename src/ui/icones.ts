@@ -1,6 +1,24 @@
 // Ícones em pixel art (16x16), desenhados como mapas de caracteres: '#' cor do texto, '+' dourado, '.' vazio.
 // Viram SVG com retângulos e shape-rendering crispEdges, então ficam nítidos em qualquer escala.
 const ICONES: Record<string, string[]> = {
+  castelo: [
+    '................',
+    '..#.#......#.#..',
+    '..###..+...###..',
+    '..###.+++..###..',
+    '..###.###..###..',
+    '..###########...',
+    '..#.#######.#...',
+    '..###########...',
+    '..####+.+####...',
+    '..###.....###...',
+    '..###.+++.###...',
+    '..###.+.+.###...',
+    '..###.+.+.###...',
+    '..###########...',
+    '................',
+    '................',
+  ],
   salao: [
     '................',
     '................',

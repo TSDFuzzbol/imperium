@@ -20,6 +20,7 @@ import { aoCasar, tardeDeEnsino } from './linhagem';
 import { casarAlvos, corteAlvos, cortejar, escolherNamoro, escolherNome, escolherParteira, filhoAlvos, namoroAlvos, nomeAlvos, partoAlvos, pedirCasamento, tardeComFilho, tardesPerdidas } from './familia';
 import { PRETENDENTES } from '../../data/pretendentes';
 import { deCama, denunciar, desmontarNaConversa, investigarTrama, nomeNaTrama, prender, suspeitos, tramaAberta } from './tramas';
+import { tardeExtra } from './castelo';
 import { abdicar, escolherSucessor, idadeSoberano, MAIORIDADE, menor, sucessores, tardesDaRegencia } from './legado';
 import type { PretId } from '../../data/pretendentes';
 import { fmt } from './economy';
@@ -153,7 +154,7 @@ export function agendaDe(w: World): AgendaState {
 }
 export function tardesLivres(w: World) {
   if (viajando(w) || deCama(w)) return 0;
-  const total = TARDES - tardesPerdidas(w) - tardesDaRegencia(w); // um parto difícil ou a regência tiram uma tarde
+  const total = TARDES + (tardeExtra(w) ? 1 : 0) - tardesPerdidas(w) - tardesDaRegencia(w); // um parto difícil ou a regência tiram uma tarde; às vezes sobra uma (castelo.ts)
   const a = w.agenda;
   if (!a || a.week !== w.week.index) return total;
   return Math.max(0, total - a.used);

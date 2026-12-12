@@ -6,6 +6,7 @@ import { bootstrap, stepDays } from '../src/engine/sim';
 import { issue } from '../src/engine/decrees';
 import { acoesDaLista, alvos, tardesLivres, TARDES } from '../src/engine/systems/agenda';
 import { herdeiro, temBebe, PARTO } from '../src/engine/systems/familia';
+import { tardeExtra } from '../src/engine/systems/castelo';
 import { WEEK_DAYS } from '../src/engine/systems/triagem';
 import { calarNarrador } from '../src/engine/systems/eventos';
 import type { AcaoId } from '../src/engine/systems/agenda';
@@ -78,10 +79,11 @@ test('parto difícil nunca mata; se for a rainha, custa uma tarde por semana dur
     stepDays(w, e.ate - w.day + 1);
     if (w.familia!.convalesce) {
       achou = true;
-      assert.equal(tardesLivres(w), TARDES - 1);
+      const extra = (x: typeof w) => (tardeExtra(x) ? 1 : 0); // semanas com uma tarde a mais (castelo.ts, 12/12/2026)
+      assert.equal(tardesLivres(w), TARDES + extra(w) - 1);
       assert.equal(w.familia!.filhos!.length, 1);
       stepDays(w, 45);
-      assert.equal(tardesLivres(w), TARDES);
+      assert.equal(tardesLivres(w), TARDES + extra(w));
     }
   }
   assert.ok(achou, 'nenhum parto difícil em 120 sementes (risco de 12%)');

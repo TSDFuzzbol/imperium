@@ -49,7 +49,7 @@ const CHECK = (W) => {
   }
   // transbordo
   for (const el of document.querySelectorAll('body *')) {
-    if (el.closest('svg') || el.closest('.tbl') || el.closest('.layers') || !vis(el)) continue;
+    if (el.closest('svg') || el.closest('.tbl') || el.closest('.layers') || el.closest('.ct-mapa') || !vis(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.right > W + 1 || r.left < -1) (res.overflow[key(el)] ??= { left: Math.round(r.left), right: Math.round(r.right) });
   }

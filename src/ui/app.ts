@@ -52,6 +52,8 @@ import { despedidaHtml, livroDosReinados, PAGINAS } from './despedida';
 import { reacaoHtml, ROSTO_DO_TOM, rostosAntesDepois } from './reacao';
 import type { Reacao } from '../engine/systems/reacao';
 import { icone } from './icones';
+import { tardeExtra, type SalaCastelo } from '../engine/systems/castelo';
+import { castelo } from './castelo';
 import { acordar, ligarSom, somLigado, tocar, vibrar } from './som';
 import { falaDoToque, TOQUES } from './toques';
 import type { Sala } from './salas';
@@ -61,12 +63,12 @@ import { ATTR_NAMES, dispatchChecks, SKILL_DATA, SKILL_MAX, skillOf } from '../e
 import { SKILLS } from '../engine/types';
 import type { Face } from './portrait';
 
-type View = 'salao' | 'reino' | 'cronica' | 'mesa' | 'tesouro' | 'quarto';
+type View = 'castelo' | 'salao' | 'reino' | 'cronica' | 'mesa' | 'tesouro' | 'quarto';
 interface Draft { verb: Decree['verb']; prov: ProvId | 'reino'; rate: number; months: number; qty: number; share: number; from: ProvId; to: ProvId; amount: number; house: HouseId; accept: boolean; text: string }
 
 const S = {
   w: null as World | null,
-  view: 'salao' as View,
+  view: 'castelo' as View,
   speed: 0,
   layer: 'humor' as Layer,
   prov: null as ProvId | null,
@@ -90,6 +92,10 @@ const S = {
   escolhido: null as string | null, // candidato tocado, esperando confirmar
   suspeito: null as string | null, // suspeito aberto no cartão da trama
   aud: null as string | null, // audiência aberta cara a cara, no palco da sala do trono
+  sala: null as SalaCastelo | null, // sala tocada na maquete do castelo
+  ouviu: null as SalaCastelo | null, // sala de cuja porta o soberano já ouviu hoje
+  zoom: 0.8,
+  ouviuDia: -1,
 };
 
 // ---------------- salvamento ----------------
@@ -518,6 +524,11 @@ function rivalLine(w: World) {
   return `<p class="ambicao rival${st >= 2 ? ' perigo' : ''}"><b>${esc(rv.name)}:</b> ${esc(AMEACA[st].toLowerCase())} · degrau ${st + 1} de 5<br><small>${esc(what)} Cerca de ${n0(Math.round(w.karsk.estimate / 100) * 100)} homens do outro lado ${esc(deLinha(rv))}.</small></p>`;
 }
 
+/** A maquete do castelo, o menu do jogo (src/ui/castelo.ts). */
+function renderCastelo(w: World) {
+  if (S.ouviu && S.ouviuDia !== w.day) S.ouviu = null; // o que se ouviu vale para o dia
+  return castelo(w, { sala: S.sala, ouviu: S.ouviu, zoom: S.zoom, fila: filaOrdenada(w).length }, (id) => pixelPortrait(rostoGente(w, id), 1, 'cabeca', nomeDe(w, id)));
+}
 /** A ordem da fila: urgentes na frente, depois quem tem menos tempo. */
 function filaOrdenada(w: World) {
   return visibleDispatches(w).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
@@ -691,7 +702,7 @@ function agendaBlock(w: World) {
     return head + list;
   }).join('');
   return `<section class="card agenda" id="agenda"><h2>Suas tardes <span class="count">${livres}</span></h2>
-    <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.` : fora ?? 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
+    <p class="semana">${livres ? `As manhãs são das audiências. As tardes são suas: ${livres === TARDES ? 'as três estão livres' : livres === TARDES + 1 ? 'as quatro estão livres' : livres === 1 ? 'sobra uma' : `sobram ${livres}`} esta semana.${tardeExtra(w) ? ` ${tardeExtra(w)}` : ''}` : fora ?? 'As tardes desta semana já têm dono. Na semana que vem, você escolhe de novo.'}</p>
     ${ultimo ? `<p class="ag-feito">${esc(ultimo.text)}</p>` : ''}
     ${pista(w) ? `<p class="ag-trama">${esc(pista(w)!)}</p>` : ''}
     ${papoAberto(w) ? `<button class="ag-papo" data-a="papo"><b>${esc(falante(w, papoAberto(w)!).nome)} espera a sua resposta</b><small>A conversa ficou no meio. Toque para voltar.</small></button>` : ''}
@@ -1063,7 +1074,7 @@ function render() {
   const w = S.w!;
   renderHeader();
   const open = visibleDispatches(w).length;
-  nav.innerHTML = ([['salao', 'Salão', open], ['reino', 'Reino', 0], ['mesa', 'Mesa', w.orders.filter((o) => !o.done).length], ['tesouro', 'Tesouro', 0], ['cronica', 'Crônica', 0], ['quarto', 'Quarto', 0]] as [View, string, number][])
+  nav.innerHTML = ([['castelo', 'Castelo', 0], ['salao', 'Salão', open], ['reino', 'Reino', 0], ['mesa', 'Mesa', w.orders.filter((o) => !o.done).length], ['tesouro', 'Tesouro', 0], ['cronica', 'Crônica', 0], ['quarto', 'Quarto', 0]] as [View, string, number][])
     .map(([v, n, c]) => `<button class="${S.view === v ? 'on' : ''}" data-a="view" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${icone(v)}<span>${n}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`).join('');
   const scroll = main.scrollTop;
   if (S.view === 'reino') {
@@ -1075,9 +1086,15 @@ function render() {
     }
     paintMap(w, S.layer, S.prov);
   } else {
-    const V: Record<Exclude<View, 'reino'>, (w: World) => string> = { salao: renderSalao, cronica: renderCronica, mesa: renderMesa, tesouro: renderTesouro, quarto: renderQuarto };
+    const V: Record<Exclude<View, 'reino'>, (w: World) => string> = { castelo: renderCastelo, salao: renderSalao, cronica: renderCronica, mesa: renderMesa, tesouro: renderTesouro, quarto: renderQuarto };
+    const mapa0 = document.getElementById('ct-mapa');
+    const sc = mapa0 ? [mapa0.scrollLeft, mapa0.scrollTop] : null;
     patch(main, V[S.view](w), S.view);
     main.scrollTop = scroll;
+    const mapa = document.getElementById('ct-mapa');
+    if (mapa && mapa !== mapa0) { // a maquete foi redesenhada: volta para onde o soberano estava, ou começa na sala do trono
+      if (sc) { mapa.scrollLeft = sc[0]; mapa.scrollTop = sc[1]; } else { mapa.scrollLeft = 40 * S.zoom; mapa.scrollTop = 150 * S.zoom; }
+    }
   }
   const desp = despAberta(w);
   if (desp && !S.fios.length) { // a despedida passa por cima de tudo o mais: é o fim de um reinado
@@ -1219,19 +1236,21 @@ function selar(depois: () => void) {
   el.appendChild(selo);
   el.classList.add('selando');
   window.setTimeout(() => { tocar('selo'); vibrar(18); el.classList.add('bateu'); }, reduzMov() ? 0 : 170);
-  window.setTimeout(() => { el.classList.remove('selando', 'bateu'); selo.remove(); depois(); }, reduzMov() ? 120 : 720);
+  window.setTimeout(() => { el.classList.remove('selando', 'bateu'); selo.remove(); if (S.aud) depois(); }, reduzMov() ? 120 : 720);
 }
 /** Depois da resposta: a reação no palco e a porta para o próximo. */
 function palcoDepois(r: Reacao | null | undefined, aviso = '') {
   const el = document.getElementById('palco');
   const w = S.w;
   if (!el || !w) return;
+  const rola = el.querySelector('.pl-rola');
+  if (!S.aud || !rola) return; // o soberano saiu do palco antes do selo terminar
   const prox = filaOrdenada(w);
-  el.querySelector('.pl-rola')!.innerHTML = `<p class="pl-topo"><span>Sala do trono</span><span>${prox.length ? `${prox.length} na fila` : 'fila vazia'}</span></p>
+  rola.innerHTML = `<p class="pl-topo"><span>Sala do trono</span><span>${prox.length ? `${prox.length} na fila` : 'fila vazia'}</span></p>
     ${r ? `<div class="pl-reage">${reacaoHtml(r)}</div>` : `<p class="pl-aviso">${esc(aviso)}</p>`}
     <div class="pl-acts">${prox.length ? `<button class="pri" data-a="audnext">Chamar o próximo</button>` : '<p class="pl-vazio">Ninguém mais espera no tapete.</p>'}
       <button data-a="audsair">Voltar ao salão</button></div>`;
-  el.querySelector('.pl-rola')!.scrollTop = 0;
+  rola.scrollTop = 0;
   el.classList.add('depois');
   requestAnimationFrame(() => requestAnimationFrame(() => el.querySelector('.rc-estima')?.classList.add('foi')));
   window.setTimeout(() => tocar('saida'), 700);
@@ -1279,7 +1298,7 @@ function closeHelp() {
 function startGame(s: Sovereign, seed = (Date.now() % 1000000)) {
   const w = createWorld(seed, s);
   bootstrap(w);
-  S.w = w; S.creating = null; S.view = 'salao'; S.prov = null; S.fios = []; S.draft = null;
+  S.w = w; S.creating = null; S.view = 'castelo'; S.prov = null; S.fios = []; S.draft = null;
   save();
   render();
 }
@@ -1300,6 +1319,9 @@ function onClick(e: Event) {
   if (S.aud && ['view', 'tocargos', 'prov', 'draft', 'help', 'newgame'].includes(a)) fecharPalco(); // saiu do salão: a audiência fica para depois
   switch (a) {
     case 'aud': if (w) abrirPalco(v); return;
+    case 'sala': S.sala = (v || null) as SalaCastelo | null; if (v) tocar('passos'); render(); if (v) document.querySelector('.ct-folha')?.scrollIntoView({ behavior: reduzMov() ? 'auto' : 'smooth', block: 'nearest' }); return;
+    case 'ouvir': if (!w) return; S.ouviu = v as SalaCastelo; S.ouviuDia = w.day; tocar('toque'); break;
+    case 'ctzoom': { const z = [0.6, 0.8, 1, 1.3, 1.6]; const i = z.indexOf(S.zoom); S.zoom = z[Math.max(0, Math.min(z.length - 1, (i < 0 ? 1 : i) + Number(v)))]; break; }
     case 'audnext': { if (!w) return; const f = filaOrdenada(w); if (f.length) abrirPalco(f[0].id); else fecharPalco(); return; }
     case 'audsair': fecharPalco(); render(); return;
     case 'toque': {
@@ -1445,7 +1467,7 @@ function onClick(e: Event) {
       else if (v === 'ant') d.pag = Math.max(0, d.pag - 1);
       else { // fim ou fechar
         const r = w.legado!.reinados[d.i];
-        if (!d.reler && r.lembranca) { r.lembranca.vista = true; S.view = 'salao'; S.toast = `Longa vida ${w.sovereign.title === 'rainha' ? 'à rainha' : 'ao rei'} ${w.sovereign.name}!`; }
+        if (!d.reler && r.lembranca) { r.lembranca.vista = true; S.view = 'castelo'; S.toast = `Longa vida ${w.sovereign.title === 'rainha' ? 'à rainha' : 'ao rei'} ${w.sovereign.name}!`; }
         S.desp = null;
         void save();
       }
@@ -1458,7 +1480,7 @@ function onClick(e: Event) {
     case 'wipeyes':
       setSpeed(0);
       void wipe().then(() => {
-        S.apagando = false; S.w = null; S.view = 'salao'; S.recap = []; S.fios = []; S.prov = null; S.draft = null;
+        S.apagando = false; S.w = null; S.view = 'castelo'; S.recap = []; S.fios = []; S.prov = null; S.draft = null;
         S.creating = newCreating(defaultSov()); S.toast = 'Salvamento apagado. Uma nova história começa.';
         render();
       });
@@ -1537,7 +1559,7 @@ export async function boot() {
     const hot = data as { w?: World; view?: View } | undefined;
     const saved = migrate(hot?.w ?? (await load()));
     if (saved) {
-      S.w = saved; S.view = hot?.view ?? 'salao';
+      S.w = saved; S.view = hot?.view ?? 'castelo';
       if (!hot?.w) { S.recap = recap(saved); markSession(saved); void save(); }
       render();
     }
