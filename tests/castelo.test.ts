@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld } from '../src/engine/world';
 import { bootstrap, stepDays } from '../src/engine/sim';
-import { ondeEsta, ouvirDaPorta, quemNaSala, SALAS_CASTELO, tardeExtra } from '../src/engine/systems/castelo';
+import { deOndeVem, ondeEsta, ouvirDaPorta, quemNaSala, SALAS_CASTELO, tardeExtra } from '../src/engine/systems/castelo';
 import { naCorte, tardesLivres, TARDES } from '../src/engine/systems/agenda';
 
 const novo = (seed: number) => { const w = createWorld(seed); bootstrap(w); return w; };
@@ -41,4 +41,15 @@ test('às vezes sobra uma tarde na semana, com motivo, e ela conta nas tardes li
     if (tardeExtra(w)) { extras++; assert.ok(tardesLivres(w) <= TARDES + 1); }
   }
   assert.ok(extras >= 3 && extras <= 16, `tardes a mais em 40 semanas: ${extras}`);
+});
+
+test('a corte vem andando da sala de ontem para a de hoje, sem mudar o mundo', () => {
+  const w = novo(5);
+  stepDays(w, 3);
+  const antes = JSON.stringify(w);
+  for (const id of naCorte(w)) {
+    assert.equal(deOndeVem(w, id), ondeEsta(w, id, w.day - 1));
+    assert.ok(ondeEsta(w, id));
+  }
+  assert.equal(JSON.stringify(w), antes);
 });

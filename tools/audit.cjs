@@ -49,7 +49,7 @@ const CHECK = (W) => {
   }
   // transbordo
   for (const el of document.querySelectorAll('body *')) {
-    if (el.closest('svg') || el.closest('.tbl') || el.closest('.layers') || el.closest('.ct-mapa') || !vis(el)) continue;
+    if (el.closest('svg') || el.closest('.tbl') || el.closest('.layers') || !vis(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.right > W + 1 || r.left < -1) (res.overflow[key(el)] ??= { left: Math.round(r.left), right: Math.round(r.right) });
   }
@@ -94,6 +94,13 @@ const CHECK = (W) => {
   await click('[data-a=crstart]');
   await shot('07-tutorial');
   await click('summary'); await click('[data-a=closehelp]');
+  // o castelo: a maquete inteira na tela, uma sala tocada, ouvir da porta, a cozinha
+  await shot('07b-castelo');
+  await click('.ct-rot[data-v=trono]'); await shot('07c-castelo-trono');
+  await click('[data-a=ouvir]'); await shot('07d-castelo-ouvir');
+  await click('.ct-rot[data-v=""]'); await click('.ct-rot[data-v=cozinha]'); await shot('07e-castelo-cozinha');
+  await click('.ct-rot[data-v=""]');
+  await click('#nav [data-v=salao]');
   await shot('08-salao', 0);
   await shot('09-salao-meio', 700);
   await shot('10-salao-fim', 5000);
